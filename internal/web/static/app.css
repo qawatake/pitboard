@@ -248,10 +248,7 @@ pre.code .cl { display: block; white-space: pre-wrap; overflow-wrap: anywhere; w
   all: unset; box-sizing: border-box; display: grid;
   /* back over the row's padding: the gutter columns are its own */
   width: calc(100% + var(--hang)); margin-left: calc(-1 * var(--hang));
-  /* The title keeps at least min(24em, 60%) beside the right end; the
-     right end takes what is left, up to its own width (an answer's text
-     shrinks first: .ohead). */
-  grid-template-columns: var(--cw) var(--mw) calc(var(--depth) * var(--step)) var(--sw) minmax(min(24em, 60%), 1fr) minmax(0, auto);
+  grid-template-columns: var(--cw) var(--mw) calc(var(--depth) * var(--step)) var(--sw) minmax(0, 1fr) auto;
   column-gap: 0; align-items: baseline; line-height: 1.4; cursor: pointer;
 }
 /* The cursor, the mark and the sign each keep to their column, with room
@@ -321,16 +318,18 @@ button.rowlink:focus-visible { outline: 2px solid var(--structure); outline-offs
 .sign.tri.is-open > i { clip-path: polygon(4% 11%, 96% 11%, 50% 89%); }
 .right { text-align: right; font-size: .9em; display: flex; gap: .5em; justify-content: flex-end; padding-left: .8em; }
 /* A closed Ask: the chosen key, and as much of its text as there is room
-   for, down to none; the key and the words never shrink. */
+   for, down to none, the title keeping its room (render.fit sets the
+   width); the key and the words never shrink. */
 .ohead { max-width: 22em; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.rowbtn > .right { min-width: 0; }
 .rowbtn > .right > :not(.ohead) { flex: none; }
 .rights-below .ohead { max-width: none; }
 .open > .rowbtn > .title { font-weight: 500; }
-/* Bold in text and head words: medium, a step above the text. Headings
-   keep their own weight, bold in them too. */
-strong { font-weight: 500; }
-h1 strong, h2 strong, .para.head strong, .heading > .rowbtn > .title strong { font-weight: inherit; }
+/* Bold in the report's text and head words: medium, a step above the
+   text; in an opened title (itself medium), bold. Headings keep their
+   own weight, bold in them too. */
+.hw, strong.b { font-weight: 500; }
+.open > .rowbtn > .title :is(.hw, strong.b) { font-weight: 700; }
+:is(h1, h2, .para.head, .heading > .rowbtn > .title) :is(.hw, strong.b) { font-weight: inherit; }
 .done > .rowbtn > .title { color: var(--quiet); }
 /* A link: its title is a link (structure); where it goes is secondary
    (quiet), a URL or a path alike, underlined only under the pointer or

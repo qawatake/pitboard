@@ -311,6 +311,35 @@ function lists(app) {
   for (const [li, loose] of looks) li.classList.toggle('loose', loose);
 }
 
+// rightWidth is how wide a row's right end is with nothing squeezed: its
+// words, and an answer's text up to its own limit (22em).
+function rightWidth(right) {
+  const cs = getComputedStyle(right);
+  const kids = [...right.children];
+  let w = parseFloat(cs.paddingLeft) + (parseFloat(cs.columnGap) || 0) * Math.max(kids.length - 1, 0);
+  for (const k of kids) w += k.classList.contains('ohead') ? oheadWidth(k) : k.getBoundingClientRect().width;
+  return w;
+}
+const oheadWidth = (o) => Math.min(o.scrollWidth, 22 * parseFloat(getComputedStyle(o).fontSize));
+
+// answerRoom is how wide an answer's text o may be beside its row's title:
+// the title keeps min(24em, 60% of the row), the key and the words their
+// whole width; the text gets the rest, up to 22em, down to none.
+function answerRoom(r, o) {
+  const rest = rightWidth(o.parentElement) - oheadWidth(o);
+  return Math.max(0, Math.floor(Math.min(titleRoom(r) - rest, 22 * parseFloat(getComputedStyle(o).fontSize))));
+}
+
+// titleRoom is how wide row r's right end may be beside its title: the
+// title keeps min(24em, 60% of the row).
+function titleRoom(r) {
+  const b = r.querySelector(':scope > .rowbtn');
+  const title = b && b.querySelector(':scope > .title');
+  if (!title) return Infinity;
+  const avail = b.getBoundingClientRect().right - title.getBoundingClientRect().left;
+  return avail - Math.min(24 * parseFloat(getComputedStyle(b).fontSize), 0.6 * b.clientWidth);
+}
+
 // pad gives the page room at its end for what covers it at the bottom:
 // the keys (--foot-h) and, while it is open, the floating m editor
 // (--float-h, its height), so every line can be scrolled to above them.
@@ -328,19 +357,29 @@ export function pad(app) {
 // when it changed, else null.
 export function fit(app, page, ui) {
   bar.fit(q(app, '.foot'));
-  // Narrow: a list whose right-end words do not fit beside the title (in
-  // 40% of the width) has them on lines of their own, every row alike.
+  // A list whose right-end words do not fit beside the title has them on
+  // lines of their own, every row alike: narrow, when they take more than
+  // 40% of the width (as wide as they are); at any width, when the words
+  // that never shrink leave the title less than its room (titleRoom).
+  // Beside the title, an answer's text takes only what leaves the title
+  // its room (answerRoom).
   for (const list of app.querySelectorAll('.notices, .board, .kids')) {
     const rows = [...list.children].filter((x) => x.classList && x.classList.contains('row'));
     let below = false;
-    if (app.clientWidth < 600) {
-      for (const r of rows) {
-        const right = r.querySelector(':scope > .rowbtn > .right');
-        const b = r.querySelector(':scope > .rowbtn');
-        if (right && b && right.scrollWidth > b.clientWidth * 0.4) { below = true; break; }
-      }
+    for (const r of rows) {
+      const right = r.querySelector(':scope > .rowbtn > .right');
+      const b = r.querySelector(':scope > .rowbtn');
+      if (!right || !b || !right.children.length) continue;
+      const w = rightWidth(right);
+      if (app.clientWidth < 600 && w > b.clientWidth * 0.4) { below = true; break; }
+      const o = right.querySelector(':scope > .ohead');
+      if (w - (o ? oheadWidth(o) : 0) > titleRoom(r)) { below = true; break; }
     }
     list.classList.toggle('rights-below', below);
+    for (const r of rows) {
+      const o = r.querySelector(':scope > .rowbtn > .right > .ohead');
+      if (o) o.style.maxWidth = below ? '' : answerRoom(r, o) + 'px';
+    }
   }
   lists(app);
   // A narrower page has a narrower gutter: the line's > follows it.

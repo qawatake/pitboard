@@ -69,6 +69,7 @@ function draw(only) {
     // The bar may have grown a line: the page's end clears it at once, so
     // the scroll that follows the cursor can reach the end.
     syncPadding();
+    noteSeen();
     return;
   }
   // Keep what the person is looking at where it is on screen.
@@ -95,6 +96,7 @@ function draw(only) {
   } else if (onRow) {
     focusCur();
   }
+  noteSeen();
 }
 
 // set changes the state and draws it.
@@ -324,13 +326,25 @@ function revealBy(r, d) {
 // a view that way (a line taller than the screen, a long code block), the
 // page goes half a view toward it and the cursor stays; the next j / k
 // reads on, and moves once the rest is within half a view.
+//
+// The cursor's line off the screen that way: j / k first bring it back
+// (the cursor stays), as on the terminal.
 function moveBy(d) {
   const was = ui.cur;
+  const v = view();
+  const own = was && lineEl(was);
+  if (own) {
+    const b = own.getBoundingClientRect();
+    const off = b.bottom <= v.top ? -1 : b.top >= v.bottom ? 1 : 0;
+    if (off === d) { reveal(own, d); return; }
+  }
   const key = S.move(ui, page, d, now()).cur;
   if (!key) return;
-  const half = Math.max(Math.round(view().h / 2), 1);
+  const half = Math.max(Math.round(v.h / 2), 1);
   const r = key !== was && lineEl(key);
-  if (r && revealBy(r, d) * d > half) {
+  // A line whose head is on the screen is gone to at once.
+  const head = r && r.getBoundingClientRect().top;
+  if (r && !(head >= v.top && head < v.bottom) && revealBy(r, d) * d > half) {
     // Reading on is the person's own move: the cursor is no longer only
     // placed.
     if (ui.cur && ui.how !== 'person') setCursor(ui.cur, 'person', false);
@@ -758,7 +772,27 @@ function syncPadding() {
   footPad = Math.max(footPad, $('.foot').offsetHeight);
   app.style.setProperty('--foot-pad', footPad + 'px');
 }
-window.addEventListener('resize', () => { footPad = 0; syncPadding(); });
+window.addEventListener('resize', () => { keepCur = keepCur || curSeen; footPad = 0; syncPadding(); setTimeout(keepAfterResize, 100); });
+
+// curSeen says whether the cursor's line was on the screen (what was
+// shown last, the size before a resize); keepCur, that a resize came while
+// it was: the resized page brings it back into view, as a reload does.
+let curSeen = false;
+let keepCur = false;
+function noteSeen() {
+  const l = page && ui.cur && lineEl(ui.cur);
+  if (!l) { curSeen = false; return; }
+  const v = view(), b = l.getBoundingClientRect();
+  curSeen = b.bottom > v.top && b.top < v.bottom;
+}
+function keepAfterResize() {
+  if (!keepCur) return;
+  keepCur = false;
+  const l = page && ui.cur && lineEl(ui.cur);
+  if (l) reveal(l, 0);
+  noteSeen();
+}
+scroller.addEventListener('scroll', () => { if (!keepCur) noteSeen(); }, { passive: true });
 
 function start() {
   document.addEventListener('keydown', onKey);
@@ -810,7 +844,7 @@ function start() {
     if (files.length) { e.preventDefault(); files.forEach(upload); }
   });
   if (window.ResizeObserver) {
-    new ResizeObserver(() => { syncPadding(); if (page) { const un = fit(app, page, ui); if (un) set({ ...ui, unpinned: un }); } }).observe(app);
+    new ResizeObserver(() => { syncPadding(); if (page) { const un = fit(app, page, ui); if (un) set({ ...ui, unpinned: un }); } keepAfterResize(); }).observe(app);
     new ResizeObserver(syncPadding).observe($('.foot'));
   }
   syncPadding();
