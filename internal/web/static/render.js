@@ -239,10 +239,11 @@ export function render(app, page, ui, memo, env, only) {
   for (const t of page.Notices || []) (ui.unpinned[t.Key] ? head : pinned).push(rowOf(cx, t, {}));
   patch(q(app, '.notices'), pinned);
   patch(q(app, '.board'), [...head, ...things(cx, page.Things, true)]);
-  // The comments page takes the report's place (the band keeps its
-  // counts; the notices are the report's, as on the terminal).
+  // The comments page takes the report's place under the very same band
+  // (its notices too: switching pages never moves the band), where the
+  // notices are inert: the cursor and the keys are the comments'.
   q(app, '.board').hidden = !!ui.panel;
-  q(app, '.notices').hidden = !!ui.panel;
+  q(app, '.notices').inert = !!ui.panel;
   // Rows of lines no longer there are forgotten.
   for (const k of memo.cache.keys()) if (!cx.rows.has(k)) memo.cache.delete(k);
 

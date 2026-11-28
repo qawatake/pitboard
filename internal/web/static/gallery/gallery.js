@@ -199,12 +199,12 @@ export const DIFFS = {
   'loose-editor': (a) => all(a, '.editor.loose textarea').length > 0 && floatsLow(a, a.querySelector('.editor.loose')),
   'editor-empty': (a) => all(a, '.editor textarea').some((t) => t.value === ''),
   'edit-comment': (a) => all(a, '.cpage .crow > .editor textarea').length > 0,
-  // The comments page in the report's place: the report and its notices
-  // gone, the band (its counts) kept, the way back on it; a page, not a
+  // The comments page in the report's place: the report gone, the band
+  // kept as it is (its notices inert), the way back on it; a page, not a
   // layer: no edge, no shadow, nothing veiling it.
   'comments-page': (a) => {
     const p = a.querySelector('.cpage');
-    if (!visible(p) || visible(a.querySelector('.board')) || visible(a.querySelector('.notices')) || !visible(a.querySelector('.summary')) || !p.closest('.scroller')) return false;
+    if (!visible(p) || visible(a.querySelector('.board')) || !a.querySelector('.notices').inert || !visible(a.querySelector('.summary')) || !p.closest('.scroller')) return false;
     const cs = getComputedStyle(p);
     return parseFloat(cs.borderTopWidth) === 0 && cs.boxShadow === 'none' && visible(p.querySelector('.crumb[data-act="report"]')) && all(a, '.overlay').length === 0;
   },

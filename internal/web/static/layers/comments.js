@@ -1,7 +1,7 @@
 // The comments page: every comment, in the report's place (the terminal's
 // comments screen). l, the bar's コメント N or the page's own way back
-// (← 報告: the report's title) switch between the two; the band keeps its
-// counts, the bar its keys. Its head says where it came from and what it
+// (← 報告: the report's title) switch between the two; the band stays as
+// it is (its notices inert here), the bar keeps its keys. Its head says where it came from and what it
 // is (コメント N: as many as the AI has not settled). The cursor is on a
 // comment while it is shown; its keys are page's (CommentHints, ToReport),
 // and enter goes to the comment's line.
