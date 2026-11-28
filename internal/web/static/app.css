@@ -22,9 +22,9 @@
 /* ---- tokens ---- */
 
 .app {
-  --bg: #ffffff; --fg: #1d1d1f; --line: #c2c2c8;
-  --need: #8a5300; --move: #18733a; --quiet: #5f6368;
-  --structure: #1a5fb4; --yours: #0b6e85; --bad: #b3261e;
+  --bg: #ffffff; --fg: #1c2024; --line: #cdced6;
+  --need: #b45309; --move: #2a7e3b; --quiet: #60646c;
+  --structure: #0d74ce; --yours: #107d98; --bad: #ce2c31;
   --scrim: rgb(0 0 0 / .55); --on-scrim: #ffffff; --veil: rgb(0 0 0 / .12);
   /* A surface (what floats, the editor's field): --surface (on light the
      page's white; on dark a step lighter than the page), a 1px --line
@@ -36,20 +36,20 @@
 }
 @media (prefers-color-scheme: dark) {
   .app:not(.light) {
-    --bg: #1b1b1d; --fg: #e6e6e8; --line: #4a4a52;
-    --need: #f0c05a; --move: #63d68a; --quiet: #a3a3aa;
-    --structure: #8fb8f2; --yours: #6fd3eb; --bad: #ff8a80;
+    --bg: #111113; --fg: #edeef0; --line: #3e3f45;
+    --need: #ffca16; --move: #71d083; --quiet: #b0b4ba;
+    --structure: #70b8ff; --yours: #4ccce6; --bad: #ff9592;
     --scrim: rgb(0 0 0 / .7); --veil: rgb(0 0 0 / .4);
-    --surface: #252528; --shadow: 0 1px 2px rgb(0 0 0 / .3), 0 12px 32px -6px rgb(0 0 0 / .5);
+    --surface: #1c1d20; --shadow: 0 1px 2px rgb(0 0 0 / .3), 0 12px 32px -6px rgb(0 0 0 / .5);
     color-scheme: dark;
   }
 }
 .app.dark {
-  --bg: #1b1b1d; --fg: #e6e6e8; --line: #4a4a52;
-  --need: #f0c05a; --move: #63d68a; --quiet: #a3a3aa;
-  --structure: #8fb8f2; --yours: #6fd3eb; --bad: #ff8a80;
+  --bg: #111113; --fg: #edeef0; --line: #3e3f45;
+  --need: #ffca16; --move: #71d083; --quiet: #b0b4ba;
+  --structure: #70b8ff; --yours: #4ccce6; --bad: #ff9592;
   --scrim: rgb(0 0 0 / .7); --veil: rgb(0 0 0 / .4);
-  --surface: #252528; --shadow: 0 1px 2px rgb(0 0 0 / .3), 0 12px 32px -6px rgb(0 0 0 / .5);
+  --surface: #1c1d20; --shadow: 0 1px 2px rgb(0 0 0 / .3), 0 12px 32px -6px rgb(0 0 0 / .5);
   color-scheme: dark;
 }
 
@@ -108,7 +108,7 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
 body { background: #ffffff; }
-@media (prefers-color-scheme: dark) { body { background: #1b1b1d; } }
+@media (prefers-color-scheme: dark) { body { background: #111113; } }
 .app {
   position: relative; overflow: hidden;
   container: app / size;
@@ -238,7 +238,12 @@ pre.code .cl { display: block; white-space: pre-wrap; overflow-wrap: anywhere; w
 .row.heading { margin-block: var(--gap-head) var(--gap-under-head); }
 /* A long report: rows off screen are not laid out or painted until near. */
 .board > .row, .board .kids > .row { content-visibility: auto; contain-intrinsic-size: auto 2em; }
-.board > .row:is(.cur, :has(.cur)), .board .kids > .row:is(.cur, :has(.cur)), .app.part .row { content-visibility: visible; }
+/* The cursor's row is always laid out (render.hang measures its line), and
+   contained as the others are: a row is painted from a whole pixel when
+   contained, so its text would move by a fraction of one as the cursor
+   comes and goes. */
+.board > .row:is(.cur, :has(.cur)), .board .kids > .row:is(.cur, :has(.cur)) { content-visibility: visible; contain: layout style paint; }
+.app.part .row, .app.part :is(.board, .kids) > .row { content-visibility: visible; contain: none; }
 .rowbtn {
   all: unset; box-sizing: border-box; display: grid;
   /* back over the row's padding: the gutter columns are its own */
@@ -259,13 +264,15 @@ pre.code .cl { display: block; white-space: pre-wrap; overflow-wrap: anywhere; w
 /* A line of text one points at (a paragraph, a heading, a line of a body):
    the same > in the same column as a row's, however deep the line is
    (--cur-x, the line's distance from that column: render.hang); what the
-   person wrote on it goes at its right end. */
+   person wrote on it goes at its right end. While g waits, a heading's
+   letter takes that column instead, as a row's does (nothing moves). */
 .line { position: relative; cursor: pointer; }
 .line:focus, .line:focus-visible { outline: none; }
 .line.cur::before {
   content: ">"; position: absolute; left: calc(-1 * var(--cur-x, 1.4em)); top: 0;
   color: var(--structure); font-weight: 800; font-size: 1rem; line-height: inherit;
 }
+.line.cur:has(> .jumpkey.hang)::before { content: none; }
 .line > .right { float: right; } .list.line > .right { float: none; margin-left: auto; }
 /* A link to a row of the report: structure, underlined on hover and
    focus; its digit only while g waits on its line. */
@@ -281,6 +288,24 @@ button.rowlink:focus-visible { outline: 2px solid var(--structure); outline-offs
 .dot { font-size: .8em; }
 .dot.waiting { color: var(--need); }
 .dot.new { color: var(--move); }
+/* Light: a yellow dark enough to read as text on white is a murky amber,
+   and a green as dark is dull. So there the marks take bright colors: the
+   yellow ● of a line, and a ● put before a word that needs the person
+   (反応待ち, 返事待ち, 未送信), the word itself bold in the text color; the
+   green ● of an unread line, and a word that moves (作業中, 対応中, 未読 N)
+   bold in its own green, with no ● before it. */
+@media not (prefers-color-scheme: dark) {
+  .app:not(.dark) .dot.waiting, .app:not(.dark) .word.need::before { --need: #f0b400; }
+  .app:not(.dark) .word.need { color: var(--fg); font-weight: 700; }
+  .app:not(.dark) .word.need::before { content: "● " / ""; color: var(--need); font-size: .8em; }
+  .app:not(.dark) .dot.new { --move: #30a46c; }
+  .app:not(.dark) .word.move { font-weight: 700; }
+}
+.app.light .dot.waiting, .app.light .word.need::before { --need: #f0b400; }
+.app.light .word.need { color: var(--fg); font-weight: 700; }
+.app.light .word.need::before { content: "● " / ""; color: var(--need); font-size: .8em; }
+.app.light .dot.new { --move: #30a46c; }
+.app.light .word.move { font-weight: 700; }
 /* Every sign in one box: the same width, centered. */
 .sign { color: var(--quiet); display: flex; justify-content: center; padding-right: .3em; }
 .sign > .glyph { display: inline-block; min-width: .8em; text-align: center; }
@@ -295,7 +320,7 @@ button.rowlink:focus-visible { outline: 2px solid var(--structure); outline-offs
 /* A closed Ask: the chosen key, and as much of its text as there is room for. */
 .ohead { max-width: 22em; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .rights-below .ohead { max-width: none; }
-.open > .rowbtn > .title { font-weight: 700; }
+.open > .rowbtn > .title { font-weight: 600; }
 .done > .rowbtn > .title { color: var(--quiet); }
 /* A link: its title is a link (structure); where it goes is secondary
    (quiet), a URL or a path alike, underlined only under the pointer or
