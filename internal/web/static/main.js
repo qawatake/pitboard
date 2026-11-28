@@ -273,6 +273,10 @@ function setCursor(key, how, focus = true, d = 0) {
 // is shown again, once, if nothing scrolled the page in between.
 let moved = null;
 
+// inBand says whether el is in the pinned band (a pinned notice): always
+// on the screen, never scrolled to.
+const inBand = (el) => !!(el && el.closest('.top'));
+
 // lineEl is what of line key comes into view: a comment whole (its line
 // and the AI's reply too); a line of the report, its title.
 function lineEl(key) {
@@ -305,6 +309,7 @@ function reveal(r, d) {
 
 // revealBy is how far reveal would scroll the page (px, within its ends).
 function revealBy(r, d) {
+  if (inBand(r)) return 0;
   const v = view();
   const b = r.getBoundingClientRect();
   const gap = 8;
@@ -333,7 +338,7 @@ function moveBy(d) {
   const was = ui.cur;
   const v = view();
   const own = was && lineEl(was);
-  if (own) {
+  if (own && !inBand(own)) {
     const b = own.getBoundingClientRect();
     const off = b.bottom <= v.top ? -1 : b.top >= v.bottom ? 1 : 0;
     if (off === d) { reveal(own, d); return; }
@@ -344,7 +349,7 @@ function moveBy(d) {
   const r = key !== was && lineEl(key);
   // A line whose head is on the screen is gone to at once.
   const head = r && r.getBoundingClientRect().top;
-  if (r && !(head >= v.top && head < v.bottom) && revealBy(r, d) * d > half) {
+  if (r && !inBand(r) && !(head >= v.top && head < v.bottom) && revealBy(r, d) * d > half) {
     // Reading on is the person's own move: the cursor is no longer only
     // placed.
     if (ui.cur && ui.how !== 'person') setCursor(ui.cur, 'person', false);
@@ -782,6 +787,7 @@ let keepCur = false;
 function noteSeen() {
   const l = page && ui.cur && lineEl(ui.cur);
   if (!l) { curSeen = false; return; }
+  if (inBand(l)) { curSeen = true; return; }
   const v = view(), b = l.getBoundingClientRect();
   curSeen = b.bottom > v.top && b.top < v.bottom;
 }

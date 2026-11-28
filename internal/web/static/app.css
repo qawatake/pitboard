@@ -347,7 +347,11 @@ button.rowlink:focus-visible { outline: 2px solid var(--structure); outline-offs
 /* Narrow: a list whose right-end words do not fit beside the title has
    them on a line of their own, right-aligned, in every row alike. */
 .rights-below > .row > .rowbtn > .title { grid-column: 5 / 7; }
-.rights-below > .row > .rowbtn > .right { grid-column: 5 / 7; grid-row: 2; padding-left: 0; }
+.rights-below > .row > .rowbtn > .right { grid-column: 5 / 7; grid-row: 2; padding-left: 0; flex-wrap: wrap; row-gap: 0; }
+/* Wider than the row, the words wrap between themselves (each whole),
+   right-aligned from the title's edge, never past the window's; a word
+   wider than the row itself wraps inside. */
+.rights-below > .row > .rowbtn > .right > :not(.ohead) { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .rights-below > .row > .rowbtn > .right:empty { display: none; }
 /* The comments under such a list's lines follow it: their state word on a
    line of its own too. */

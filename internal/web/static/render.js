@@ -311,12 +311,15 @@ function lists(app) {
   for (const [li, loose] of looks) li.classList.toggle('loose', loose);
 }
 
-// rightWidth is how wide a row's right end is with nothing squeezed: its
-// words, and an answer's text up to its own limit (22em).
+// rightWidth is how wide a row's right end is beside its title with
+// nothing squeezed: its words, an answer's text up to its own limit
+// (22em), the gaps, and the room before it beside the title (.8em,
+// app.css .right; below the title it has none, but the measure is the
+// same in both places, so the choice never flips by itself).
 function rightWidth(right) {
   const cs = getComputedStyle(right);
   const kids = [...right.children];
-  let w = parseFloat(cs.paddingLeft) + (parseFloat(cs.columnGap) || 0) * Math.max(kids.length - 1, 0);
+  let w = 0.8 * parseFloat(cs.fontSize) + (parseFloat(cs.columnGap) || 0) * Math.max(kids.length - 1, 0);
   for (const k of kids) w += k.classList.contains('ohead') ? oheadWidth(k) : k.getBoundingClientRect().width;
   return w;
 }
