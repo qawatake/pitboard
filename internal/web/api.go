@@ -46,10 +46,14 @@ type PageJSON struct {
 	// More and Tail are the keys of the bar after the line's own (page's
 	// Bar, in the terminal's order).
 	More, Tail []page.Hint
-	// Comment is the keys on a comment of the comment panel
+	// Comment is the keys on a comment on the comments page
 	// (page.CommentHints), Editor the only keys while writing
 	// (page.EditorHints).
 	Comment, Editor []page.Hint
+	// ToComments is the key from the report to the comments page (the
+	// bar's last button: l コメント N), ToReport the key back (page's, as
+	// the terminal's screens).
+	ToComments, ToReport page.Hint
 	// Clears is when the message on the bottom line goes (page.MsgClears):
 	// key, editor, panel, pointer.
 	Clears []string
@@ -67,7 +71,7 @@ var words = map[string]string{
 	"offline": page.MsgOffline, "jumping": page.MsgJumpLetter, "noMarked": page.MsgNoMarked,
 	"imageTooLarge": board.ErrTooLarge.Error(),
 	"signClosed":    page.SignClosed, "signOpen": page.SignOpen,
-	"gone": MsgGone, "notSent": page.MsgNotSent, "go": page.WordGo, "close": page.WordClose, "noComments": MsgNoComments,
+	"gone": MsgGone, "notSent": page.MsgNotSent, "go": page.WordGo, "noComments": MsgNoComments,
 	"linkHidden": page.MsgLinkHidden, "back": page.WordBack,
 }
 
@@ -86,7 +90,7 @@ var palette = func() []PaletteWord {
 // and the time the gallery's fixtures are made at.
 var GalleryNow = time.Date(2026, 11, 24, 12, 0, 0, 0, time.FixedZone("JST", 9*3600))
 
-// MsgNoComments is what the comment panel says with no comment.
+// MsgNoComments is what the comments page says with no comment.
 const MsgNoComments = "コメントはまだありません。m で書けます"
 
 func writeJSON(w http.ResponseWriter, v any) {
@@ -134,6 +138,7 @@ func (t *tab) pageJSON(st *board.Store, showHidden bool) PageJSON {
 	out.Drop = page.DropRanks()
 	out.Palette = palette
 	out.Comment = page.CommentHints(p.CanWrite)
+	out.ToComments, out.ToReport = page.CommentsHint(t.b.OpenComments()), page.ToReport()
 	out.Editor = page.EditorHints("shift+enter")
 	out.Session, out.Dir = board.ShortSession(st), st.Base
 	return out

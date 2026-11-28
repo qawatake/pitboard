@@ -2,7 +2,7 @@
 // text keeps its line breaks, the state word sits at the right end, and
 // what belongs to the text (its images, the title it was written on)
 // comes right under it; the AI's reply follows, all on the text's column.
-// In the comment panel (panelRow), the same with its number and the line
+// On the comments page (panelRow), the same with its number and the line
 // it is on.
 
 import { el, word } from '../dom.js';
@@ -60,7 +60,7 @@ function reply(c) {
 
 // on is the comments written on line t, as shown under it opened: those
 // the AI is not done with, then the done ones folded into one faint line
-// (t.DoneFold; all of them are in the comment panel).
+// (t.DoneFold; all of them are on the comments page).
 export function on(cx, t, cls) {
   const box = el('div', 'comments' + (cls ? ' ' + cls : ''));
   for (const c of t.Comments || []) {
@@ -86,7 +86,7 @@ export function on(cx, t, cls) {
   return box;
 }
 
-// panelRow is comment c in the comment panel, as row key: its number in a
+// panelRow is comment c on the comments page, as row key: its number in a
 // column of its own (the text hangs past it), its state, the line it is on
 // (a link there when the line is on the page), and what the AI wrote.
 export function panelRow(cx, c, key, canGo) {
@@ -123,7 +123,7 @@ export function panelRow(cx, c, key, canGo) {
   }
   // About already says the title it was written on, when that differs.
   if (c.TitleThen && !c.About) d.appendChild(el('div', 'quiet', '(書いたときは: ' + c.TitleThen + ')'));
-  // Not sent: the panel says so once, over every comment (comments.js).
+  // Not sent: the comments page says so once, over every comment (comments.js).
   const rep = reply(c);
   if (rep) d.appendChild(rep);
   else if (c.Note && c.Note !== cx.words('notSent')) d.appendChild(el('div', 'quiet', c.Note));

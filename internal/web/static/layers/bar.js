@@ -1,7 +1,10 @@
 // The bar at the bottom: the message line, then the keys as buttons, then
-// the way to the comments. It is the terminal's hint line: the keys of the
-// cursor's line (what the server offers for it: a key it would refuse is
-// never shown), then the page's own (page.Bar). While writing, only the
+// the way to the other page at the end (on the report l コメント N 未送信
+// M: page.ToComments, the terminal's l コメント N, a key as the others; on
+// the comments page ← 報告). It is the terminal's hint line: the keys of the cursor's line
+// (what the server offers for it: a key it would refuse is never shown),
+// then the page's own (page.Bar). On the comments page, the keys of the
+// cursor's comment, then l 報告へ (page.ToReport). While writing, only the
 // editor's keys (page.EditorHints): no key that would type into the text.
 // When there is no room (one line from 900px wide, two below), keys are
 // left out in page's order (DropRank), the terminal's: fit() does that
@@ -52,8 +55,10 @@ export function items(cx) {
   if (c) {
     if (c.Target && index(page).byTarget.has(c.Target)) out.push(key(cx, { Do: 'go', Key: 'enter', Word: cx.words("go") }));
     for (const h of page.Comment || []) out.push(key(cx, h));
-    out.push(key(cx, { Do: "closePanel", Key: "esc", Word: cx.words("close") }));
-  } else if (t && !ui.panel) {
+  }
+  // The way back to the report, as the terminal's (after the comment's keys).
+  if (ui.panel && page.ToReport) out.push(key(cx, page.ToReport));
+  if (t && !ui.panel) {
     const o = offerOf(ui);
     for (const h of (o && o.Hints) || []) {
       switch (h.Do) {
@@ -83,7 +88,10 @@ export function items(cx) {
   return out;
 }
 
-// draw fills the bottom of the page: the message, the keys, the comments.
+// draw fills the bottom of the page: the message, the keys, and the way
+// to the other page: on the report l コメント N (未送信 M), on the
+// comments page ← 報告. It is never left out. (No → after コメント N: its
+// width would push u and g - off a one-line bar.)
 export function draw(cx, foot) {
   // The message: the person's last act's, else what the line's offer says
   // (a line rewritten under the cursor, one the page put the cursor on).
@@ -97,12 +105,17 @@ export function draw(cx, foot) {
   const focused = hints.contains(document.activeElement) ? document.activeElement.dataset.key : null;
   hints.replaceChildren(...items(cx));
   const b = foot.querySelector('.b-comments');
-  const n = ((cx.page && cx.page.Comments) || []).filter((c) => !c.Finished).length;
-  const kids = [document.createTextNode('コメント ' + n)];
-  if (cx.page && cx.page.Unsent > 0) kids.push(' ', el('span', 'need', '未送信 ' + cx.page.Unsent));
-  b.replaceChildren(...kids);
-  b.setAttribute('aria-expanded', String(cx.ui.panel));
-  b.disabled = cx.ui.conn !== 'live' || cx.ui.mode === 'editor';
+  const to = cx.ui.panel ? cx.page.ToReport : cx.page.ToComments;
+  if (cx.ui.panel) {
+    b.replaceChildren('← 報告');
+  } else {
+    b.replaceChildren(keyLabel(to.Key, to.Word));
+    if (cx.page.Unsent > 0) b.append(' ', el('span', 'need', '未送信 ' + cx.page.Unsent));
+  }
+  b.dataset.act = to.Do;
+  b.dataset.key = to.Key;
+  b.setAttribute('aria-keyshortcuts', to.Key);
+  b.disabled = cx.ui.mode === 'editor' || (!cx.ui.panel && cx.ui.conn !== 'live');
   foot.querySelector('.bar').classList.toggle('jumps', cx.ui.mode === 'goto');
   return focused;
 }
@@ -147,7 +160,7 @@ export function fit(foot) {
 
 const at = (cur, extra) => ({ cur, ...extra });
 
-export const covers = {"mode": {"normal": ["an Item: enter c x, space g, s m ?"]}, "action": {"Options": ["an open Ask: its options"], "Comment": ["an Item: enter c x, space g, s m ?"], "Hide": ["a list line: x, and room for u 元に戻す, space 次へ"], "Read": ["unread: r 読んだ"]}, "hint": {"undo": ["after an act in this tab: u 元に戻す"], "open": ["an Item: enter c x, space g, s m ?"], "close": ["an open Item: enter 閉じる"], "read": ["unread: r 読んだ"], "answer": ["an open Ask: its options"], "clear": ["an answered Ask: esc 答えを消す"], "wait": ["placed by the page: j k 動かすと…"], "comment": ["an Item: enter c x, space g, s m ?"], "hide": ["a list line: x, and room for u 元に戻す, space 次へ"], "next": ["a list line: x, and room for u 元に戻す, space 次へ"], "jump": ["an Item: enter c x, space g, s m ?"], "send": ["an Item: enter c x, space g, s m ?"], "write": ["an Item: enter c x, space g, s m ?"], "keys": ["an Item: enter c x, space g, s m ?"], "link": ["a line with one link: g 1 → where it goes"], "back": ["after a jump: g - ← 戻る"]}, "refusal": {"back": ["refusal: back"], "changed": ["refusal: changed"], "emptyComment": ["refusal: emptyComment"], "goGone": ["refusal: goGone"], "goNoLine": ["refusal: goNoLine"], "linkHidden": ["refusal: linkHidden"], "moved": ["refusal: moved"], "noHide": ["refusal: noHide"], "noMarked": ["refusal: noMarked"], "placedAnswer": ["refusal: placedAnswer"], "placedClear": ["refusal: placedClear"], "settlingClear": ["refusal: settlingClear"], "settlingHide": ["refusal: settlingHide"], "settlingReact": ["refusal: settlingReact"], "settlingShow": ["refusal: settlingShow"], "tooLong": ["refusal: tooLong"]}};
+export const covers = {"mode": {"normal": ["an Item: enter c x, space g, s m ?"]}, "action": {"Options": ["an open Ask: its options"], "Comment": ["an Item: enter c x, space g, s m ?"], "Hide": ["a list line: x, and room for u 元に戻す, space 次へ"], "Read": ["unread: r 読んだ"]}, "hint": {"undo": ["after an act in this tab: u 元に戻す"], "open": ["an Item: enter c x, space g, s m ?"], "close": ["an open Item: enter 閉じる"], "read": ["unread: r 読んだ"], "answer": ["an open Ask: its options"], "clear": ["an answered Ask: esc 答えを消す"], "wait": ["placed by the page: j k 動かすと…"], "comment": ["an Item: enter c x, space g, s m ?"], "hide": ["a list line: x, and room for u 元に戻す, space 次へ"], "next": ["a list line: x, and room for u 元に戻す, space 次へ"], "jump": ["an Item: enter c x, space g, s m ?"], "send": ["an Item: enter c x, space g, s m ?"], "write": ["an Item: enter c x, space g, s m ?"], "keys": ["an Item: enter c x, space g, s m ?"], "link": ["a line with one link: g 1 → where it goes"], "back": ["after a jump: g - ← 戻る"], "comments": ["an Item: enter c x, space g, s m ?"]}, "refusal": {"back": ["refusal: back"], "changed": ["refusal: changed"], "emptyComment": ["refusal: emptyComment"], "goGone": ["refusal: goGone"], "goNoLine": ["refusal: goNoLine"], "linkHidden": ["refusal: linkHidden"], "moved": ["refusal: moved"], "noHide": ["refusal: noHide"], "noMarked": ["refusal: noMarked"], "placedAnswer": ["refusal: placedAnswer"], "placedClear": ["refusal: placedClear"], "settlingClear": ["refusal: settlingClear"], "settlingHide": ["refusal: settlingHide"], "settlingReact": ["refusal: settlingReact"], "settlingShow": ["refusal: settlingShow"], "tooLong": ["refusal: tooLong"]}};
 
 export const differences = {"message": ["a message"], "sent": ["sent"]};
 

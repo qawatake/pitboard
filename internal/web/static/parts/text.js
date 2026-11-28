@@ -13,7 +13,7 @@ export function title(cx, t) {
 
 // headed is text t (a list line's or a paragraph's) into box: run-in
 // "head: body" when it has a head word (page.HeadWord); render.fit turns
-// it into a definition (the head alone, the body one step in under it)
+// it into a definition (the head alone, the body under it)
 // when it does not fit on one line.
 function headed(box, t) {
   if (!t.HeadWord) return spans(box, t.Title);

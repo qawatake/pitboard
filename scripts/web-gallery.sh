@@ -152,7 +152,7 @@ async (page) => {
     };
     const root = sel();
     if (part) return { lists: [...root.querySelectorAll('.board, .notices, .kids, .body')].map((l) => [...l.children].map(ser)) };
-    return ['.scroller', '.foot', '.cpanel', '.help', '.viewer', '.editor.loose'].map((s) => { const e = root.querySelector(s); return s + ':' + (e ? ser(e) : '-'); });
+    return ['.scroller', '.foot', '.help', '.viewer', '.editor.loose'].map((s) => { const e = root.querySelector(s); return s + ':' + (e ? ser(e) : '-'); });
   };
   // Every story is compared, but these: a live page cannot be put in
   // their state (?ui= takes the page's own state, not the server's or the

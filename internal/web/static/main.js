@@ -122,7 +122,7 @@ const navOf = (key) => { const r = memo.rows.get(key); return r && (r.dataset.na
 // focusCur puts the focus on the cursor's row: the focus is the cursor.
 function focusCur() {
   if (ui.mode === 'editor' || ui.mode === 'help' || ui.mode === 'image') return;
-  if (ui.panel && !ui.cur.startsWith('#')) { $('.cpanel').focus({ preventScroll: true }); return; }
+  if (ui.panel && !ui.cur.startsWith('#')) { $('.cpage').focus({ preventScroll: true }); return; }
   const b = navOf(ui.cur);
   if (b && document.activeElement !== b) b.focus({ preventScroll: true });
 }
@@ -293,29 +293,33 @@ function goBack() {
   scroller.scrollTop = p.y;
 }
 
-// ---- the panel ----
+// ---- the two pages: the report and the comments ----
+
+// ys is where each page was scrolled to when the other took its place:
+// each keeps its own (the comments page opens at its top the first time:
+// its heading in view, the first comment under it).
+const ys = { report: 0, comments: 0 };
 
 function openPanel() {
   if (ui.panel || !page) return;
-  returnTo = document.activeElement;
+  ys.report = scroller.scrollTop;
   clear('panel');
-  set(S.openPanel(ui));
-  const keys = S.navKeys(page, ui);
-  if (keys.length) setCursor(keys[0], 'person', true);
-  else $('.cpanel').focus({ preventScroll: true });
-  // It opens at its top: the heading in view, the first comment under it.
-  $('.cpanel').scrollTop = 0;
+  set(S.openPanel(ui, page));
+  if (ui.cur) setCursor(ui.cur, 'person', false);
+  scroller.scrollTop = ys.comments;
+  focusCur();
 }
 
+// closePanel shows the report again, as it was (its scroll, its cursor);
+// back: the focus goes to its cursor's line (not when the caller moves it).
 function closePanel(back = true) {
   if (!ui.panel) return;
+  ys.comments = scroller.scrollTop;
   clear('panel');
   set(S.closePanel(ui));
+  scroller.scrollTop = ys.report;
   requestHint();
-  if (!back) return;
-  const r = returnTo;
-  if (r && r.isConnected && r !== document.body) r.focus({ preventScroll: true });
-  else focusCur();
+  if (back) focusCur();
 }
 
 function goToComment(n) {
@@ -416,7 +420,6 @@ function openEditor(ed) {
 }
 
 function writeLoose() {
-  if (ui.panel) closePanel(false);
   openEditor({ kind: 'comment', key: '', at: ui.cur, label: '宛先なしのコメント' });
 }
 
@@ -430,7 +433,7 @@ function closeEditor() {
   set(S.closeEditor(ui));
   const b = (at && navOf(at)) || navOf(ui.cur);
   if (b) b.focus({ preventScroll: true });
-  else (ui.panel ? $('.cpanel') : $('.board')).focus({ preventScroll: true });
+  else (ui.panel ? $('.cpage') : $('.board')).focus({ preventScroll: true });
 }
 
 async function place() {
@@ -542,7 +545,8 @@ function doAct(what, key) {
     case 'edit': { const c = S.cursorComment(page, ui); if (c) editComment(c.N); break; }
     case 'retract': { const c = S.cursorComment(page, ui); if (c) retract(c.N); break; }
     case 'go': { const c = S.cursorComment(page, ui); if (c) goToComment(c.N); break; }
-    case 'closePanel': closePanel(); break;
+    case 'comments': openPanel(); break;
+    case 'report': if (ui.mode !== 'editor') closePanel(); break;
     case 'place': place(); break;
     case 'stop': closeEditor(); break;
     case 'endGoto': set(S.endGoto(ui)); focusCur(); break;
@@ -602,7 +606,7 @@ function onKey(e) {
   if (page && !/^(Shift|Control|Alt|Meta|CapsLock)$/.test(e.key) && !(e.target && e.target.tagName === 'TEXTAREA') && !e.isComposing) clear('key');
   if (e.target && e.target.tagName === 'TEXTAREA') { editorKey(e); if (e.defaultPrevented) return; }
   // On an image's buttons in the editor: esc stops writing; enter, space
-  // and Tab are the buttons' (and the panel's trap); letters do nothing.
+  // and Tab are the buttons'; letters do nothing.
   else if (e.target && e.target.closest && e.target.closest('.editor')) {
     if (e.key === 'Escape') { e.preventDefault(); closeEditor(); return; }
     if (e.key !== 'Tab') return;
@@ -630,8 +634,8 @@ function editorKey(e) {
 }
 
 // syncPadding keeps the end of the page above the bottom, however tall
-// the message above the keys is, and above a floating layer (the m editor,
-// the comment panel) while one is open, however tall it grows: the page
+// the message above the keys is, and above the floating m editor while
+// it is open, however tall it grows: the page
 // gets that much more room at its end (--float-h), so every line can be
 // scrolled to above it. Each layer is watched as it grows.
 const floatWatch = window.ResizeObserver ? new ResizeObserver(() => syncPadding()) : null;
@@ -664,7 +668,6 @@ function start() {
     if (link && ui.mode !== 'editor') { e.stopPropagation(); e.preventDefault(); followLink(link.dataset.link); return; }
     const a = tg.closest('[data-act]');
     if (a && a.tagName === 'BUTTON') { e.stopPropagation(); doAct(a.dataset.act, a.dataset.key); return; }
-    if (tg.closest('.b-comments')) { e.stopPropagation(); if (ui.panel) closePanel(); else openPanel(); return; }
     if (tg === $('.help')) { closeHelp(); return; }
     if (tg === $('.viewer')) { closeImage(); return; }
     const b = tg.closest('.rowbtn, .line[data-nav]');
@@ -677,13 +680,6 @@ function start() {
     // no detail); clicked, it is only chosen (its line's title goes).
     if (key.startsWith('#') ? e.detail === 0 : t && t.CanOpen) toggle(key);
     else b.focus({ preventScroll: true });
-  });
-  // A click outside the panel closes it (not one in a dialog over it).
-  document.addEventListener('pointerdown', (e) => {
-    if (!ui.panel || ui.mode === 'help' || ui.mode === 'image') return;
-    const tg = e.target;
-    if (!tg.closest || tg.closest('.cpanel, .b-comments, .help, .viewer, .foot')) return;
-    closePanel();
   });
   app.addEventListener('input', (e) => { if (e.target.tagName === 'TEXTAREA') edited(); });
   app.addEventListener('compositionstart', () => { composing = true; });

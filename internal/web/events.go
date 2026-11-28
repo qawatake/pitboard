@@ -159,7 +159,7 @@ func (s *Server) handleEvents(w http.ResponseWriter, r *http.Request, id string)
 // Modes is every mode of the board's page (its uiState's mode; state.js
 // MODES is the same list, and each has a variant in the layer that owns
 // it, see docs/spec/web-states.md): normal, goto (g waits for a letter),
-// editor, help (the keys), comments (the comment panel), image (an image
+// editor, help (the keys), comments (the comments page), image (an image
 // shown large).
 var Modes = []string{"normal", "goto", "editor", "help", "comments", "image"}
 

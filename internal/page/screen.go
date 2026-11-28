@@ -1,6 +1,7 @@
 package page
 
 import (
+	"fmt"
 	"reflect"
 	"slices"
 
@@ -18,7 +19,7 @@ const (
 	WordUndo    = "元に戻す"
 	WordRetract = "取り消す"
 	WordEdit    = "直す"
-	WordGo      = "行へ" // a comment in the browser's comment panel: to its line
+	WordGo      = "行へ" // a comment on the comments screen: to its line
 	WordClose   = "閉じる"
 	WordPlace   = "置く"
 	WordStop    = "やめる"
@@ -35,6 +36,40 @@ func CommentHints(canWrite bool) []Hint {
 		return nil
 	}
 	return []Hint{{"edit", "e", WordEdit}, {"retract", "x", WordRetract}}
+}
+
+// The two screens, the report and the comments: l goes from one to the
+// other (both screens).
+const (
+	WordToReport = "報告へ"
+)
+
+// CommentsHint is the key to the comments screen, on the report: l, with
+// n, how many comments the AI has not finished (OpenComments).
+func CommentsHint(n int) Hint { return Hint{"comments", "l", fmt.Sprintf("コメント %d", n)} }
+
+// ToComments is CommentsHint on the terminal's report: none while there
+// is no comment (or no session to hold one). The browser always has the
+// way (its button at the end of the bar).
+func (b *Board) ToComments() []Hint {
+	if b.Store == nil || b.NoSession || len(b.State.Thoughts) == 0 {
+		return nil
+	}
+	return []Hint{CommentsHint(b.OpenComments())}
+}
+
+// ToReport is the key back to the report, on the comments screen.
+func ToReport() Hint { return Hint{"report", "l", WordToReport} }
+
+// OpenComments is how many comments the AI has not finished.
+func (b *Board) OpenComments() int {
+	n := 0
+	for _, t := range b.State.Thoughts {
+		if !t.Finished() {
+			n++
+		}
+	}
+	return n
 }
 
 // EditorHints is the keys while writing: only these (no key of the line
@@ -81,7 +116,7 @@ func Enums() map[string][]string {
 	}
 	var hints []string
 	for _, h := range []string{"open", "close", "read", "answer", "clear", "wait", "comment", "hide", "link", "back",
-		"undo", "next", "jump", "send", "write", "keys", "edit", "retract", "place", "stop", "newline"} {
+		"undo", "next", "jump", "send", "write", "comments", "keys", "edit", "retract", "report", "place", "stop", "newline"} {
 		hints = append(hints, h)
 	}
 	var refusals []string
@@ -117,7 +152,7 @@ var Refusals = map[string]string{
 // The order a screen leaves keys out in when its line of keys has no room,
 // lowest first; a key without a rank is kept: g 1 (a line's one link,
 // there to be learned), esc (an answer cleared: the option's own key
-// again does it too), u, then x and space, then m
+// again does it too), u, then x and space, then m, l (to the comments)
 // and ?, g, enter, r and an answer, c. enter and g outlast m and ?
 // (on a phone the line's own keys matter more than the page's). The
 // terminal keeps x longer before the person moves (see its hints).
@@ -144,7 +179,7 @@ func DropRank(do string) int {
 		return RankUndo
 	case "hide", "next":
 		return RankHide
-	case "write", "keys":
+	case "write", "keys", "comments":
 		return RankPage
 	case "jump":
 		return RankJump

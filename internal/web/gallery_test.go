@@ -658,7 +658,7 @@ var (
 // gallery checks the drawn DOM shows it.
 var requiredDifferences = []string{
 	"rights-below", "unpinned", "under-band", "under-band-bare", "text-edge", "under-bar", "at-bottom", "focus-bar",
-	"loose-editor", "editor-empty", "edit-comment", "panel-scrolled", "help-scrolled",
+	"loose-editor", "editor-empty", "edit-comment", "comments-page", "comments-scrolled", "help-scrolled",
 	"image-large", "float-edge", "image-edge", "message", "sent", "index-none", "index-several", "index-gone",
 	"list-tight", "list-loose", "head-runin", "head-def",
 }

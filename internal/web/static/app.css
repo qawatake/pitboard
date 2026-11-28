@@ -10,9 +10,10 @@
    The rest is the text color (--fg; .normal for a word of that tone, as
    あなたの番) on the page's (--bg), with --line for
    the hairlines. The page's content has no borders, cards, fills or
-   stripes. What floats over it (the m editor, the comment panel, ?, an
-   image shown whole), the editor's field and images (foreign content)
-   have an edge: a 1px --line border.
+   stripes. What floats over it (the m editor, ?, an image shown whole),
+   the editor's field and images (foreign content) have an edge: a 1px
+   --line border. The comments page is a page (in the report's place),
+   not something floating: no edge.
 
    The page is an .app: a box the size of the screen (the gallery draws
    many, each the size of its frame) that the page scrolls inside. Sizes
@@ -25,7 +26,7 @@
   --bg: #ffffff; --fg: #1c2024; --line: #cdced6;
   --need: #b45309; --move: #2a7e3b; --quiet: #60646c;
   --structure: #0d74ce; --yours: #107d98; --bad: #ce2c31;
-  --scrim: rgb(0 0 0 / .55); --on-scrim: #ffffff; --veil: rgb(0 0 0 / .12);
+  --scrim: rgb(0 0 0 / .55); --on-scrim: #ffffff;
   /* A surface (what floats, the editor's field): --surface (on light the
      page's white; on dark a step lighter than the page), a 1px --line
      border, rounded (--r-surface), and on what floats a two-layer soft
@@ -39,7 +40,7 @@
     --bg: #111113; --fg: #edeef0; --line: #3e3f45;
     --need: #ffca16; --move: #71d083; --quiet: #b0b4ba;
     --structure: #70b8ff; --yours: #4ccce6; --bad: #ff9592;
-    --scrim: rgb(0 0 0 / .7); --veil: rgb(0 0 0 / .4);
+    --scrim: rgb(0 0 0 / .7);
     --surface: #1c1d20; --shadow: 0 1px 2px rgb(0 0 0 / .3), 0 12px 32px -6px rgb(0 0 0 / .5);
     color-scheme: dark;
   }
@@ -48,7 +49,7 @@
   --bg: #111113; --fg: #edeef0; --line: #3e3f45;
   --need: #ffca16; --move: #71d083; --quiet: #b0b4ba;
   --structure: #70b8ff; --yours: #4ccce6; --bad: #ff9592;
-  --scrim: rgb(0 0 0 / .7); --veil: rgb(0 0 0 / .4);
+  --scrim: rgb(0 0 0 / .7);
   --surface: #1c1d20; --shadow: 0 1px 2px rgb(0 0 0 / .3), 0 12px 32px -6px rgb(0 0 0 / .5);
   color-scheme: dark;
 }
@@ -61,7 +62,7 @@
      heading hangs the same. */
   --cw: 1rem; --mw: 1.1rem; --sw: 1.4rem;
   --gw: calc(var(--cw) + var(--mw) + var(--sw));
-  --step: 1.5rem;
+  --step: 1rem;
   --measure: calc(46rem + var(--gw));
 
   /* Vertical rhythm: every gap on the page is one of these. */
@@ -76,10 +77,9 @@
   --r-surface: 14px;        /* the corners of a surface */
   --r-image: 8px;           /* the corners of an image */
 
-  /* Where a floating layer (the comment panel, the m editor) sits: low and
-     centered, on the text column's edges (the page's own --gw, resolved
-     here), its bottom a little above the bar, growing upward. One token,
-     so the layers cannot drift apart. */
+  /* Where the floating m editor sits: low and centered, on the text
+     column's edges (the page's own --gw, resolved here), its bottom a
+     little above the bar, growing upward. */
   --float-inset: auto
     calc((100% - min(100%, var(--measure))) / 2 + 1rem)
     calc(var(--foot-h, 4rem) + .75rem)
@@ -89,8 +89,7 @@
   --z-band: 10;      /* the pinned band */
   --z-banner: 20;    /* the connection banner */
   --z-foot: 30;      /* the message and the keys */
-  --z-veil: 90;      /* what dims the page under a floating layer */
-  --z-panel: 100;    /* the comment panel */
+  --z-float: 100;    /* the m editor */
   --z-dialog: 110;   /* the keys */
   --z-image: 120;    /* an image, over everything */
 }
@@ -100,7 +99,7 @@
    gutter while a row's columns take the narrow one, and titles would
    start left of the text edge). */
 @container app (max-width: 30em) {
-  .scroller, .foot, .cpanel { --cw: .8rem; --mw: .9rem; --sw: 1.2rem; --gw: calc(var(--cw) + var(--mw) + var(--sw)); }
+  .scroller, .foot { --cw: .8rem; --mw: .9rem; --sw: 1.2rem; --gw: calc(var(--cw) + var(--mw) + var(--sw)); }
 }
 
 /* ---- the frame ---- */
@@ -124,7 +123,7 @@ body.live .app { height: 100dvh; }
      line can be scrolled to above it. */
   padding-bottom: calc(var(--foot-h, 5rem) + var(--float-h, 0px) + 1.5rem);
 }
-/* Under a floating layer the page does not scroll. */
+/* Under the keys or an image the page does not scroll. */
 .app.locked .scroller { overflow-y: hidden; }
 
 /* A part drawn alone (the gallery): as tall as it is. */
@@ -179,7 +178,7 @@ a { color: var(--structure); }
 /* The connection: what the page shows may be old. */
 .banner { position: sticky; top: 0; z-index: var(--z-banner); background: var(--bg); color: var(--need); font-weight: 700; padding-block: .4rem; }
 .banner[hidden] { display: none; }
-.app.offline .top, .app.offline .board, .app.offline .cpanel, .app.offline .bar { opacity: .55; }
+.app.offline .top, .app.offline .board, .app.offline .cpage, .app.offline .bar { opacity: .55; }
 
 /* ---- the report ---- */
 
@@ -197,10 +196,11 @@ h2.section { position: relative; font-size: 1.1em; line-height: 1.4; color: var(
    (render.fit, page's rule). */
 .li.loose { margin-top: .5em; }
 /* "head: body": run-in when it fits one line; else a definition, the
-   head alone, the body one step in under it (no colon). */
+   head alone, the body under it on the same edge (no colon; the bold
+   head on its own line says which is which). */
 .hasHead.def > .hw { display: block; }
 .hasHead.def > .hsep { display: none; }
-.hasHead.def > .hb { display: block; padding-left: var(--step); }
+.hasHead.def > .hb { display: block; }
 /* What is at a line's right end never changes its layout: it is left out
    while render.fit measures, and on a definition it sits at the end of the
    head's line, over the room the short head leaves, so the body keeps the
@@ -209,8 +209,6 @@ h2.section { position: relative; font-size: 1.1em; line-height: 1.4; color: var(
 .line.hasHead.def > .right, .line:has(> .hasHead.def) > .right { position: absolute; top: 0; right: 0; }
 .rowbtn > .title.hasHead.def { grid-column: 5 / 7; grid-row: 1; }
 .rowbtn:has(> .title.hasHead.def) > .right { grid-column: 6; grid-row: 1; }
-/* Narrow: the body goes back under the head (the loose gap stays). */
-@container app (max-width: 30em) { .hasHead.def > .hb { padding-left: 0; } }
 .subs { padding-left: var(--step); }
 /* Code never scrolls: a long line wraps, as on the terminal, anywhere,
    and goes on under the line's own indent (after a diff's sign): --hang
@@ -380,7 +378,7 @@ button.rowlink:focus-visible { outline: 2px solid var(--structure); outline-offs
 /* Images fit a square half as wide as their text column (the text area,
    a comment's text), aspect kept, never larger than they are; they wrap
    in a row, so two fit side by side. The same everywhere (the editor, a
-   comment under its line, the comments panel). A click opens the whole.
+   comment under its line, the comments page). A click opens the whole.
    The row is a container of its own: 1cqi is 1% of the column. Each has
    an edge (a 1px --line border, rounded), so a white screenshot does not
    melt into the page, and a clear gap from the next and from the text.
@@ -415,15 +413,15 @@ button.rowlink:focus-visible { outline: 2px solid var(--structure); outline-offs
 }
 .editor:focus-within { border-color: var(--structure); }
 /* Under a line, the editor starts where the comment will sit once placed
-   (one step in, as the comments under an opened line); in the panel, on
-   the comment's text. */
+   (one step in, as the comments under an opened line); on the comments
+   page, on the comment's text. */
 .row > .editor { margin-left: var(--step); }
 .crow > .editor { margin-left: 2.2rem; }
-/* A comment on no line (m) is about no line: it floats where the comment
-   panel does (low, centered on the text column; a sheet on a phone),
-   headed 宛先なしのコメント, never under the cursor's line. */
+/* A comment on no line (m) is about no line: it floats (low, centered
+   on the text column; a sheet on a phone), headed 宛先なしのコメント,
+   never under the cursor's line (nor a comment on the comments page). */
 .editor.loose {
-  position: absolute; z-index: var(--z-panel); inset: var(--float-inset); margin: 0;
+  position: absolute; z-index: var(--z-float); inset: var(--float-inset); margin: 0;
   /* Never more than 55% of the screen: the text grows to its limit and
      scrolls; past that (images) the editor scrolls, its own wheel. */
   max-height: 55cqh; overflow-y: auto; overscroll-behavior: contain;
@@ -473,42 +471,33 @@ button.rowlink:focus-visible { outline: 2px solid var(--structure); outline-offs
 .app button:focus-visible, .app a:focus-visible, .app .golink:focus-visible { outline: 1px solid var(--structure); outline-offset: 2px; }
 .app .rowbtn:focus-visible { outline: none; }
 
-/* ---- what floats over the page ---- */
+/* ---- the comments page ---- */
 
-/* Under the comment panel, the keys and an image, the page is veiled and
-   does not scroll. */
-.backdrop { display: none; position: absolute; inset: 0; z-index: var(--z-veil); background: var(--veil); }
-.app.locked .backdrop { display: block; }
-
-/* The comments float: a dialog low and centered on the text column
-   (--float-inset, as the m editor), over the page, as tall as what it
-   holds, up to 70% of the screen; only then does it scroll. A sheet the
-   size of the screen on a phone. A surface: --surface, a 1px --line
-   border, rounded, --shadow. */
-.cpanel {
-  position: absolute; z-index: var(--z-panel); inset: var(--float-inset);
-  max-height: 70cqh; overflow-y: auto; overscroll-behavior: contain;
-  background: var(--surface); color: var(--fg);
-  border: 1px solid var(--line); border-radius: var(--r-surface); box-shadow: var(--shadow);
-  padding: .5rem 1rem .8rem calc(1rem + var(--gw));
-  /* Comments have no mark or sign: the gutter is the cursor's column (its
-     own --gw, so a row hangs exactly its columns). Two edges: the number
-     (with the heading and the panel's notes), and the text (with what goes
-     under it). */
+/* The comments take the report's place in the same scrolling page, under
+   the same band (its counts; the notices are the report's): no veil, no
+   edge, no shadow. Its head says where it came from (← 報告: the report's
+   title, a way back) and what it is (コメント N). Comments have no mark or
+   sign: the gutter is the cursor's column (its own --gw, so a row hangs
+   exactly its columns). Two edges: the number (with the head and the
+   page's notes), and the text (with what goes under it). */
+.cpage {
+  max-width: var(--measure); margin-inline: auto;
   --mw: 0px; --sw: .4rem; --gw: calc(var(--cw) + var(--mw) + var(--sw));
+  padding-inline: calc(1rem + var(--gw)) 1rem;
 }
-.cpanel[hidden] { display: none; }
-.cpanel:focus { outline: none; }
-.cpanel h2 { font-size: 1.05em; color: var(--structure); margin: .2rem 0 .3rem; }
-.cpanel .msg { margin: .6rem 0; }
-@container app (max-width: 30em) {
-  .cpanel { inset: 0 0 var(--foot-h, 4rem) 0; width: auto; max-height: none; border-width: 0; border-radius: 0; box-shadow: none; }
+.board[hidden], .notices[hidden], .cpage[hidden] { display: none; }
+.cpage:focus { outline: none; }
+.cpage .crumb {
+  all: unset; display: inline-block; cursor: pointer; margin-top: .9rem;
+  font-size: .9em; color: var(--structure); overflow-wrap: anywhere;
 }
-/* While the panel is open its keys (esc 閉じる, the comments button) stay
-   reachable: the bar is over the veil. */
-.app.panel-open .foot { z-index: calc(var(--z-panel) + 1); }
-/* A comment in the panel: its number in a column of its own, the text
-   hanging past it; under it, on the text's column, what goes with it. */
+.cpage .crumb:disabled { color: var(--quiet); cursor: default; }
+.cpage .chead { margin: .15rem 0 .5rem; }
+.chead .n { color: var(--quiet); font-weight: 400; font-size: .85em; margin-left: .4em; }
+.cpage .msg { margin: .6rem 0; }
+/* A comment on the comments page: its number in a column of its own,
+   the text hanging past it; under it, on the text's column, what goes
+   with it. */
 .crow { margin-block: .2rem .6rem; }
 .ctitle { display: grid; grid-template-columns: 2.2rem minmax(0, 1fr); }
 .ctitle > .cnum { font-variant-numeric: tabular-nums; }
@@ -517,7 +506,7 @@ button.rowlink:focus-visible { outline: 2px solid var(--structure); outline-offs
 .cnote { margin: .1rem 0 .5rem; font-size: .9em; }
 .golink { all: unset; color: var(--structure); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
 
-/* The keys and an image: over everything, the backdrop over the whole
+/* The keys and an image: over everything, the scrim over the whole
    screen. */
 .overlay { position: absolute; inset: 0; z-index: var(--z-dialog); background: var(--scrim); display: flex; align-items: center; justify-content: center; flex-direction: column; gap: .5rem; padding: 1rem; }
 .overlay[hidden] { display: none; }

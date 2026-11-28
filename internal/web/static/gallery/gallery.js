@@ -117,7 +117,9 @@ function straddles(app, y) {
 function floatsLow(app, el) {
   if (!visible(el)) return false;
   if (app.clientWidth <= 480) return true;
-  const b = app.querySelector('.board'), f = app.querySelector('.foot');
+  // The band's text has the text column's edges (on the comments page too,
+  // where the report is not shown).
+  const b = app.querySelector('.top'), f = app.querySelector('.foot');
   if (!b || !f) return false;
   const br = b.getBoundingClientRect(), cs = getComputedStyle(b), r = el.getBoundingClientRect();
   const left = br.left + parseFloat(cs.paddingLeft), right = br.right - parseFloat(cs.paddingRight);
@@ -196,12 +198,28 @@ export const DIFFS = {
   },
   'loose-editor': (a) => all(a, '.editor.loose textarea').length > 0 && floatsLow(a, a.querySelector('.editor.loose')),
   'editor-empty': (a) => all(a, '.editor textarea').some((t) => t.value === ''),
-  'edit-comment': (a) => all(a, '.cpanel .crow > .editor textarea').length > 0,
-  'panel-scrolled': (a) => { const p = a.querySelector('.cpanel'); const c = p.querySelector('.row.cur'); if (!visible(p) || !c || p.scrollTop <= 0 || !floatsLow(a, p)) return false; const pr = p.getBoundingClientRect(), cr = c.getBoundingClientRect(); return cr.top >= pr.top - 1 && cr.bottom <= pr.bottom + 1; },
+  'edit-comment': (a) => all(a, '.cpage .crow > .editor textarea').length > 0,
+  // The comments page in the report's place: the report and its notices
+  // gone, the band (its counts) kept, the way back on it; a page, not a
+  // layer: no edge, no shadow, nothing veiling it.
+  'comments-page': (a) => {
+    const p = a.querySelector('.cpage');
+    if (!visible(p) || visible(a.querySelector('.board')) || visible(a.querySelector('.notices')) || !visible(a.querySelector('.summary')) || !p.closest('.scroller')) return false;
+    const cs = getComputedStyle(p);
+    return parseFloat(cs.borderTopWidth) === 0 && cs.boxShadow === 'none' && visible(p.querySelector('.crumb[data-act="report"]')) && all(a, '.overlay').length === 0;
+  },
+  // Scrolled down the comments page: the cursor's comment whole between
+  // the band and the bar.
+  'comments-scrolled': (a) => {
+    const p = a.querySelector('.cpage'), s = a.querySelector('.scroller'), c = p && p.querySelector('.row.cur');
+    if (!visible(p) || !c || s.scrollTop <= 0) return false;
+    const top = a.querySelector('.top').getBoundingClientRect().bottom, bottom = a.querySelector('.foot').getBoundingClientRect().top, r = c.getBoundingClientRect();
+    return r.top >= top - 1 && r.bottom <= bottom + 1;
+  },
   'help-scrolled': (a) => { const s = a.querySelector('.help .sheet'); return visible(s) && s.scrollTop > 0 && s.scrollTop + s.clientHeight >= s.scrollHeight - 1; },
-  // What floats (the m editor, the comment panel, ?, an image shown
-  // whole): every one open has a visible edge.
-  'float-edge': (a) => { const fs = ['.editor.loose', '.cpanel', '.help .sheet', '.viewer img'].map((s) => a.querySelector(s)).filter(visible); return fs.length > 0 && fs.every((f) => edged(a, f)); },
+  // What floats (the m editor, ?, an image shown whole): every one open
+  // has a visible edge.
+  'float-edge': (a) => { const fs = ['.editor.loose', '.help .sheet', '.viewer img'].map((s) => a.querySelector(s)).filter(visible); return fs.length > 0 && fs.every((f) => edged(a, f)); },
   // Images under a text: each with an edge, rounded, 12px or more from
   // the next on its line; in the editor, each with its ×.
   'image-edge': (a) => {
@@ -245,7 +263,7 @@ function facts(app) {
   for (const e of all(app, '.board .title, .board .para, .notices .title')) {
     if ([...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) add('style', 'plain');
   }
-  for (const w of all(app, '.board .word, .notices .word, .cpanel .word, .summary .word, .boardrow .right .word')) for (const t of ['quiet', 'need', 'move', 'normal']) if (w.classList.contains(t)) add('tone', t);
+  for (const w of all(app, '.board .word, .notices .word, .cpage .word, .summary .word, .boardrow .right .word')) for (const t of ['quiet', 'need', 'move', 'normal']) if (w.classList.contains(t)) add('tone', t);
   for (const w of all(app, '.cstate, .crow .right .word')) add('status', w.textContent);
   for (const h of all(app, '.creply > .quiet:first-child')) add('settle', settleOf[h.textContent]);
   const bar = all(app, '.foot .bar [data-act]').map((b) => b.dataset.act);
@@ -258,7 +276,7 @@ function facts(app) {
     if (all(app, '.bar.jumps').length && all(app, '.jumpkey').length) add('mode', 'goto');
     if (all(app, '.editor textarea').length) add('mode', 'editor');
     if (all(app, '.help .sheet').length) add('mode', 'help');
-    if (all(app, '.cpanel').length) add('mode', 'comments');
+    if (all(app, '.cpage').length) add('mode', 'comments');
     if (all(app, '.viewer img[src]').length) add('mode', 'image');
     if (!f.mode && all(app, '.bar .key').length) add('mode', 'normal');
     const b = app.querySelector('.banner');
@@ -338,12 +356,6 @@ function scrolls(app, v, ui) {
   if (ui.mode === 'help') {
     const sh = app.querySelector('.help .sheet');
     sh.scrollTop = v.sheetScroll === 'bottom' ? sh.scrollHeight : 0;
-  }
-  if (ui.panel) {
-    const p = app.querySelector('.cpanel');
-    p.scrollTop = 0;
-    const c = p.querySelector('.row.cur');
-    if (v.panelScroll === 'cursor' && c) p.scrollTop = c.getBoundingClientRect().bottom - p.getBoundingClientRect().bottom + 8;
   }
   if (v.scroll) scrollTo(app, v.scroll);
 }

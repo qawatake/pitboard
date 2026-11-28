@@ -43,18 +43,6 @@ const commentBodyRows = 2
 // settled first), as the browser's panel.
 func (a *app) listed() []*board.Thought { return a.b.Pending() }
 
-// openCount is how many comments the AI has not finished: the count the
-// comments screen and its key say (the browser's コメント N).
-func (a *app) openCount() int {
-	n := 0
-	for _, t := range a.b.State.Thoughts {
-		if !t.Finished() {
-			n++
-		}
-	}
-	return n
-}
-
 // headed is a line with a faint head word ("行: ", "対応: ") and the
 // rest in the normal color.
 func headed(head, s string) text {

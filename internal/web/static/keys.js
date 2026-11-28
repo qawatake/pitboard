@@ -32,8 +32,6 @@ export function intentOf(e, ui, page) {
     return null;
   }
   const writing = tg.tagName === 'TEXTAREA' || tg.tagName === 'INPUT' || tg.isContentEditable;
-  if (ui.panel && k === 'Tab') return { do: 'trap', in: '.cpanel' };
-  if (ui.panel && k === 'Escape' && !writing) return { do: 'closePanel' };
   if (writing) return null; // the editor's own keys (editor.js)
   if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return null;
   if (!page) return null;
@@ -56,21 +54,29 @@ export function intentOf(e, ui, page) {
     case 'm': return { do: 'write' };
     case 'H': return ui.panel ? null : { do: 'showHidden' };
     case 'A': return ui.panel ? null : { do: 'readAll' };
-    // In the panel, g goes to the comment's line (as the terminal's
-    // comments screen; enter does too: the panel shows each whole).
+    // On the comments page, g goes to the comment's line (as the
+    // terminal's comments screen; enter does too: the page shows each
+    // whole).
     case 'g':
       if (ui.panel) return cursorComment(page, ui) ? { do: 'toggle' } : null;
       return canGoto(ui, page) ? { do: 'startGoto' } : null;
-    // l opens the comment panel and closes it again (the terminal's l
-    // goes to its comments screen and back), as the bar's コメント N.
+    // l goes to the comments page and back to the report (the
+    // terminal's l, its two screens), as the bar's コメント N / ← 報告.
+    // On the comments page q goes back too (as the terminal's: it never
+    // quits there).
     case 'l':
       if (ui.panel) return { do: 'closePanel' };
       return ui.conn === 'live' ? { do: 'openPanel' } : { do: 'none' };
+    case 'q':
+      if (ui.panel) return { do: 'closePanel' };
+      break;
     // esc on an answered Ask takes the answer back (the server's guard
     // says; elsewhere it does nothing).
+    // On the comments page it goes back to the report.
     case 'Escape':
       if (ui.mode === 'editor') return { do: 'closeEditor' }; // the editor goes first, never the answer
-      if (ui.panel || !index(page).things.has(ui.cur) || cursorComment(page, ui)) return null;
+      if (ui.panel) return { do: 'closePanel' };
+      if (!index(page).things.has(ui.cur) || cursorComment(page, ui)) return null;
       return { do: 'press', key: 'esc' };
   }
   const c = cursorComment(page, ui);

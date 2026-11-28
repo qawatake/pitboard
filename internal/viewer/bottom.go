@@ -201,7 +201,8 @@ func (a *app) bottom() []string {
 			}
 			keys = append(keys, commentHints(a.canWrite())...)
 		}
-		keys = append(keys, hint{k: "l", d: "報告へ"})
+		back := page.ToReport()
+		keys = append(keys, hint{k: back.Key, d: back.Word})
 		return a.oneLine(keys, nil)
 	}
 	pv := a.top()
@@ -315,11 +316,11 @@ func (a *app) oneLineKeep(keys []hint, keep, right text) []string {
 		keys = append(append([]hint{}, keys...), hint{k: "^d ^u", d: "スクロール", rank: rankU})
 	}
 	q := tail[len(tail)-1] // "? キー" (Bar ends with it)
-	if !a.onComments() && a.st != nil && !a.b.NoSession && len(a.b.State.Thoughts) > 0 {
+	if to := a.b.ToComments(); !a.onComments() && len(to) > 0 {
 		// The comments screen, with how many the AI has not finished (the
 		// browser's コメント N): before "? キー"; on a narrow line it goes with
 		// m, before "? キー" does.
-		l := hint{k: "l", d: fmt.Sprintf("コメント %d", a.openCount()), rank: page.RankPage}
+		l := hint{k: to[0].Key, d: to[0].Word, rank: page.DropRank(to[0].Do)}
 		tail = append(append(tail[:len(tail)-1:len(tail)-1], l), q)
 	}
 	for _, h := range more {

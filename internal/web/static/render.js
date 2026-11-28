@@ -43,8 +43,9 @@ export function newMemo() {
 }
 
 // createApp makes the page's frame (empty): the scrolling page (the
-// connection banner, the pinned band, the report), the bottom (message,
-// keys), and what floats over them (comments, keys, an image).
+// connection banner, the pinned band, the report, and the comments page
+// that takes the report's place), the bottom (message, keys), and what
+// floats over them (keys, an image).
 export function createApp() {
   const app = el('div', 'app');
   const scroller = el('div', 'scroller');
@@ -63,7 +64,16 @@ export function createApp() {
   board.id = 'board';
   board.tabIndex = -1;
   board.setAttribute('aria-label', '報告');
-  scroller.append(skip, banner, top, board);
+  const cpage = el('section', 'cpage');
+  cpage.tabIndex = -1;
+  cpage.setAttribute('aria-label', 'コメント');
+  cpage.hidden = true;
+  const crumb = el('button', 'crumb');
+  crumb.type = 'button';
+  crumb.dataset.act = 'report';
+  const ch = el('h1', 'chead');
+  cpage.append(crumb, ch, el('div', 'clist'));
+  scroller.append(skip, banner, top, board, cpage);
 
   const foot = el('footer', 'foot');
   const status = el('div', 'status');
@@ -74,19 +84,8 @@ export function createApp() {
   const hints = el('span', 'hints');
   const cb = el('button', 'b-comments');
   cb.type = 'button';
-  cb.setAttribute('aria-haspopup', 'dialog');
-  cb.setAttribute('aria-expanded', 'false');
   nav.append(hints, cb);
   foot.append(status, nav);
-
-  const backdrop = el('div', 'backdrop');
-  const panel = el('div', 'cpanel');
-  panel.tabIndex = -1;
-  panel.setAttribute('role', 'dialog');
-  panel.setAttribute('aria-modal', 'true');
-  panel.setAttribute('aria-label', 'コメント');
-  panel.hidden = true;
-  panel.append(el('h2', '', 'コメント'), el('div', 'clist'));
 
   const hl = el('div', 'help overlay');
   hl.setAttribute('role', 'dialog');
@@ -114,7 +113,7 @@ export function createApp() {
   vc.append(el('kbd', '', 'esc'), ' 閉じる');
   viewer.append(el('img'), vc);
 
-  app.append(scroller, foot, backdrop, panel, hl, viewer);
+  app.append(scroller, foot, hl, viewer);
   return app;
 }
 
@@ -219,8 +218,7 @@ export function render(app, page, ui, memo, env, only) {
   const cx = context(page, ui, memo, env);
   app.dataset.mode = ui.mode;
   app.classList.toggle('offline', ui.conn !== 'live');
-  app.classList.toggle('panel-open', !!ui.panel);
-  app.classList.toggle('locked', ui.mode === 'help' || ui.mode === 'image' || !!ui.panel);
+  app.classList.toggle('locked', ui.mode === 'help' || ui.mode === 'image');
   if (only === 'cursor') {
     cx.rows = memo.rows;
     cursor(cx);
@@ -241,10 +239,14 @@ export function render(app, page, ui, memo, env, only) {
   for (const t of page.Notices || []) (ui.unpinned[t.Key] ? head : pinned).push(rowOf(cx, t, {}));
   patch(q(app, '.notices'), pinned);
   patch(q(app, '.board'), [...head, ...things(cx, page.Things, true)]);
+  // The comments page takes the report's place (the band keeps its
+  // counts; the notices are the report's, as on the terminal).
+  q(app, '.board').hidden = !!ui.panel;
+  q(app, '.notices').hidden = !!ui.panel;
   // Rows of lines no longer there are forgotten.
   for (const k of memo.cache.keys()) if (!cx.rows.has(k)) memo.cache.delete(k);
 
-  comments.draw(cx, q(app, '.cpanel'));
+  comments.draw(cx, q(app, '.cpage'));
   memo.rows = cx.rows;
   cursor(cx);
   editor.place(cx, app);
@@ -307,13 +309,12 @@ function lists(app) {
 }
 
 // pad gives the page room at its end for what covers it at the bottom:
-// the keys (--foot-h) and, while one is open, a floating layer (the m
-// editor, the comment panel: --float-h, its height), so every line can be
-// scrolled to above them. It returns the floating layers (the live page
-// watches them grow).
+// the keys (--foot-h) and, while it is open, the floating m editor
+// (--float-h, its height), so every line can be scrolled to above them.
+// It returns the floating layers (the live page watches them grow).
 export function pad(app) {
   app.style.setProperty('--foot-h', app.querySelector('.foot').offsetHeight + 'px');
-  const fs = [...app.querySelectorAll('.editor.loose, .cpanel:not([hidden])')];
+  const fs = [...app.querySelectorAll('.editor.loose')];
   const fh = Math.max(0, ...fs.map((f) => f.offsetHeight));
   app.style.setProperty('--float-h', fh + 'px');
   return fs;

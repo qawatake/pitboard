@@ -27,9 +27,11 @@
    "jump",
    "send",
    "write",
+   "comments",
    "keys",
    "edit",
    "retract",
+   "report",
    "place",
    "stop",
    "newline"
@@ -1019,7 +1021,6 @@
     "ImageMax": 20971520,
     "Words": {
      "back": "戻る",
-     "close": "閉じる",
      "go": "行へ",
      "gone": "この pitboard は見つからなくなりました。そのディレクトリで pitboard serve をもう一度動かすと戻ります",
      "imageTooLarge": "画像が大きすぎるので貼りませんでした (20 MiB まで)",
@@ -1090,6 +1091,16 @@
       "Word": "改行"
      }
     ],
+    "ToComments": {
+     "Do": "comments",
+     "Key": "l",
+     "Word": "コメント 9"
+    },
+    "ToReport": {
+     "Do": "report",
+     "Key": "l",
+     "Word": "報告へ"
+    },
     "Clears": [
      "editor",
      "key",
@@ -1128,6 +1139,7 @@
      "clear": 2,
      "close": 7,
      "comment": 9,
+     "comments": 5,
      "hide": 4,
      "jump": 6,
      "keys": 5,
@@ -3026,7 +3038,6 @@
     "ImageMax": 20971520,
     "Words": {
      "back": "戻る",
-     "close": "閉じる",
      "go": "行へ",
      "gone": "この pitboard は見つからなくなりました。そのディレクトリで pitboard serve をもう一度動かすと戻ります",
      "imageTooLarge": "画像が大きすぎるので貼りませんでした (20 MiB まで)",
@@ -3097,6 +3108,16 @@
       "Word": "改行"
      }
     ],
+    "ToComments": {
+     "Do": "comments",
+     "Key": "l",
+     "Word": "コメント 1"
+    },
+    "ToReport": {
+     "Do": "report",
+     "Key": "l",
+     "Word": "報告へ"
+    },
     "Clears": [
      "editor",
      "key",
@@ -3135,6 +3156,7 @@
      "clear": 2,
      "close": 7,
      "comment": 9,
+     "comments": 5,
      "hide": 4,
      "jump": 6,
      "keys": 5,
@@ -6070,7 +6092,6 @@
     "ImageMax": 20971520,
     "Words": {
      "back": "戻る",
-     "close": "閉じる",
      "go": "行へ",
      "gone": "この pitboard は見つからなくなりました。そのディレクトリで pitboard serve をもう一度動かすと戻ります",
      "imageTooLarge": "画像が大きすぎるので貼りませんでした (20 MiB まで)",
@@ -6125,6 +6146,16 @@
       "Word": "改行"
      }
     ],
+    "ToComments": {
+     "Do": "comments",
+     "Key": "l",
+     "Word": "コメント 0"
+    },
+    "ToReport": {
+     "Do": "report",
+     "Key": "l",
+     "Word": "報告へ"
+    },
     "Clears": [
      "editor",
      "key",
@@ -6163,6 +6194,7 @@
      "clear": 2,
      "close": 7,
      "comment": 9,
+     "comments": 5,
      "hide": 4,
      "jump": 6,
      "keys": 5,
@@ -6527,7 +6559,6 @@
     "ImageMax": 20971520,
     "Words": {
      "back": "戻る",
-     "close": "閉じる",
      "go": "行へ",
      "gone": "この pitboard は見つからなくなりました。そのディレクトリで pitboard serve をもう一度動かすと戻ります",
      "imageTooLarge": "画像が大きすぎるので貼りませんでした (20 MiB まで)",
@@ -6593,6 +6624,16 @@
       "Word": "改行"
      }
     ],
+    "ToComments": {
+     "Do": "comments",
+     "Key": "l",
+     "Word": "コメント 0"
+    },
+    "ToReport": {
+     "Do": "report",
+     "Key": "l",
+     "Word": "報告へ"
+    },
     "Clears": [
      "editor",
      "key",
@@ -6631,6 +6672,7 @@
      "clear": 2,
      "close": 7,
      "comment": 9,
+     "comments": 5,
      "hide": 4,
      "jump": 6,
      "keys": 5,
@@ -7463,7 +7505,6 @@
     "ImageMax": 20971520,
     "Words": {
      "back": "戻る",
-     "close": "閉じる",
      "go": "行へ",
      "gone": "この pitboard は見つからなくなりました。そのディレクトリで pitboard serve をもう一度動かすと戻ります",
      "imageTooLarge": "画像が大きすぎるので貼りませんでした (20 MiB まで)",
@@ -7524,6 +7565,16 @@
       "Word": "改行"
      }
     ],
+    "ToComments": {
+     "Do": "comments",
+     "Key": "l",
+     "Word": "コメント 0"
+    },
+    "ToReport": {
+     "Do": "report",
+     "Key": "l",
+     "Word": "報告へ"
+    },
     "Clears": [
      "editor",
      "key",
@@ -7562,6 +7613,7 @@
      "clear": 2,
      "close": 7,
      "comment": 9,
+     "comments": 5,
      "hide": 4,
      "jump": 6,
      "keys": 5,
@@ -8417,7 +8469,6 @@
     "ImageMax": 20971520,
     "Words": {
      "back": "戻る",
-     "close": "閉じる",
      "go": "行へ",
      "gone": "この pitboard は見つからなくなりました。そのディレクトリで pitboard serve をもう一度動かすと戻ります",
      "imageTooLarge": "画像が大きすぎるので貼りませんでした (20 MiB まで)",
@@ -8488,6 +8539,16 @@
       "Word": "改行"
      }
     ],
+    "ToComments": {
+     "Do": "comments",
+     "Key": "l",
+     "Word": "コメント 1"
+    },
+    "ToReport": {
+     "Do": "report",
+     "Key": "l",
+     "Word": "報告へ"
+    },
     "Clears": [
      "editor",
      "key",
@@ -8526,6 +8587,7 @@
      "clear": 2,
      "close": 7,
      "comment": 9,
+     "comments": 5,
      "hide": 4,
      "jump": 6,
      "keys": 5,
@@ -8962,7 +9024,6 @@
     "ImageMax": 20971520,
     "Words": {
      "back": "戻る",
-     "close": "閉じる",
      "go": "行へ",
      "gone": "この pitboard は見つからなくなりました。そのディレクトリで pitboard serve をもう一度動かすと戻ります",
      "imageTooLarge": "画像が大きすぎるので貼りませんでした (20 MiB まで)",
@@ -9017,6 +9078,16 @@
       "Word": "改行"
      }
     ],
+    "ToComments": {
+     "Do": "comments",
+     "Key": "l",
+     "Word": "コメント 0"
+    },
+    "ToReport": {
+     "Do": "report",
+     "Key": "l",
+     "Word": "報告へ"
+    },
     "Clears": [
      "editor",
      "key",
@@ -9055,6 +9126,7 @@
      "clear": 2,
      "close": 7,
      "comment": 9,
+     "comments": 5,
      "hide": 4,
      "jump": 6,
      "keys": 5,
@@ -9093,7 +9165,6 @@
     "ImageMax": 20971520,
     "Words": {
      "back": "戻る",
-     "close": "閉じる",
      "go": "行へ",
      "gone": "この pitboard は見つからなくなりました。そのディレクトリで pitboard serve をもう一度動かすと戻ります",
      "imageTooLarge": "画像が大きすぎるので貼りませんでした (20 MiB まで)",
@@ -9132,6 +9203,16 @@
       "Word": "改行"
      }
     ],
+    "ToComments": {
+     "Do": "comments",
+     "Key": "l",
+     "Word": "コメント 0"
+    },
+    "ToReport": {
+     "Do": "report",
+     "Key": "l",
+     "Word": "報告へ"
+    },
     "Clears": [
      "editor",
      "key",
@@ -9170,6 +9251,7 @@
      "clear": 2,
      "close": 7,
      "comment": 9,
+     "comments": 5,
      "hide": 4,
      "jump": 6,
      "keys": 5,
@@ -9321,7 +9403,6 @@
     "ImageMax": 20971520,
     "Words": {
      "back": "戻る",
-     "close": "閉じる",
      "go": "行へ",
      "gone": "この pitboard は見つからなくなりました。そのディレクトリで pitboard serve をもう一度動かすと戻ります",
      "imageTooLarge": "画像が大きすぎるので貼りませんでした (20 MiB まで)",
@@ -9382,6 +9463,16 @@
       "Word": "改行"
      }
     ],
+    "ToComments": {
+     "Do": "comments",
+     "Key": "l",
+     "Word": "コメント 0"
+    },
+    "ToReport": {
+     "Do": "report",
+     "Key": "l",
+     "Word": "報告へ"
+    },
     "Clears": [
      "editor",
      "key",
@@ -9420,6 +9511,7 @@
      "clear": 2,
      "close": 7,
      "comment": 9,
+     "comments": 5,
      "hide": 4,
      "jump": 6,
      "keys": 5,

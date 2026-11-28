@@ -35,10 +35,10 @@ func keysScript(t *testing.T, script string) string {
 	return strings.TrimSpace(string(out))
 }
 
-// l opens the comment panel and closes it again (the terminal's l goes to
-// its comments screen and back); while the page is not connected it does
-// nothing.
-func TestLTogglesThePanel(t *testing.T) {
+// l goes to the comments page and back to the report (the terminal's l
+// goes to its comments screen and back); while the page is not connected
+// it does not leave the report.
+func TestLSwitchesPages(t *testing.T) {
 	out := keysScript(t, `
 import { intentOf } from './keys.js';
 const page = { Things: [], Comments: [] };
@@ -59,8 +59,9 @@ console.log([
 }
 
 // esc on the cursor's line goes to the server's guard (it clears an
-// answered Ask's answer; elsewhere it does nothing); with the panel open
-// it closes it, and with no line under the cursor it is not the page's.
+// answered Ask's answer; elsewhere it does nothing); on the comments page
+// it goes back to the report, and with no line under the cursor it is not
+// the page's.
 func TestEscPressesOnALine(t *testing.T) {
 	out := keysScript(t, `
 import { intentOf } from './keys.js';
@@ -91,5 +92,30 @@ console.log(JSON.stringify(intentOf({ key: 'Escape', target: { tagName: 'MAIN' }
 `)
 	if out != `{"do":"closeEditor"}` {
 		t.Errorf("intent %s", out)
+	}
+}
+
+// On the comments page l q esc go back to the report, as the terminal's
+// (q never quits there; on the report it is a letter for the line);
+// Tab is the browser's (the page is no dialog that keeps the focus); esc
+// while writing on it leaves the editor first, never the page.
+func TestCommentsPageKeys(t *testing.T) {
+	out := keysScript(t, `
+import { intentOf } from './keys.js';
+const page = { Things: [{ Key: 'q', Kind: 'item', Stop: true }], Comments: [{ N: 1, Text: 'a' }] };
+const ui = (o) => ({ mode: 'comments', panel: true, cur: '#l:1', conn: 'live', ...o });
+const of = (key, u, target = {}) => JSON.stringify(intentOf({ key, target }, u, page));
+console.log([
+  of('l', ui({})),
+  of('q', ui({})),
+  of('Escape', ui({})),
+  of('Tab', ui({})),
+  of('Escape', ui({ mode: 'editor' }), { tagName: 'MAIN' }),
+  of('q', ui({ mode: 'normal', panel: false, cur: 'q' })),
+].join('\n'));
+`)
+	want := strings.Join([]string{`{"do":"closePanel"}`, `{"do":"closePanel"}`, `{"do":"closePanel"}`, `null`, `{"do":"closeEditor"}`, `{"do":"press","key":"q"}`}, "\n")
+	if out != want {
+		t.Errorf("intents:\n%s\nwant:\n%s", out, want)
 	}
 }

@@ -5,14 +5,15 @@
 // cursor is and how it came there, which mode the page is in.
 //
 // uiState:
-//   cur        the cursor's line key ("#l:N": comment N in the panel)
+//   cur        the cursor's line key ("#l:N": comment N on the comments page)
 //   start, how, at, sel   how the cursor came there (the server's guard
 //              reads them): start (not moved since the page put it there),
 //              how (person / app / start), at (ms), sel (the line's token then)
 //   lastIndex  where the cursor was among the lines (to stay near it)
 //   open       {key: bool}: what the person opened or closed
-//   mode       one of MODES (below); panel: the comment panel is open
-//              (under an editor, the keys or an image opened from it)
+//   mode       one of MODES (below); panel: the comments page is shown
+//              in the report's place (under an editor, the keys or an
+//              image opened from it)
 //   editor     {kind: comment|edit, key, token, n, at, label, text}
 //   image      the image shown large (mode image)
 //   status, statusTone, statusSeq   the message on the bottom line (tone:
@@ -22,7 +23,8 @@
 //   offer      the server's offer for the cursor's line {key, sel, offer}
 //   busy       sending
 //   unpinned   {key: true}: notices opened too tall to pin
-//   reportCur  the report's cursor while the panel has it
+//   reportCur  the report's cursor while the comments page has it
+//   commentsCur  the comments page's cursor while the report has it
 //   going      the line the person's own act is taking away
 
 // MODES is web.Modes (a Go test checks): each has a variant in the layer
@@ -36,7 +38,7 @@ export function initial() {
     cur: '', start: true, how: 'start', at: 0, sel: '', lastIndex: 0, open: {},
     mode: 'normal', panel: false, editor: null, image: 0,
     status: '', statusTone: '', statusSeq: 0, conn: 'live', connMsg: '', showHidden: false,
-    offer: null, busy: false, unpinned: {}, reportCur: null, going: '',
+    offer: null, busy: false, unpinned: {}, reportCur: null, commentsCur: '', going: '',
     back: [],
   };
 }
@@ -77,14 +79,15 @@ export function index(page) {
 export const comments = (page) => (page && page.Comments) || [];
 export const commentOf = (page, n) => comments(page).find((c) => c.N === n);
 
-// panelOrder is the comments as the panel lists them: those the AI has not
+// panelOrder is the comments as the comments page lists them: those the AI has not
 // settled first, then the settled; newest first in each.
 export function panelOrder(page) {
   const cs = [...comments(page)].sort((a, b) => b.N - a.N);
   return [...cs.filter((c) => !c.Finished), ...cs.filter((c) => c.Finished)];
 }
 
-// cursorComment is the comment the cursor is on in the panel (null none).
+// cursorComment is the comment the cursor is on on the comments page
+// (null none).
 export function cursorComment(page, ui) {
   return ui.panel && ui.cur.startsWith('#l:') ? commentOf(page, Number(ui.cur.slice(3))) : null;
 }
@@ -159,7 +162,7 @@ export function setOpen(ui, keys, open = true) {
 
 // toggle is enter on line key (one that opens): it opens or closes, no
 // more (the comments the AI is done with stay folded into one line; all
-// are in the comment panel).
+// are on the comments page).
 export function toggle(ui, page, key) {
   const t = index(page).things.get(key);
   if (!t || !t.CanOpen) return ui;
@@ -184,15 +187,22 @@ export function clear(ui, page, ev) {
   return cl.includes(ev) && ui.status ? { ...ui, status: '' } : ui;
 }
 
-export function openPanel(ui) {
+// openPanel shows the comments page in the report's place, its cursor
+// where it was left (else on the first comment); closePanel shows the
+// report again, its cursor where it was. Each keeps its own cursor (and
+// the page, its own scroll), as the terminal's two screens.
+export function openPanel(ui, page) {
   if (ui.panel) return ui;
-  return { ...ui, panel: true, mode: 'comments', editor: null,
+  const out = { ...ui, panel: true, mode: 'comments', editor: null,
     reportCur: { cur: ui.cur, how: ui.how, at: ui.at, sel: ui.sel, start: ui.start, lastIndex: ui.lastIndex }, cur: '' };
+  const keys = navKeys(page, out);
+  const cur = keys.includes(ui.commentsCur) ? ui.commentsCur : keys[0] || '';
+  return { ...out, cur, how: 'person', start: false, lastIndex: Math.max(keys.indexOf(cur), 0) };
 }
 
 export function closePanel(ui) {
   if (!ui.panel) return ui;
-  const out = { ...ui, panel: false, mode: 'normal' };
+  const out = { ...ui, panel: false, mode: 'normal', commentsCur: ui.cur };
   if (ui.editor && ui.editor.at && ui.editor.at.startsWith('#')) out.editor = null;
   if (ui.reportCur) Object.assign(out, ui.reportCur);
   out.reportCur = null;
