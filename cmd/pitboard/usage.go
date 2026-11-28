@@ -457,6 +457,8 @@ retract you were told was undone: the thought stands again.
 retract followed by an answer, hide or unhide line means the person took
 back that one, which you were told before (u on the board): act as if it
 had not been given (an answer given before it, if any, stands again).
+The person can also clear an Ask's answer (esc on the board): it then has
+none, told as retract answer lines (one for each answer it had).
 Taking back a rewrite is an "edit thought N" with the text before it.
 Whatever the person takes back before you were told it is never told.
 

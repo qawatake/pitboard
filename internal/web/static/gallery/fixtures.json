@@ -16,6 +16,7 @@
    "close",
    "read",
    "answer",
+   "clear",
    "wait",
    "comment",
    "hide",
@@ -70,6 +71,8 @@
    "noHide",
    "noMarked",
    "placedAnswer",
+   "placedClear",
+   "settlingClear",
    "settlingHide",
    "settlingReact",
    "settlingShow",
@@ -1120,19 +1123,20 @@
      }
     ],
     "Drop": {
-     "answer": 7,
-     "back": 2,
-     "close": 6,
-     "comment": 8,
-     "hide": 3,
-     "jump": 5,
-     "keys": 4,
+     "answer": 8,
+     "back": 3,
+     "clear": 2,
+     "close": 7,
+     "comment": 9,
+     "hide": 4,
+     "jump": 6,
+     "keys": 5,
      "link": 1,
-     "next": 3,
-     "open": 6,
-     "read": 7,
-     "undo": 2,
-     "write": 4
+     "next": 4,
+     "open": 7,
+     "read": 8,
+     "undo": 3,
+     "write": 5
     }
    },
    "Offers": {
@@ -3126,19 +3130,20 @@
      }
     ],
     "Drop": {
-     "answer": 7,
-     "back": 2,
-     "close": 6,
-     "comment": 8,
-     "hide": 3,
-     "jump": 5,
-     "keys": 4,
+     "answer": 8,
+     "back": 3,
+     "clear": 2,
+     "close": 7,
+     "comment": 9,
+     "hide": 4,
+     "jump": 6,
+     "keys": 5,
      "link": 1,
-     "next": 3,
-     "open": 6,
-     "read": 7,
-     "undo": 2,
-     "write": 4
+     "next": 4,
+     "open": 7,
+     "read": 8,
+     "undo": 3,
+     "write": 5
     }
    },
    "Offers": {
@@ -3707,6 +3712,11 @@
         "Word": "開く"
        },
        {
+        "Do": "clear",
+        "Key": "esc",
+        "Word": "答えを消す"
+       },
+       {
         "Do": "comment",
         "Key": "c",
         "Word": "行に書く"
@@ -3727,6 +3737,11 @@
         "Do": "answer",
         "Key": "y n",
         "Word": "答える"
+       },
+       {
+        "Do": "clear",
+        "Key": "esc",
+        "Word": "答えを消す"
        },
        {
         "Do": "close",
@@ -4285,6 +4300,11 @@
         "Word": "開く"
        },
        {
+        "Do": "clear",
+        "Key": "esc",
+        "Word": "答えを消す"
+       },
+       {
         "Do": "comment",
         "Key": "c",
         "Word": "行に書く"
@@ -4305,6 +4325,11 @@
         "Do": "answer",
         "Key": "a b",
         "Word": "答える"
+       },
+       {
+        "Do": "clear",
+        "Key": "esc",
+        "Word": "答えを消す"
        },
        {
         "Do": "close",
@@ -6133,19 +6158,20 @@
      }
     ],
     "Drop": {
-     "answer": 7,
-     "back": 2,
-     "close": 6,
-     "comment": 8,
-     "hide": 3,
-     "jump": 5,
-     "keys": 4,
+     "answer": 8,
+     "back": 3,
+     "clear": 2,
+     "close": 7,
+     "comment": 9,
+     "hide": 4,
+     "jump": 6,
+     "keys": 5,
      "link": 1,
-     "next": 3,
-     "open": 6,
-     "read": 7,
-     "undo": 2,
-     "write": 4
+     "next": 4,
+     "open": 7,
+     "read": 8,
+     "undo": 3,
+     "write": 5
     }
    }
   },
@@ -6600,19 +6626,20 @@
      }
     ],
     "Drop": {
-     "answer": 7,
-     "back": 2,
-     "close": 6,
-     "comment": 8,
-     "hide": 3,
-     "jump": 5,
-     "keys": 4,
+     "answer": 8,
+     "back": 3,
+     "clear": 2,
+     "close": 7,
+     "comment": 9,
+     "hide": 4,
+     "jump": 6,
+     "keys": 5,
      "link": 1,
-     "next": 3,
-     "open": 6,
-     "read": 7,
-     "undo": 2,
-     "write": 4
+     "next": 4,
+     "open": 7,
+     "read": 8,
+     "undo": 3,
+     "write": 5
     }
    },
    "Offers": {
@@ -7530,19 +7557,20 @@
      }
     ],
     "Drop": {
-     "answer": 7,
-     "back": 2,
-     "close": 6,
-     "comment": 8,
-     "hide": 3,
-     "jump": 5,
-     "keys": 4,
+     "answer": 8,
+     "back": 3,
+     "clear": 2,
+     "close": 7,
+     "comment": 9,
+     "hide": 4,
+     "jump": 6,
+     "keys": 5,
      "link": 1,
-     "next": 3,
-     "open": 6,
-     "read": 7,
-     "undo": 2,
-     "write": 4
+     "next": 4,
+     "open": 7,
+     "read": 8,
+     "undo": 3,
+     "write": 5
     }
    },
    "Offers": {
@@ -8493,19 +8521,20 @@
      }
     ],
     "Drop": {
-     "answer": 7,
-     "back": 2,
-     "close": 6,
-     "comment": 8,
-     "hide": 3,
-     "jump": 5,
-     "keys": 4,
+     "answer": 8,
+     "back": 3,
+     "clear": 2,
+     "close": 7,
+     "comment": 9,
+     "hide": 4,
+     "jump": 6,
+     "keys": 5,
      "link": 1,
-     "next": 3,
-     "open": 6,
-     "read": 7,
-     "undo": 2,
-     "write": 4
+     "next": 4,
+     "open": 7,
+     "read": 8,
+     "undo": 3,
+     "write": 5
     }
    },
    "Offers": {
@@ -9021,19 +9050,20 @@
      }
     ],
     "Drop": {
-     "answer": 7,
-     "back": 2,
-     "close": 6,
-     "comment": 8,
-     "hide": 3,
-     "jump": 5,
-     "keys": 4,
+     "answer": 8,
+     "back": 3,
+     "clear": 2,
+     "close": 7,
+     "comment": 9,
+     "hide": 4,
+     "jump": 6,
+     "keys": 5,
      "link": 1,
-     "next": 3,
-     "open": 6,
-     "read": 7,
-     "undo": 2,
-     "write": 4
+     "next": 4,
+     "open": 7,
+     "read": 8,
+     "undo": 3,
+     "write": 5
     }
    }
   },
@@ -9135,19 +9165,20 @@
      }
     ],
     "Drop": {
-     "answer": 7,
-     "back": 2,
-     "close": 6,
-     "comment": 8,
-     "hide": 3,
-     "jump": 5,
-     "keys": 4,
+     "answer": 8,
+     "back": 3,
+     "clear": 2,
+     "close": 7,
+     "comment": 9,
+     "hide": 4,
+     "jump": 6,
+     "keys": 5,
      "link": 1,
-     "next": 3,
-     "open": 6,
-     "read": 7,
-     "undo": 2,
-     "write": 4
+     "next": 4,
+     "open": 7,
+     "read": 8,
+     "undo": 3,
+     "write": 5
     }
    }
   },
@@ -9384,19 +9415,20 @@
      }
     ],
     "Drop": {
-     "answer": 7,
-     "back": 2,
-     "close": 6,
-     "comment": 8,
-     "hide": 3,
-     "jump": 5,
-     "keys": 4,
+     "answer": 8,
+     "back": 3,
+     "clear": 2,
+     "close": 7,
+     "comment": 9,
+     "hide": 4,
+     "jump": 6,
+     "keys": 5,
      "link": 1,
-     "next": 3,
-     "open": 6,
-     "read": 7,
-     "undo": 2,
-     "write": 4
+     "next": 4,
+     "open": 7,
+     "read": 8,
+     "undo": 3,
+     "write": 5
     }
    },
    "Offers": {
@@ -9644,6 +9676,8 @@
   "noHide": "この行は隠せません (c でコメントは書けます)",
   "noMarked": "印のある行はありません",
   "placedAnswer": "j k で動かすと答えられます",
+  "placedClear": "j k で動かすと答えを消せます",
+  "settlingClear": "いま移った行です。もう一度押すと答えが消えます",
   "settlingHide": "いま移った行です。もう一度押すと隠れます",
   "settlingReact": "いま移った行です。もう一度押すと付きます",
   "settlingShow": "いま移った行です。もう一度押すと表示に戻ります",

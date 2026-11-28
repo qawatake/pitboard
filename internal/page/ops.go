@@ -40,16 +40,21 @@ const (
 // ErrNoComment is Edit or Retract of a comment that is not there.
 var ErrNoComment = errors.New("そのコメントはありません")
 
+// ErrNoAnswer is Clear on an Ask that has no answer (any more).
+var ErrNoAnswer = errors.New("この問いには答えがありません")
+
 // ErrNothingToUndo is Undo with nothing to take back.
 var ErrNothingToUndo = errors.New("取り消せる操作がありません")
 
 // errCannotWrite is an action without a session to record it in.
 var errCannotWrite = errors.New("このセッションには記録できません")
 
-// Done is one thing the person did, for Undo: an event recorded (N), or the
-// lines marked as read (Viewed). Desc is what Undo says it took back.
+// Done is one thing the person did, for Undo: an event recorded (N, and
+// More when the act recorded several: clearing an answer), or the lines
+// marked as read (Viewed). Desc is what Undo says it took back.
 type Done struct {
 	N      int
+	More   []int
 	Viewed []string
 	Desc   string
 }
@@ -113,6 +118,46 @@ func (b *Board) React(seen Seen, value string) (string, error) {
 		return "", fmt.Errorf("記録できませんでした: %w", err)
 	}
 	return what + "を付けました: " + report.PlainOf(now.Title()) + " (u で戻す)", nil
+}
+
+// Clear takes back the answer on the Ask seen (esc, or its option's key
+// pressed again), if it still says what the person saw: what u records
+// when it takes an answer back, for every answer the line shows as its
+// own (answered a then b: both), so no earlier one shows in its place.
+// u brings it back.
+func (b *Board) Clear(seen Seen) (string, error) {
+	if !b.CanWrite() {
+		return "", errCannotWrite
+	}
+	n := b.node(seen.Key)
+	if n == nil || report.Target(n) == "" {
+		return "", ErrChanged
+	}
+	fresh, err := b.Report.fresh()
+	var notRead *readError
+	if errors.As(err, &notRead) {
+		return "", fmt.Errorf("記録できませんでした: %w", notRead.err)
+	}
+	now := report.ByID(fresh, report.Target(n))
+	if err != nil || now == nil || now.Sig() != seen.Sig || n.Sig() != seen.Sig {
+		return "", ErrChanged
+	}
+	answers, undos, err := b.Store.UndoAnswer(report.Target(now), now.Sig())
+	if err != nil {
+		return "", fmt.Errorf("記録できませんでした: %w", err)
+	}
+	b.Load()
+	if len(undos) == 0 {
+		return "", ErrNoAnswer
+	}
+	d := Done{N: undos[0].N}
+	for _, u := range undos[1:] {
+		d.More = append(d.More, u.N)
+	}
+	what := "答え " + answers[len(answers)-1].Value + " を消し"
+	d.Desc = what + "たのを取り消しました: " + report.PlainOf(now.Title())
+	b.Hist = append(b.Hist, d)
+	return what + "ました: " + report.PlainOf(now.Title()) + " (u で戻す)", nil
 }
 
 // Hide hides the line seen, or shows it again when it is hidden, if it
@@ -297,8 +342,13 @@ func (b *Board) Undo() (string, error) {
 			return "", fmt.Errorf("記録できませんでした: %w", err)
 		}
 		b.LoadViewed()
-	} else if _, err := b.Store.Append(board.Event{Op: "undo", Undo: h.N}); err != nil {
-		return "", fmt.Errorf("記録できませんでした: %w", err)
+	} else {
+		for _, n := range append([]int{h.N}, h.More...) {
+			if _, err := b.Store.Append(board.Event{Op: "undo", Undo: n}); err != nil {
+				b.Load()
+				return "", fmt.Errorf("記録できませんでした: %w", err)
+			}
+		}
 	}
 	b.Hist = b.Hist[:len(b.Hist)-1]
 	b.Load()

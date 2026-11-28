@@ -35,6 +35,8 @@ const (
 	MsgSettlingReact = "いま移った行です。もう一度押すと付きます"
 	MsgSettlingHide  = "いま移った行です。もう一度押すと隠れます"
 	MsgSettlingShow  = "いま移った行です。もう一度押すと表示に戻ります"
+	MsgPlacedClear   = "j k で動かすと答えを消せます"
+	MsgSettlingClear = "いま移った行です。もう一度押すと答えが消えます"
 	MsgNoMarked      = "印のある行はありません"
 	MsgJumpLetter    = "飛ぶ先の字を押してください (esc やめる)"
 )
@@ -68,12 +70,13 @@ const (
 	DoRead    Do = "read"    // say it is read (Read)
 	DoComment Do = "comment" // open the editor for a comment on it
 	DoOpen    Do = "open"    // only open it: an Ask's options are not on screen
+	DoClear   Do = "clear"   // take back the Ask's answer (Clear)
 )
 
 // Verdict is what a key does on the cursor's line.
 type Verdict struct {
 	Do    Do
-	Value string // DoReact: y, n or the option's key
+	Value string // DoReact: y, n or the option's key; DoClear: the answer's
 	// Msg is, when nothing is done, why ("" when the key means nothing on
 	// this line: a slip of the finger is not told).
 	Msg string
@@ -90,11 +93,34 @@ func ActKey(n *report.Node, key string) bool {
 	return n != nil && n.Kind == report.KindQuestion && key != "" && n.Choice(key) != nil
 }
 
+// ClearKey is the key that takes back an Ask's answer (the option's own
+// key pressed again does too).
+const ClearKey = "esc"
+
+// AnswerOf is the key of the answer n (an Ask) shows ("": none). Only
+// what the person may take back: nothing when nothing is recorded here.
+func (b *Board) AnswerOf(n *report.Node) string {
+	if n == nil || n.Kind != report.KindQuestion || !b.CanWrite() || b.State == nil {
+		return ""
+	}
+	e, ok := b.State.React[report.Target(n)]
+	if !ok || e.Line != n.Sig() {
+		return ""
+	}
+	return e.Value
+}
+
+// Acts says whether key acts on n (ActKey, and esc on an answered Ask):
+// the keys that bring the cursor's line back while it is off the screen.
+func (b *Board) Acts(n *report.Node, key string) bool {
+	return ActKey(n, key) || (key == ClearKey && b.AnswerOf(n) != "")
+}
+
 // Allow says what key does on n, the line under the cursor (nil: none, or
 // not on screen), given how the cursor came there.
 func (b *Board) Allow(n *report.Node, key string, t Touch) Verdict {
 	v := Verdict{Again: t.Again}
-	if n == nil || !ActKey(n, key) {
+	if n == nil || !b.Acts(n, key) {
 		return v
 	}
 	if t.Locked {
@@ -141,11 +167,16 @@ func (b *Board) Allow(n *report.Node, key string, t Touch) Verdict {
 		v.Do = DoRead
 		return v
 	}
-	if n.Kind == report.KindQuestion && !t.Open && slices.Contains(a.Options, key) {
+	answer := b.AnswerOf(n)
+	if key == ClearKey {
+		// The answer is on screen (the right end), open or closed.
+		key = answer
+	} else if n.Kind == report.KindQuestion && !t.Open && slices.Contains(a.Options, key) {
 		// The options are not on screen: the key only opens the question.
 		v.Do = DoOpen
 		return v
 	}
+	clear := key == answer
 	switch {
 	case slices.Contains(a.Options, key):
 	case a.Comment && key == "c":
@@ -157,14 +188,24 @@ func (b *Board) Allow(n *report.Node, key string, t Touch) Verdict {
 	if t.Placed {
 		if u := a.Untouched(); !slices.Contains(u.Options, key) {
 			v.Msg = MsgPlacedAnswer
+			if clear {
+				v.Msg = MsgPlacedClear
+			}
 			return v
 		}
 	}
 	if drop() {
 		v.Msg = MsgSettlingReact
+		if clear {
+			v.Msg = MsgSettlingClear
+		}
 		return v
 	}
 	v.Do, v.Value = DoReact, key
+	if clear {
+		// The answer's own key again: it goes, as a box ticked twice.
+		v.Do = DoClear
+	}
 	return v
 }
 
@@ -194,7 +235,7 @@ func (b *Board) Offer(n *report.Node, t Touch) Offer {
 	if n == nil {
 		return o
 	}
-	var enter, read, answer, write, hide []Hint
+	var enter, read, answer, clear, write, hide []Hint
 	switch {
 	case b.CanOpen(n) && t.Open:
 		enter = []Hint{{"close", "enter", "閉じる"}}
@@ -223,6 +264,9 @@ func (b *Board) Offer(n *report.Node, t Touch) Offer {
 			answer = []Hint{{"answer", strings.Join(choices, " "), "答える"}}
 			o.Options = choices
 		}
+		if b.AnswerOf(n) != "" && !t.Placed && !t.Settling() {
+			clear = []Hint{{"clear", ClearKey, "答えを消す"}}
+		}
 		if a.Comment {
 			write = []Hint{{"comment", "c", "行に書く"}}
 		}
@@ -244,9 +288,9 @@ func (b *Board) Offer(n *report.Node, t Touch) Offer {
 		link = []Hint{{"link", "g 1", b.LinkHintWord(ls[0], LinkHintMax)}}
 	}
 	if askOpen {
-		o.Hints = slices.Concat(answer, enter, read, write, hide, link)
+		o.Hints = slices.Concat(answer, clear, enter, read, write, hide, link)
 	} else {
-		o.Hints = slices.Concat(enter, read, answer, write, hide, link)
+		o.Hints = slices.Concat(enter, read, answer, clear, write, hide, link)
 	}
 	if t.Settling() && !t.Locked {
 		o.Recheck = SettleDelay - t.Shown

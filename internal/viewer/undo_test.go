@@ -208,3 +208,91 @@ func TestUndoHint(t *testing.T) {
 		t.Error("u on the comments screen did nothing")
 	}
 }
+
+// SPEC.md "答え": the answer's own key again, or esc, clears it; u brings
+// it back. esc on an Ask without an answer does nothing.
+func TestClearAnswer(t *testing.T) {
+	st := testStore(t)
+	a := testApp(t, st)
+	a.t.w = 200
+	onUnit(t, a)
+	if strings.Contains(hintLine(a), "esc") {
+		t.Errorf("esc offered without an answer: %q", hintLine(a))
+	}
+	a.handle(key{r: 'a'})
+	a.handle(key{name: "enter"}) // closed: the answer is on the right end
+	a.handle(key{r: 'a'})        // opens it (the options were not on screen)
+	if _, ok := a.b.State.React["unit"]; !ok || !a.top().open["unit"] {
+		t.Fatal("a on the closed Ask did not only open it")
+	}
+	a.handle(key{r: 'a'})
+	if _, ok := a.b.State.React["unit"]; ok || a.msg != "答え a を消しました: ページの単位 (u で戻す)" {
+		t.Fatalf("a again: %+v %q", a.b.State.React, a.msg)
+	}
+	if r := rightOf(a, "unit"); r != "" {
+		t.Errorf("right end %q", r)
+	}
+	a.handle(key{r: 'u'})
+	if e := a.b.State.React["unit"]; e.Value != "a" || a.msg != "答え a を消したのを取り消しました: ページの単位" {
+		t.Errorf("after u: %+v %q", e, a.msg)
+	}
+	a.handle(key{name: "esc"})
+	if _, ok := a.b.State.React["unit"]; ok || a.msg != "答え a を消しました: ページの単位 (u で戻す)" {
+		t.Errorf("esc: %+v %q", a.b.State.React, a.msg)
+	}
+	n := len(st.Events())
+	a.handle(key{name: "esc"})
+	if len(st.Events()) != n || a.msg != "" {
+		t.Errorf("esc with no answer: %d events, msg %q", len(st.Events())-n, a.msg)
+	}
+	if got := changes(t, st); got != "" {
+		t.Errorf("an answer cleared before sending reached the AI: %q", got)
+	}
+}
+
+// An answer from an earlier viewer, sent: esc clears it as u takes back a
+// sent answer (取り消し 未送信, one unsent, told as a retract).
+func TestClearAnswerFromEarlier(t *testing.T) {
+	st := testStore(t)
+	a := testApp(t, st)
+	onUnit(t, a)
+	a.handle(key{r: 'b'})
+	if got := changes(t, st); got != "answer unit = b (プロジェクトごと)" {
+		t.Fatalf("changes %q", got)
+	}
+	a = testApp(t, st)
+	onUnit(t, a)
+	a.handle(key{name: "enter"})
+	if s := hintLine(a); !strings.Contains(s, "enter 開く  esc 答えを消す  c 行に書く") {
+		t.Errorf("hints %q", s)
+	}
+	a.handle(key{name: "esc"})
+	if r := rightOf(a, "unit"); r != "取り消し 未送信" || a.b.Unsent != 1 {
+		t.Errorf("right %q unsent %d", r, a.b.Unsent)
+	}
+	if got := changes(t, st); got != "retract answer unit = b (プロジェクトごと)" {
+		t.Errorf("changes %q", got)
+	}
+}
+
+// Narrow, esc 答えを消す goes before u 元に戻す.
+func TestClearHintDropsEarly(t *testing.T) {
+	st := testStore(t)
+	a := testApp(t, st)
+	onUnit(t, a)
+	a.handle(key{r: 'a'})
+	a.handle(key{name: "enter"})
+	onlyU := false
+	for w := 30; w <= 200; w++ {
+		a.t.w = w
+		s := hintLine(a)
+		esc, u := strings.Contains(s, "esc 答えを消す"), strings.Contains(s, "u 元に戻す")
+		if esc && !u {
+			t.Errorf("width %d: esc kept over u: %q", w, s)
+		}
+		onlyU = onlyU || (u && !esc)
+	}
+	if !onlyU {
+		t.Error("u never shown without esc")
+	}
+}

@@ -80,7 +80,7 @@ func Enums() map[string][]string {
 		actions = append(actions, at.Field(i).Name)
 	}
 	var hints []string
-	for _, h := range []string{"open", "close", "read", "answer", "wait", "comment", "hide", "link", "back",
+	for _, h := range []string{"open", "close", "read", "answer", "clear", "wait", "comment", "hide", "link", "back",
 		"undo", "next", "jump", "send", "write", "keys", "edit", "retract", "place", "stop", "newline"} {
 		hints = append(hints, h)
 	}
@@ -108,6 +108,7 @@ func Enums() map[string][]string {
 var Refusals = map[string]string{
 	"back": MsgBack, "placedAnswer": MsgPlacedAnswer,
 	"settlingReact": MsgSettlingReact, "settlingHide": MsgSettlingHide, "settlingShow": MsgSettlingShow,
+	"placedClear": MsgPlacedClear, "settlingClear": MsgSettlingClear,
 	"noMarked": MsgNoMarked, "changed": MsgChanged, "moved": MsgMoved,
 	"emptyComment": MsgEmptyComment, "tooLong": MsgTooLong,
 	"linkHidden": MsgLinkHidden, "noHide": MsgNoHide, "goNoLine": MsgGoNoLine, "goGone": MsgGoGone,
@@ -115,12 +116,14 @@ var Refusals = map[string]string{
 
 // The order a screen leaves keys out in when its line of keys has no room,
 // lowest first; a key without a rank is kept: g 1 (a line's one link,
-// there to be learned), u, then x and space, then m
+// there to be learned), esc (an answer cleared: the option's own key
+// again does it too), u, then x and space, then m
 // and ?, g, enter, r and an answer, c. enter and g outlast m and ?
 // (on a phone the line's own keys matter more than the page's). The
 // terminal keeps x longer before the person moves (see its hints).
 const (
 	RankLink = iota + 1
+	RankClear
 	RankUndo
 	RankHide
 	RankPage
@@ -135,6 +138,8 @@ func DropRank(do string) int {
 	switch do {
 	case "link":
 		return RankLink
+	case "clear":
+		return RankClear
 	case "undo", "back":
 		return RankUndo
 	case "hide", "next":

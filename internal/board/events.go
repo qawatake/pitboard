@@ -32,9 +32,12 @@ import (
 //	         edit's text is the thought's)
 //	unretract  thought: they undid that (older viewers: u right after x)
 //	undo     undo: the number of an event of the person's (react, thought,
-//	         edit, retract, unretract, hide, unhide) to take back (u). Not
-//	         sent yet, the two are as if neither happened; sent, the undo is
-//	         new input for the AI (see resolveUndos).
+//	         edit, retract, unretract, hide, unhide) to take back (u, and an
+//	         answer cleared: esc, or its option's key again). Not sent yet,
+//	         the two are as if neither happened; sent, the undo is new input
+//	         for the AI (see resolveUndos). An undo of an undo (u after
+//	         clearing an answer) takes that undo back: the answer stands
+//	         again.
 type Event struct {
 	N       int    `json:"n"`
 	T       string `json:"t"`
@@ -96,6 +99,11 @@ func dropLegacy(evs []Event) []Event {
 	return out
 }
 
+// retold says whether an event with op, taken back and then brought back
+// (an undo undone) after the AI was told it was taken back, is told again
+// as itself.
+func retold(op string) bool { return op == "react" || op == "hide" || op == "unhide" }
+
 // undoable says whether u can take back an event with op.
 func undoable(op string) bool {
 	switch op {
@@ -105,11 +113,20 @@ func undoable(op string) bool {
 	return false
 }
 
-// undoneBy maps each event taken back to the undo that took it back.
+// undoneBy maps each event taken back to the undo that took it back. An
+// undo taken back by a later undo takes nothing back (newest first: the
+// undo of an undo of an undo stands).
 func undoneBy(evs []Event) map[int]Event {
+	isUndo := func(e Event) bool { return e.Op == "undo" && e.Undo > 0 && e.Undo < e.N }
+	cancelled := map[int]bool{}
+	for i := len(evs) - 1; i >= 0; i-- {
+		if e := evs[i]; isUndo(e) && !cancelled[e.N] {
+			cancelled[e.Undo] = true
+		}
+	}
 	out := map[int]Event{}
 	for _, e := range evs {
-		if e.Op == "undo" && e.Undo > 0 && e.Undo < e.N {
+		if isUndo(e) && !cancelled[e.N] {
 			if _, ok := out[e.Undo]; !ok {
 				out[e.Undo] = e
 			}
@@ -118,13 +135,54 @@ func undoneBy(evs []Event) map[int]Event {
 	return out
 }
 
+// UndoAnswer takes back the answers that make up what an Ask (id) shows as
+// answered while it says line (report.Node.Sig): every react on it not
+// taken back yet, the newest last, one undo each (the record u makes). It
+// returns those answers and the undos (none: there was no answer).
+func (s *Store) UndoAnswer(id, line string) (answers, undos []Event, err error) {
+	err = s.locked(func(file *os.File, evs []Event) error {
+		n := 1
+		if len(evs) > 0 {
+			n = evs[len(evs)-1].N + 1
+		}
+		evs = dropLegacy(evs)
+		undone := undoneBy(evs)
+		t := time.Now().Format(time.RFC3339)
+		var buf []byte
+		for _, e := range evs {
+			if _, gone := undone[e.N]; gone || e.Op != "react" || e.ID != id || e.Line != line {
+				continue
+			}
+			u := Event{N: n, T: t, Op: "undo", Undo: e.N}
+			j, err := json.Marshal(u)
+			if err != nil {
+				return err
+			}
+			buf = append(append(buf, j...), '\n')
+			answers, undos = append(answers, e), append(undos, u)
+			n++
+		}
+		if len(buf) == 0 {
+			return nil
+		}
+		_, err := file.Write(buf)
+		return err
+	})
+	if err != nil {
+		return nil, nil, err
+	}
+	return answers, undos, nil
+}
+
 // resolveUndos is evs (all before the cut) with the undos worked out for
 // telling the AI, who was told what is up to seen. An event taken back that
 // the AI was not told is dropped with its undo: the AI never knew it. One
 // the AI was told turns its undo into what now stands: a thought taken
 // back is a retract, a retract taken back an unretract (and the other way
 // round), an edit taken back an edit back to the text before; a reaction,
-// hide or unhide stays an undo (told as "retract ...").
+// hide or unhide stays an undo (told as "retract ..."). An undo taken back
+// is dropped with its undo when the AI was not told it; when it was, the
+// reaction (hide, unhide) it took back is told again.
 func resolveUndos(evs []Event, seen int) []Event {
 	undone := undoneBy(evs)
 	if len(undone) == 0 {
@@ -144,7 +202,19 @@ func resolveUndos(evs []Event, seen int) []Event {
 			continue
 		}
 		t, ok := byN[e.Undo]
-		if !ok || t.N > seen || undone[t.N].N != e.N || !undoable(t.Op) {
+		if !ok || t.N > seen || undone[t.N].N != e.N {
+			continue
+		}
+		if t.Op == "undo" {
+			// An answer (or hide) taken back and told so, then brought
+			// back: what stands is the answer again, told anew.
+			if x, ok := byN[t.Undo]; ok && x.N <= seen && retold(x.Op) {
+				x.N, x.T = e.N, e.T
+				out = append(out, x)
+			}
+			continue
+		}
+		if !undoable(t.Op) {
 			continue
 		}
 		switch t.Op {

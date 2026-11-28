@@ -66,7 +66,11 @@ export function intentOf(e, ui, page) {
     case 'l':
       if (ui.panel) return { do: 'closePanel' };
       return ui.conn === 'live' ? { do: 'openPanel' } : { do: 'none' };
-    case 'Escape': return null;
+    // esc on an answered Ask takes the answer back (the server's guard
+    // says; elsewhere it does nothing).
+    case 'Escape':
+      if (ui.panel || !index(page).things.has(ui.cur) || cursorComment(page, ui)) return null;
+      return { do: 'press', key: 'esc' };
   }
   const c = cursorComment(page, ui);
   if (c) {

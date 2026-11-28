@@ -18,6 +18,12 @@ func TestGuardTable(t *testing.T) {
 	for _, c := range guardtable.Cases {
 		t.Run(c.Name, func(t *testing.T) {
 			f := setupWith(t, guardtable.Report)
+			if e, ok := guardtable.Answer(c); ok {
+				if _, err := f.st.Append(e); err != nil {
+					t.Fatal(err)
+				}
+			}
+			before := len(f.st.Events())
 			f.page("tab1")
 			tok := f.thing(c.Line).Token
 			cur := Cur{How: "person", Open: c.Open, Sel: tok}
@@ -43,7 +49,7 @@ func TestGuardTable(t *testing.T) {
 				t.Fatalf("%+v, want do %q msg %q", r, c.Do, c.Msg)
 			}
 			op := ""
-			if evs := f.st.Events(); len(evs) > 0 {
+			if evs := f.st.Events(); len(evs) > before {
 				op = evs[len(evs)-1].Op
 			}
 			if op != c.Op {

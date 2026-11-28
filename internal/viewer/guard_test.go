@@ -14,6 +14,12 @@ func TestGuardTable(t *testing.T) {
 		t.Run(c.Name, func(t *testing.T) {
 			st := testStore(t)
 			os.WriteFile(st.ReportPath(), []byte(guardtable.Report), 0o644)
+			if e, ok := guardtable.Answer(c); ok {
+				if _, err := st.Append(e); err != nil {
+					t.Fatal(err)
+				}
+			}
+			before := len(st.Events())
 			a := testApp(t, st)
 			pv := a.top()
 			a.render()
@@ -34,13 +40,16 @@ func TestGuardTable(t *testing.T) {
 				pv.autoAt = clock().Add(-page.SettleDelay)
 			}
 			unread := a.b.MarkOf(pv.nodeAt(c.Line)) == page.MarkNew
-			r := []rune(c.Key)[0]
-			a.handle(key{r: r})
+			k := key{r: []rune(c.Key)[0]}
+			if c.Key == "esc" {
+				k = key{name: "esc"}
+			}
+			a.handle(k)
 			if c.Twice {
-				a.handle(key{r: r})
+				a.handle(k)
 			}
 			op := ""
-			if evs := st.Events(); len(evs) > 0 {
+			if evs := st.Events(); len(evs) > before {
 				op = evs[len(evs)-1].Op
 			}
 			if op != c.Op {

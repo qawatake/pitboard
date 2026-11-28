@@ -298,8 +298,8 @@ func (a *app) scrollToward(pv *view, d int) bool {
 }
 
 // reactKey says whether k reacts to the cursor's line (y n x r c, an
-// option's key): while that line is off the screen, it only brings it
-// back.
-func reactKey(pv *view, k key) bool {
-	return k.r != 0 && page.ActKey(pv.nodeAt(pv.cur), string(k.r))
+// option's key, esc on an answered Ask): while that line is off the
+// screen, it only brings it back.
+func (a *app) reactKey(pv *view, k key) bool {
+	return (k.r != 0 || k.name == "esc") && a.b.Acts(pv.nodeAt(pv.cur), keyOf(k))
 }

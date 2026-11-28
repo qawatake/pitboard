@@ -54,6 +54,13 @@ func TestGuardTable(t *testing.T) {
 	for _, c := range guardtable.Cases {
 		t.Run(c.Name, func(t *testing.T) {
 			b, st := openBoard(t, guardtable.Report)
+			if e, ok := guardtable.Answer(c); ok {
+				if _, err := st.Append(e); err != nil {
+					t.Fatal(err)
+				}
+				b.Load()
+			}
+			before := len(st.Events())
 			n := nodeOf(b, c.Line)
 			if n == nil {
 				t.Fatalf("no line %q", c.Line)
@@ -76,9 +83,13 @@ func TestGuardTable(t *testing.T) {
 				if _, _, err := b.Hide(page.SeenOf(n), false); err != nil {
 					t.Fatal(err)
 				}
+			case page.DoClear:
+				if _, err := b.Clear(page.SeenOf(n)); err != nil {
+					t.Fatal(err)
+				}
 			}
 			op := ""
-			if evs := st.Events(); len(evs) > 0 {
+			if evs := st.Events(); len(evs) > before {
 				op = evs[len(evs)-1].Op
 			}
 			if op != c.Op {

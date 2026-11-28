@@ -67,15 +67,15 @@ func (a *app) handle(k key) (quit bool) {
 		// The cursor's line is off the screen in this direction: bring it
 		// back first, without moving it. The next j/k moves from there.
 		pv.follow = true
-	case pv.offScreen() != 0 && reactKey(pv, k):
+	case pv.offScreen() != 0 && a.reactKey(pv, k):
 		// The cursor's line is off the screen: a reaction only brings it
 		// back, so nothing goes on a line the person is not looking at.
 		pv.follow = true
 		a.msg = msgBack
-	case pv.lock && pv.curShown && reactKey(pv, k):
+	case pv.lock && pv.curShown && a.reactKey(pv, k):
 		// The line under the cursor was rewritten: no key acts on it until
 		// j/k, and every one says so (page's guard).
-		a.react(pv, k.r)
+		a.react(pv, keyOf(k))
 	case scrollKey(k, a.t.h) != 0:
 		// The view moves; the cursor stays (it may go off the screen).
 		a.scrollView(pv, scrollKey(k, a.t.h))
@@ -98,7 +98,7 @@ func (a *app) handle(k key) (quit bool) {
 	case k.r == 'A':
 		a.viewAll(pv)
 	case k.r == 'r':
-		a.react(pv, k.r)
+		a.react(pv, "r")
 	case k.r == 'k':
 		if a.scrollToward(pv, -1) {
 			pv.placed = false
@@ -118,13 +118,17 @@ func (a *app) handle(k key) (quit bool) {
 	case k.name == "enter" && pv.curShown:
 		a.enter(pv)
 	case k.r == 'x':
-		a.react(pv, k.r)
+		a.react(pv, "x")
+	case k.name == "esc":
+		// On an answered Ask the answer goes (page's guard); elsewhere
+		// nothing.
+		a.react(pv, page.ClearKey)
 	case k.r == 'H':
 		before, i := pv.navKeys(), index(pv.navKeys(), pv.cur)
 		pv.showHidden = !pv.showHidden
 		pv.moveFrom(before, i)
 	case k.r != 0:
-		a.react(pv, k.r)
+		a.react(pv, string(k.r))
 	}
 	return false
 }
@@ -150,11 +154,19 @@ func imeFree(k key) key {
 // keysFor lists what keys n takes: its options (an Ask), and comments.
 func keysFor(n *report.Node) (choices []string, thought bool) { return page.KeysFor(n) }
 
+// keyOf is k as page's guard names it: a letter, or esc.
+func keyOf(k key) string {
+	if k.name == "esc" {
+		return page.ClearKey
+	}
+	return string(k.r)
+}
+
 // react is a key that acts on the cursor's line (x r c, an option's
-// key, or any other letter): page's guard says what it does there.
-func (a *app) react(pv *view, r rune) {
+// key, esc, or any other letter): page's guard says what it does there.
+func (a *app) react(pv *view, key string) {
 	n := pv.shownLine()
-	v := a.b.Allow(n, string(r), pv.touch())
+	v := a.b.Allow(n, key, pv.touch())
 	pv.again = v.Again
 	switch v.Do {
 	case page.DoNothing:
@@ -169,6 +181,13 @@ func (a *app) react(pv *view, r rune) {
 		if _, err := a.b.React(page.SeenOf(n), v.Value); err != nil {
 			a.failed(pv, err)
 		}
+	case page.DoClear:
+		msg, err := a.b.Clear(page.SeenOf(n))
+		if err != nil {
+			a.failed(pv, err)
+			return
+		}
+		a.msg = msg
 	case page.DoHide:
 		a.hide(pv, n)
 	case page.DoRead:

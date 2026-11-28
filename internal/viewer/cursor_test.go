@@ -166,12 +166,12 @@ func TestPlacedCursorTakesNoReaction(t *testing.T) {
 	if pv.cur != "unit" || !pv.placed {
 		t.Fatalf("cursor %q placed %v", pv.cur, pv.placed)
 	}
-	a.react(pv, 'a')
+	a.react(pv, "a")
 	if len(st.Events()) != 0 {
 		t.Fatal("an option was recorded on a line the person never pointed at")
 	}
 	// c still writes a thought about the line.
-	a.react(pv, 'c')
+	a.react(pv, "c")
 	if a.in == nil || a.in.id != "unit" {
 		t.Errorf("c on a placed cursor: %+v", a.in)
 	}
@@ -182,7 +182,7 @@ func TestPlacedCursorTakesNoReaction(t *testing.T) {
 	a.handle(key{r: 'k'})
 	a.render()
 	pv.curShown = true
-	a.react(pv, 'a')
+	a.react(pv, "a")
 	if evs := st.Events(); len(evs) != 1 || evs[0].Value != "a" {
 		t.Errorf("after j k the option is recorded: %+v", evs)
 	}
@@ -204,7 +204,7 @@ func TestPlacedWhenStopsAppear(t *testing.T) {
 		t.Fatalf("cursor %q placed %v", pv.cur, pv.placed)
 	}
 	pv.open["new"] = true
-	a.react(pv, 'a')
+	a.react(pv, "a")
 	if len(st.Events()) != 0 {
 		t.Error("an answer was recorded on a line that appeared under a cursor the person did not move")
 	}

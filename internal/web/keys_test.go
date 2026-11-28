@@ -57,3 +57,25 @@ console.log([
 		t.Errorf("intents:\n%s\nwant:\n%s", out, want)
 	}
 }
+
+// esc on the cursor's line goes to the server's guard (it clears an
+// answered Ask's answer; elsewhere it does nothing); with the panel open
+// it closes it, and with no line under the cursor it is not the page's.
+func TestEscPressesOnALine(t *testing.T) {
+	out := keysScript(t, `
+import { intentOf } from './keys.js';
+const page = { Things: [{ Key: 'q', Kind: 'ask', Stop: true }], Comments: [] };
+const ui = (o) => ({ mode: 'normal', panel: false, cur: 'q', conn: 'live', ...o });
+const of = (u, target = {}) => JSON.stringify(intentOf({ key: 'Escape', target }, u, page));
+console.log([
+  of(ui({})),
+  of(ui({ panel: true, mode: 'comments' })),
+  of(ui({ cur: '' })),
+  of(ui({}), { tagName: 'TEXTAREA' }),
+].join('\n'));
+`)
+	want := strings.Join([]string{`{"do":"press","key":"esc"}`, `{"do":"closePanel"}`, `null`, `null`}, "\n")
+	if out != want {
+		t.Errorf("intents:\n%s\nwant:\n%s", out, want)
+	}
+}

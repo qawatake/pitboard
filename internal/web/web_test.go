@@ -609,3 +609,38 @@ func TestListenPorts(t *testing.T) {
 		t.Errorf("exact port error %q", err)
 	}
 }
+
+// esc (and the answer's own key again) clears an answer, as the terminal;
+// u in the same tab brings it back.
+func TestClearRoundTrip(t *testing.T) {
+	f := setup(t)
+	f.page("tab1")
+	tok := f.thing("unit").Token
+	key := func(k string) Result {
+		return f.act("tab1", Act{Action: "key", Key: k, Target: "unit", Seen: tok, Cur: Cur{Open: true}})
+	}
+	if r := key("esc"); r.OK || r.Message != "" {
+		t.Errorf("esc without an answer: %+v", r)
+	}
+	key("a")
+	if r := key("a"); !r.OK || r.Do != "clear" || r.Message != "答え a を消しました: ページの単位 (u で戻す)" {
+		t.Fatalf("a again: %+v", r)
+	}
+	if r := f.act("tab1", Act{Action: "undo"}); !r.OK || r.Message != "答え a を消したのを取り消しました: ページの単位" {
+		t.Fatalf("undo: %+v", r)
+	}
+	h := f.act("tab1", Act{Action: "hint", Target: "unit", Seen: tok, Cur: Cur{Open: true, How: "person", Sel: tok}})
+	var keys []string
+	for _, x := range h.Offer.Hints {
+		keys = append(keys, x.Key+" "+x.Word)
+	}
+	if got := strings.Join(keys, "|"); !strings.HasPrefix(got, "a b 答える|esc 答えを消す|enter 閉じる") {
+		t.Errorf("hints %s", got)
+	}
+	if r := key("esc"); !r.OK || r.Do != "clear" {
+		t.Fatalf("esc: %+v", r)
+	}
+	if ops := f.ops(); strings.Join(ops, " ") != "react undo undo undo" {
+		t.Errorf("ops %v", ops)
+	}
+}

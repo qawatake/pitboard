@@ -825,3 +825,46 @@ func TestChangedLineGuard(t *testing.T) {
 		ss.waitRecords(t, "react", 2)
 	})
 }
+
+// SPEC.md "答え": the answer's own key again clears it; once sent, esc
+// clears it as u takes a sent answer back, and u brings it back.
+func TestClearAnswer(t *testing.T) {
+	t.Parallel()
+	v, ss := open(t, reactReport, 120, 30, "最初の項目")
+	v.MoveTo("土台を選ぶ")
+	v.Keys("enter")
+	v.WaitFor("B案")
+	row := rowOf(t, v, "土台を選ぶ")
+	v.Keys("b")
+	ss.waitRecords(t, "react", 1)
+	v.Keys("b")
+	v.WaitForJoined("答え b を消しました: 土台を選ぶ (u で戻す)")
+	ss.waitRecords(t, "undo", 1)
+	v.Until("no answer", func() bool { return !strings.Contains(v.Line(row), "未送信") })
+	// Answered again and sent: esc is new input until sent.
+	v.Keys("b")
+	ss.waitRecords(t, "react", 2)
+	v.Keys("s")
+	v.WaitFor("送りました")
+	if out := strings.TrimSpace(ss.mustRun("changes")); out != "answer base = b (B案)" {
+		t.Fatalf("changes %q", out)
+	}
+	v.Keys("esc")
+	v.WaitForJoined("答え b を消しました")
+	v.Until("取り消し 未送信", func() bool { return strings.HasSuffix(v.Line(row), "取り消し 未送信") })
+	v.Keys("s")
+	v.WaitFor("送りました")
+	ss.waitRecords(t, "send", 2)
+	if out := strings.TrimSpace(ss.mustRun("changes")); out != "retract answer base = b (B案)\n(what these lines mean: pitboard help changes)" {
+		t.Errorf("changes %q", out)
+	}
+	v.Keys("u")
+	v.WaitForJoined("答え b を消したのを取り消しました: 土台を選ぶ")
+	v.Until("b 未送信", func() bool { return strings.HasSuffix(v.Line(row), "b 未送信") })
+	v.Keys("s")
+	v.WaitFor("送りました")
+	ss.waitRecords(t, "send", 3)
+	if out := strings.TrimSpace(ss.mustRun("changes")); out != "answer base = b (B案)" {
+		t.Errorf("changes %q", out)
+	}
+}

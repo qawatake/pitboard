@@ -32,6 +32,11 @@ func Replay(evs []Event, seen int) *State {
 	st := &State{React: map[string]Event{}, Seen: seen, Sent: lastSend(evs), Hidden: map[string]bool{},
 		Undoing: map[string]bool{}, UndoingKey: map[string]bool{}}
 	byN := map[int]*Thought{}
+	evByN := map[int]Event{}
+	for _, e := range evs {
+		evByN[e.N] = e
+	}
+	reactN := map[string]int{} // the record of each id's answer (React's N may say later)
 	undone := undoneBy(evs)
 	for _, e := range evs {
 		if _, ok := undone[e.N]; ok {
@@ -48,6 +53,15 @@ func Replay(evs []Event, seen int) *State {
 		}
 		switch e.Op {
 		case "undo":
+			// An answer cleared after it was sent and brought back (u):
+			// it stands again as new input, from this undo on (unless the
+			// two went in one send the AI has not read: it hears neither).
+			if t := evByN[e.Undo]; t.Op == "undo" && t.N <= st.Sent && (t.N <= st.Seen || e.N > st.Sent) {
+				if r, ok := st.React[evByN[t.Undo].ID]; ok && reactN[r.ID] == t.Undo {
+					r.N = e.N
+					st.React[r.ID] = r
+				}
+			}
 			// Taking back a sent change to a thought is new input on it.
 			if t := byN[e.Undo]; t != nil && e.Undo <= st.Sent {
 				t.LastN = max(t.LastN, e.N)
@@ -60,7 +74,7 @@ func Replay(evs []Event, seen int) *State {
 				}
 			}
 		case "react":
-			st.React[e.ID] = e
+			st.React[e.ID], reactN[e.ID] = e, e.N
 		case "thought":
 			t := &Thought{Event: e, LastN: e.N}
 			st.Thoughts = append(st.Thoughts, t)

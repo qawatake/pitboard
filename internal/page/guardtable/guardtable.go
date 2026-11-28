@@ -4,7 +4,11 @@
 // screens cannot drift apart.
 package guardtable
 
-import "github.com/qawatake/pitboard/internal/page"
+import (
+	"github.com/qawatake/pitboard/internal/board"
+	"github.com/qawatake/pitboard/internal/page"
+	"github.com/qawatake/pitboard/internal/report"
+)
 
 // Report is the report the cases run on.
 const Report = `<Notice id="restart">開き直してください</Notice>
@@ -36,13 +40,28 @@ type Case struct {
 	Line string // the cursor's line (key)
 	How  string
 	Open bool   // the line is open (an Ask's options shown)
-	Key  string // pressed once, or twice (Twice: the second is what counts)
+	Key  string // pressed once, or twice (Twice: the second is what counts); esc is "esc"
+	// Answered is the answer the line has before the press ("" none):
+	// given by an earlier screen, so not in this one's history (Answer).
+	Answered string
 	// Twice: the same key is pressed twice on the line.
 	Twice bool
 	Do    page.Do
 	Msg   string // what the guard says when it does nothing
-	// Op is what is recorded when it is done (react, hide; "" nothing).
+	// Op is what is recorded when it is done (react, hide, undo; "" nothing).
 	Op string
+}
+
+// Answer is the record of c.Answered, to put in the store before the
+// screen opens (false: none).
+func Answer(c Case) (board.Event, bool) {
+	if c.Answered == "" {
+		return board.Event{}, false
+	}
+	nodes, _, _ := report.Parse(Report)
+	n := report.ByID(nodes, c.Line)
+	return board.Event{Op: "react", ID: c.Line, Value: c.Answered, Option: report.PlainOf(n.Choice(c.Answered).Text),
+		Line: n.Sig(), Title: n.Title()}, true
 }
 
 // Cases is the table.
@@ -73,4 +92,19 @@ var Cases = []Case{
 	{Name: "person list y means nothing", Line: "-1:ただの行", How: Person, Key: "y"},
 	{Name: "person stray key", Line: "a", How: Person, Key: "z"},
 	{Name: "person r on a read line", Line: "a", How: Person, Key: "r"},
+	// Clearing an answer: esc, or the answer's own key again.
+	{Name: "person answer key again clears", Line: "q", How: Person, Open: true, Key: "a", Answered: "a", Do: page.DoClear, Op: "undo"},
+	{Name: "person other option changes the answer", Line: "q", How: Person, Open: true, Key: "b", Answered: "a", Do: page.DoReact, Op: "react"},
+	{Name: "person answer key on a closed ask opens", Line: "q", How: Person, Key: "a", Answered: "a", Do: page.DoOpen},
+	{Name: "person esc clears a closed ask", Line: "q", How: Person, Key: "esc", Answered: "a", Do: page.DoClear, Op: "undo"},
+	{Name: "person esc clears an open ask", Line: "q", How: Person, Open: true, Key: "esc", Answered: "b", Do: page.DoClear, Op: "undo"},
+	{Name: "person esc on an unanswered ask does nothing", Line: "q", How: Person, Open: true, Key: "esc"},
+	{Name: "person esc on an item does nothing", Line: "a", How: Person, Key: "esc"},
+	{Name: "placed esc waits", Line: "q", How: Placed, Key: "esc", Answered: "a", Msg: page.MsgPlacedClear},
+	{Name: "placed answer key again waits", Line: "q", How: Placed, Open: true, Key: "a", Answered: "a", Msg: page.MsgPlacedClear},
+	{Name: "locked esc", Line: "q", How: Locked, Key: "esc", Answered: "a", Msg: page.MsgMoved},
+	{Name: "settling esc", Line: "q", How: Settling, Key: "esc", Answered: "a", Msg: page.MsgSettlingClear},
+	{Name: "settling answer key again", Line: "q", How: Settling, Open: true, Key: "a", Answered: "a", Msg: page.MsgSettlingClear},
+	{Name: "settling esc twice", Line: "q", How: Settling, Key: "esc", Answered: "a", Twice: true, Do: page.DoClear, Op: "undo"},
+	{Name: "settled esc", Line: "q", How: Settled, Key: "esc", Answered: "a", Do: page.DoClear, Op: "undo"},
 }

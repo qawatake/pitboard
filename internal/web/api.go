@@ -365,6 +365,10 @@ func (t *tab) act(a Act) Result {
 			out := res(b.React(l.seen, v.Value))
 			out.Do = string(v.Do)
 			return out
+		case page.DoClear:
+			out := res(b.Clear(l.seen))
+			out.Do = string(v.Do)
+			return out
 		case page.DoHide:
 			msg, hidden, err := b.Hide(l.seen, a.ShowHidden)
 			out := res(msg, err)
