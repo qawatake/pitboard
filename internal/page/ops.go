@@ -127,9 +127,9 @@ func (b *Board) React(seen Seen, value string) (string, error) {
 
 // Clear takes back the answer on the Ask seen (esc, or its option's key
 // pressed again), if it still says what the person saw: what u records
-// when it takes an answer back, for every answer the line shows as its
-// own (answered a then b: both), so no earlier one shows in its place.
-// u brings it back.
+// when it takes an answer back, for every answer on the Ask (answered a
+// then b: both; one given before the AI rewrote it too), so no earlier one
+// stands in its place. u brings back what it took.
 func (b *Board) Clear(seen Seen) (string, error) {
 	if !b.CanWrite() {
 		return "", errCannotWrite
@@ -147,7 +147,7 @@ func (b *Board) Clear(seen Seen) (string, error) {
 	if err != nil || now == nil || now.Sig() != seen.Sig || n.Sig() != seen.Sig {
 		return "", ErrChanged
 	}
-	answers, undos, err := b.Store.UndoAnswer(report.Target(now), now.Sig())
+	answers, undos, err := b.Store.UndoAnswer(report.Target(now))
 	if err != nil {
 		return "", fmt.Errorf("記録できませんでした: %w", err)
 	}

@@ -262,3 +262,50 @@ func TestClearUndoAllOrNothing(t *testing.T) {
 		t.Errorf("answer %+v", e)
 	}
 }
+
+// An Ask the AI rewrote after an answer was told (an option's text, or
+// its title), answered again: clearing takes back the answer from before
+// the rewrite too, so the AI is told the latest one retracted, and the
+// row says so (取り消し 未送信, one unsent).
+func TestClearAfterRewrite(t *testing.T) {
+	for name, rewrite := range map[string][2]string{
+		"option text": {"プロジェクトごと", "リポジトリごと"},
+		"title":       {"ページの単位", "板の単位"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			b := open(t, src)
+			ask := find(b.Page(false).Things, "unit")
+			b.React(ask.Seen, "a")
+			if got := sendAndTell(t, b); got != "answer unit = a (セッションごと)" {
+				t.Fatalf("changes %q", got)
+			}
+			now := strings.Replace(src, rewrite[0], rewrite[1], 1)
+			write(t, b.Store, now)
+			b.Report.Load()
+			ask = find(b.Page(false).Things, "unit")
+			b.React(ask.Seen, "b")
+			told := sendAndTell(t, b)
+			if !strings.HasPrefix(told, "answer unit = b (") {
+				t.Fatalf("changes %q", told)
+			}
+			if _, err := b.Clear(ask.Seen); err != nil {
+				t.Fatal(err)
+			}
+			r := find(b.Page(false).Things, "unit").Right
+			if r.Reaction != "" || r.Input != (Word{UndoingWord, ToneNeed}) || b.Unsent != 1 {
+				t.Errorf("after clearing: %+v unsent %d", r, b.Unsent)
+			}
+			if got := sendAndTell(t, b); got != "retract "+told {
+				t.Errorf("changes %q, want the retract of %q", got, told)
+			}
+			// u restores exactly what it took: b on the line as it is.
+			b.Undo()
+			if r := find(b.Page(false).Things, "unit").Right; r.Reaction != "b" || b.Unsent != 1 {
+				t.Errorf("after u: %+v unsent %d", r, b.Unsent)
+			}
+			if got := sendAndTell(t, b); got != told {
+				t.Errorf("changes %q, want %q", got, told)
+			}
+		})
+	}
+}

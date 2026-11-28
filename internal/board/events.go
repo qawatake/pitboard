@@ -225,11 +225,12 @@ func undoneBy(evs []Event) map[int]Event {
 	return out
 }
 
-// UndoAnswer takes back the answers that make up what an Ask (id) shows as
-// answered while it says line (report.Node.Sig): every react on it not
-// taken back yet, the newest last, one undo each (the record u makes). It
-// returns those answers and the undos (none: there was no answer).
-func (s *Store) UndoAnswer(id, line string) (answers, undos []Event, err error) {
+// UndoAnswer takes back every answer on an Ask (id) not taken back yet,
+// whatever the line said when it was given, the newest last, one undo each
+// (the record u makes): afterwards the Ask has no answer, and none given
+// before the AI rewrote it stands in its place. It returns those answers
+// and the undos (none: there was no answer).
+func (s *Store) UndoAnswer(id string) (answers, undos []Event, err error) {
 	err = s.locked(func(file *os.File, evs []Event) error {
 		n := 1
 		if len(evs) > 0 {
@@ -240,7 +241,7 @@ func (s *Store) UndoAnswer(id, line string) (answers, undos []Event, err error) 
 		t := time.Now().Format(time.RFC3339)
 		var buf []byte
 		for _, e := range evs {
-			if _, gone := undone[e.N]; gone || e.Op != "react" || e.ID != id || e.Line != line {
+			if _, gone := undone[e.N]; gone || e.Op != "react" || e.ID != id {
 				continue
 			}
 			u := Event{N: n, T: t, Op: "undo", Undo: e.N}
