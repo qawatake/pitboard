@@ -238,7 +238,7 @@ pre.code .cl { display: block; white-space: pre-wrap; overflow-wrap: anywhere; w
 .row.heading { margin-block: var(--gap-head) var(--gap-under-head); }
 /* A long report: rows off screen are not laid out or painted until near. */
 .board > .row, .board .kids > .row { content-visibility: auto; contain-intrinsic-size: auto 2em; }
-.board > .row.cur, .board .kids > .row.cur, .app.part .row { content-visibility: visible; }
+.board > .row:is(.cur, :has(.cur)), .board .kids > .row:is(.cur, :has(.cur)), .app.part .row { content-visibility: visible; }
 .rowbtn {
   all: unset; box-sizing: border-box; display: grid;
   /* back over the row's padding: the gutter columns are its own */
@@ -257,12 +257,13 @@ pre.code .cl { display: block; white-space: pre-wrap; overflow-wrap: anywhere; w
 .row.cur > .rowbtn > .gut:empty::before { content: ">"; }
 .rowbtn:focus, .rowbtn:focus-visible, .board:focus, .board:focus-visible { outline: none; }
 /* A line of text one points at (a paragraph, a heading, a line of a body):
-   the same > hangs just left of it; what the person wrote on it goes at
-   its right end. */
+   the same > in the same column as a row's, however deep the line is
+   (--cur-x, the line's distance from that column: render.hang); what the
+   person wrote on it goes at its right end. */
 .line { position: relative; cursor: pointer; }
 .line:focus, .line:focus-visible { outline: none; }
 .line.cur::before {
-  content: ">"; position: absolute; left: -1.4em; top: 0;
+  content: ">"; position: absolute; left: calc(-1 * var(--cur-x, 1.4em)); top: 0;
   color: var(--structure); font-weight: 800; font-size: 1rem; line-height: inherit;
 }
 .line > .right { float: right; } .list.line > .right { float: none; margin-left: auto; }

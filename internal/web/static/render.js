@@ -185,6 +185,7 @@ function cursor(cx) {
   const nav = (r) => r.querySelector(':scope > .rowbtn') || (r.dataset.nav ? r : null);
   if (prev && prev !== now) {
     prev.classList.remove('cur');
+    prev.style.removeProperty('--cur-x');
     const b = nav(prev);
     if (b) b.removeAttribute('aria-current');
   }
@@ -192,8 +193,23 @@ function cursor(cx) {
     now.classList.add('cur');
     const b = nav(now);
     if (b) b.setAttribute('aria-current', 'true');
+    hang(now);
   }
   memo.curRow = now;
+}
+
+// hang puts the > of the cursor's line of text in the cursor's column, the
+// one a row's > is in: the board's text edge less the gutter, 1rem in from
+// its left (.board's padding). The line itself starts wherever its indent
+// puts it, so the > is moved back by that much (--cur-x): on every line,
+// at any depth, the > stays in one column, as on the terminal.
+function hang(e) {
+  if (!e.classList.contains('line')) return;
+  const b = e.closest('.board');
+  if (!b) return;
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  const col = b.getBoundingClientRect().left + rem;
+  e.style.setProperty('--cur-x', (e.getBoundingClientRect().left - col) + 'px');
 }
 
 // render draws (page, ui) into app (made by createApp). only: 'cursor'
@@ -323,6 +339,9 @@ export function fit(app, page, ui) {
     list.classList.toggle('rights-below', below);
   }
   lists(app);
+  // A narrower page has a narrower gutter: the line's > follows it.
+  const cur = app.querySelector('.board .line.cur');
+  if (cur) hang(cur);
   const h = app.clientHeight;
   let changed = false;
   const unpinned = { ...ui.unpinned };
