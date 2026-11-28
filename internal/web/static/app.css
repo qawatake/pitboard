@@ -119,10 +119,11 @@ body.live .app { height: 100dvh; }
 .scroller {
   position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden;
   scroll-padding-top: 30cqh; scroll-padding-bottom: calc(var(--foot-h, 5rem) + var(--float-h, 0px) + .5rem);
-  /* The end of the page clears the keys, and a floating layer while one
-     is open (--float-h, its height, set by the page as it grows): every
+  /* The end of the page clears the keys (the tallest they have been,
+     --foot-pad, set by the live page), and a floating layer while one is
+     open (--float-h, its height, set by the page as it grows): every
      line can be scrolled to above it. */
-  padding-bottom: calc(var(--foot-h, 5rem) + var(--float-h, 0px) + 1.5rem);
+  padding-bottom: calc(var(--foot-pad, var(--foot-h, 5rem)) + var(--float-h, 0px) + 1.5rem);
 }
 /* Under the keys or an image the page does not scroll. */
 .app.locked .scroller { overflow-y: hidden; }
@@ -247,7 +248,10 @@ pre.code .cl { display: block; white-space: pre-wrap; overflow-wrap: anywhere; w
   all: unset; box-sizing: border-box; display: grid;
   /* back over the row's padding: the gutter columns are its own */
   width: calc(100% + var(--hang)); margin-left: calc(-1 * var(--hang));
-  grid-template-columns: var(--cw) var(--mw) calc(var(--depth) * var(--step)) var(--sw) minmax(0, 1fr) auto;
+  /* The title keeps at least min(24em, 60%) beside the right end; the
+     right end takes what is left, up to its own width (an answer's text
+     shrinks first: .ohead). */
+  grid-template-columns: var(--cw) var(--mw) calc(var(--depth) * var(--step)) var(--sw) minmax(min(24em, 60%), 1fr) minmax(0, auto);
   column-gap: 0; align-items: baseline; line-height: 1.4; cursor: pointer;
 }
 /* The cursor, the mark and the sign each keep to their column, with room
@@ -316,10 +320,17 @@ button.rowlink:focus-visible { outline: 2px solid var(--structure); outline-offs
 .sign.tri.is-closed > i { clip-path: polygon(11% 4%, 89% 50%, 11% 96%); }
 .sign.tri.is-open > i { clip-path: polygon(4% 11%, 96% 11%, 50% 89%); }
 .right { text-align: right; font-size: .9em; display: flex; gap: .5em; justify-content: flex-end; padding-left: .8em; }
-/* A closed Ask: the chosen key, and as much of its text as there is room for. */
+/* A closed Ask: the chosen key, and as much of its text as there is room
+   for, down to none; the key and the words never shrink. */
 .ohead { max-width: 22em; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.rowbtn > .right { min-width: 0; }
+.rowbtn > .right > :not(.ohead) { flex: none; }
 .rights-below .ohead { max-width: none; }
-.open > .rowbtn > .title { font-weight: 600; }
+.open > .rowbtn > .title { font-weight: 500; }
+/* Bold in text and head words: medium, a step above the text. Headings
+   keep their own weight, bold in them too. */
+strong { font-weight: 500; }
+h1 strong, h2 strong, .para.head strong, .heading > .rowbtn > .title strong { font-weight: inherit; }
 .done > .rowbtn > .title { color: var(--quiet); }
 /* A link: its title is a link (structure); where it goes is secondary
    (quiet), a URL or a path alike, underlined only under the pointer or

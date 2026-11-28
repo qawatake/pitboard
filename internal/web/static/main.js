@@ -200,6 +200,10 @@ async function act(action, extra = {}) {
 // requestHint asks the server what works on the cursor's line now.
 async function requestHint() {
   clearTimeout(hintTimer);
+  // The move this hint follows, if j / k (or opening) just made one: only
+  // its own hint may run its look-ahead again, once.
+  const mv = moved;
+  moved = null;
   const t = S.index(page).things.get(ui.cur);
   if (!t || ui.panel) return;
   const seq = ++hintSeq;
@@ -212,8 +216,9 @@ async function requestHint() {
   if (seq !== hintSeq || !r || !r.Offer) return;
   ui = { ...ui, offer: { key, sel, offer: r.Offer } };
   draw('cursor');
-  // The bar may have grown a line over what j / k just showed.
-  if (moved && moved.key === ui.cur) { const l = lineEl(ui.cur); if (l) reveal(l, moved.d); }
+  // The bar may have grown a line over what j / k just showed: show it
+  // again, unless the page was scrolled since (the page never grabs).
+  if (mv && mv.key === ui.cur && mv.y === scroller.scrollTop) { const l = lineEl(ui.cur); if (l) reveal(l, mv.d); }
   if (r.Offer.Recheck > 0) hintTimer = setTimeout(requestHint, r.Offer.Recheck + 20);
 }
 
@@ -242,21 +247,28 @@ let urlCur = '';
 function setCursor(key, how, focus = true, d = 0) {
   ui = S.setCursor(ui, page, key, how, now());
   draw('cursor');
+  const mv = d && focus ? { key, d, y: NaN } : null;
+  moved = mv;
   requestHint();
-  moved = d ? { key, d } : null;
   if (!focus) return false;
   const b = navOf(key);
   if (b && document.activeElement !== b) b.focus({ preventScroll: true });
   const r = lineEl(key);
   if (!r) return false;
-  if (d) return reveal(r, d);
+  if (mv) {
+    const scrolled = reveal(r, d);
+    mv.y = scroller.scrollTop;
+    return scrolled;
+  }
   const y = scroller.scrollTop;
   r.scrollIntoView({ block: 'nearest' });
   return scroller.scrollTop !== y;
 }
 
-// moved is the last move j / k made ({key, d}), the look-ahead to keep
-// when the bar's keys for the line come and take another line.
+// moved is the move j / k (or opening a line) just made ({key, d, y: the
+// scroll it left}), handed to the hint that follows it (requestHint): when
+// the bar's keys for the line come and take another line, the look-ahead
+// is shown again, once, if nothing scrolled the page in between.
 let moved = null;
 
 // lineEl is what of line key comes into view: a comment whole (its line
@@ -283,6 +295,14 @@ function view() {
 // end too, moving up). The page's own ends stop it. It says whether the
 // page scrolled.
 function reveal(r, d) {
+  const dy = revealBy(r, d);
+  const y = scroller.scrollTop;
+  if (dy) scroller.scrollTop = y + dy;
+  return scroller.scrollTop !== y;
+}
+
+// revealBy is how far reveal would scroll the page (px, within its ends).
+function revealBy(r, d) {
   const v = view();
   const b = r.getBoundingClientRect();
   const gap = 8;
@@ -291,20 +311,34 @@ function reveal(r, d) {
   let dy = 0;
   if (b.bottom + below > v.bottom) dy = b.bottom + below - v.bottom;
   if (b.top - dy - above < v.top) dy = b.top - above - v.top;
-  const y = scroller.scrollTop;
-  if (dy) scroller.scrollTop = y + Math.round(dy);
-  return scroller.scrollTop !== y;
+  const y = scroller.scrollTop, end = scroller.scrollHeight - scroller.clientHeight;
+  return Math.round(Math.max(-y, Math.min(end - y, dy)));
 }
 
 // moveBy is j / k: the cursor to the next / previous line, the view after
 // it. With no line further that way, the page goes half a view on (to
 // its end, or its start).
+//
+// What lies between the cursor's line and the next one is read first, as
+// on the terminal: when going there would scroll the page more than half
+// a view that way (a line taller than the screen, a long code block), the
+// page goes half a view toward it and the cursor stays; the next j / k
+// reads on, and moves once the rest is within half a view.
 function moveBy(d) {
   const was = ui.cur;
   const key = S.move(ui, page, d, now()).cur;
   if (!key) return;
+  const half = Math.max(Math.round(view().h / 2), 1);
+  const r = key !== was && lineEl(key);
+  if (r && revealBy(r, d) * d > half) {
+    // Reading on is the person's own move: the cursor is no longer only
+    // placed.
+    if (ui.cur && ui.how !== 'person') setCursor(ui.cur, 'person', false);
+    scroller.scrollTop += d * half;
+    return;
+  }
   const scrolled = setCursor(key, 'person', true, d);
-  if (key === was && !scrolled) scroller.scrollTop += d * Math.max(Math.round(view().h / 2), 1);
+  if (key === was && !scrolled) scroller.scrollTop += d * half;
 }
 
 function toggle(key) {
@@ -315,8 +349,9 @@ function toggle(key) {
   // Opened, what it holds comes into view below it as j's look-ahead
   // would show it.
   const t = S.index(page).things.get(key);
-  moved = b && t && S.isOpen(ui, t) ? { key, d: 1 } : null;
-  if (moved) reveal(b, 1);
+  const open = b && t && S.isOpen(ui, t);
+  if (open) reveal(b, 1);
+  moved = open ? { key, d: 1, y: scroller.scrollTop } : null;
   requestHint();
 }
 
@@ -710,11 +745,20 @@ function editorKey(e) {
 // scrolled to above it. Each layer is watched as it grows.
 const floatWatch = window.ResizeObserver ? new ResizeObserver(() => syncPadding()) : null;
 const watched = new WeakSet();
+//
+// The page's end clears the tallest the bar has been at this window size
+// (--foot-pad): the bar is a line shorter for a moment while the keys for
+// a new cursor line are asked for, and a page at its end would be pulled
+// back by that line and pushed on again with every j / k.
+let footPad = 0;
 function syncPadding() {
   for (const f of pad(app)) {
     if (floatWatch && !watched.has(f)) { floatWatch.observe(f); watched.add(f); }
   }
+  footPad = Math.max(footPad, $('.foot').offsetHeight);
+  app.style.setProperty('--foot-pad', footPad + 'px');
 }
+window.addEventListener('resize', () => { footPad = 0; syncPadding(); });
 
 function start() {
   document.addEventListener('keydown', onKey);
