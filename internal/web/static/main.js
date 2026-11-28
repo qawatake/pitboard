@@ -296,10 +296,10 @@ function view() {
 
 // reveal scrolls r (the cursor's line) into view after j / k (d 1 / -1),
 // as the terminal's lookAhead: a quarter of the view stays in view past
-// it on the side it moved to, a little room on the other. The quarter
-// gives way to a line too tall to leave it: its head stays in view (its
-// end too, moving up). The page's own ends stop it. It says whether the
-// page scrolled.
+// it on the side it moved to; on the other, the line itself (d 0: a
+// little room both sides). The quarter gives way to a line too tall to
+// leave it: its head stays in view (its end too, moving up). The page's
+// own ends stop it. It says whether the page scrolled.
 function reveal(r, d) {
   const dy = revealBy(r, d);
   const y = scroller.scrollTop;
@@ -314,7 +314,9 @@ function revealBy(r, d) {
   const b = r.getBoundingClientRect();
   const gap = 8;
   const m = Math.max(Math.min(v.h / 4, v.h - (b.bottom - b.top) - gap), gap);
-  const above = d < 0 ? m : gap, below = d > 0 ? m : gap;
+  // Behind the move, only the line itself is kept in view (a gap there
+  // would pull the page back against the move at its end).
+  const above = d < 0 ? m : d > 0 ? 0 : gap, below = d > 0 ? m : d < 0 ? 0 : gap;
   let dy = 0;
   if (b.bottom + below > v.bottom) dy = b.bottom + below - v.bottom;
   if (b.top - dy - above < v.top) dy = b.top - above - v.top;

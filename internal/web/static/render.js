@@ -333,6 +333,19 @@ function answerRoom(r, o) {
   return Math.max(0, Math.floor(Math.min(titleRoom(r) - rest, 22 * parseFloat(getComputedStyle(o).fontSize))));
 }
 
+// answerBelow is how wide an answer's text o may be on the line under its
+// row's title: what the key and the words leave of the line, so that they
+// stay on one line with it (the text shrinks first, to none; only words
+// that do not fit even then wrap).
+function answerBelow(r, o) {
+  const b = r.querySelector(':scope > .rowbtn');
+  const title = b && b.querySelector(':scope > .title');
+  if (!title) return 0;
+  const line = b.getBoundingClientRect().right - title.getBoundingClientRect().left;
+  const rest = rightWidth(o.parentElement) - oheadWidth(o) - 0.8 * parseFloat(getComputedStyle(o.parentElement).fontSize);
+  return Math.max(0, Math.floor(Math.min(line - rest - 1, oheadWidth(o))));
+}
+
 // titleRoom is how wide row r's right end may be beside its title: the
 // title keeps min(24em, 60% of the row).
 function titleRoom(r) {
@@ -381,7 +394,7 @@ export function fit(app, page, ui) {
     list.classList.toggle('rights-below', below);
     for (const r of rows) {
       const o = r.querySelector(':scope > .rowbtn > .right > .ohead');
-      if (o) o.style.maxWidth = below ? '' : answerRoom(r, o) + 'px';
+      if (o) o.style.maxWidth = (below ? answerBelow(r, o) : answerRoom(r, o)) + 'px';
     }
   }
   lists(app);

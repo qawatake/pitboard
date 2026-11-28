@@ -8,15 +8,18 @@
 //   node scripts/web-probe.mjs -v         # also print every measurement
 //   PROBE_ONLY=tall,notices node scripts/web-probe.mjs   # some checks only
 //
-// It builds pitboard (go build), writes its own boards in a fresh temporary
-// directory ($PROBE_TMP, default the system's), and runs its own server
-// there (XDG_STATE_HOME in that directory, --port 0, --foreground): it
-// never touches another server or your boards. The browser is Playwright's
+// It builds pitboard (go build), writes its own boards in a fresh
+// directory under .web-probe-tmp/ in the repository (git ignores it;
+// $PROBE_TMP to put it elsewhere), and runs its own server there
+// (XDG_STATE_HOME in that directory, --port 0, --foreground): it never
+// touches another server or your boards. The browser is Playwright's
 // headless Chromium (chrome-headless-shell, found under
 // ~/Library/Caches/ms-playwright or ~/.cache/ms-playwright; $PROBE_CHROME
 // overrides), driven over the DevTools protocol: no playwright package is
-// needed. Everything it starts is stopped at the end; the temporary
-// directory is removed unless $PROBE_KEEP is set.
+// needed; it listens on a port the browser picks. Everything it starts
+// (each in a process group of its own) is stopped at the end, on ctrl+c,
+// SIGTERM and SIGHUP too; the directory is removed unless $PROBE_KEEP is
+// set.
 //
 // Checks (each names the rule it guards):
 //   column     the > of a text line is in the rows' > column; the cursor
@@ -30,19 +33,36 @@
 //              cursor unmoved
 //   tall       a line taller than the screen is read half a view at a time,
 //              down with j and up with k (no press scrolls more than that)
+//   headnear   a next line whose head is on the screen (a tall code block,
+//              its head anywhere in the lower half) is moved onto at once
+//   paint      a row's pixels are the same with the cursor on it or off it
+//              (2x screen); an opened row's line shows its >, in the rows'
+//              column even after a redraw while it was far off the screen
+//   oneshot    the look-ahead is shown again when the bar's keys come only
+//              for that move, and not after the person scrolled meanwhile
+//              (the keys held back by the DevTools protocol)
+//   lastend    j on the last line goes on to the page's end when the
+//              quarter below it does not reach it (an opened Ask), with no
+//              pull-back there
+//   footpad    j / k between the last two lines at the end (the bar a line
+//              shorter while it waits for their keys) do not move the page
+//   narrow     under 600px a right end taking 40% of the row goes below;
+//              beside, an answer's text leaves the title its room
 //   notices    k and j move between notices pinned in the band, scrolled or
 //              not
-//   rights     right-end words never cover a title nor leave the window, and
-//              beside / below stays the same across redraws (360, 640,
-//              1280, and just above where a nested list goes beside)
+//   rights     right-end words never cover a title nor leave the window or,
+//              below the title, the row; key, answer and words take one
+//              line when the key and the words fit; beside / below stays
+//              the same across redraws (360, 640, 900, 1000, 1280, and
+//              around where a nested list goes beside)
 //   band       the band and the first line are at the same height on the
 //              report and on the comments page
 //   resize     a cursor line on the screen stays on it when the window
 //              shrinks
 
 import { spawn, execFileSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, writeFileSync, appendFileSync, readFileSync, readdirSync, existsSync, rmSync } from 'node:fs';
-import { homedir, tmpdir } from 'node:os';
+import { mkdtempSync, mkdirSync, rmdirSync, writeFileSync, appendFileSync, readFileSync, readdirSync, existsSync, rmSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -90,6 +110,51 @@ ${Array.from({ length: 80 }, (_, i) => `コードの ${i} 行目`).join('\n')}
 </Code>
 ${items(6, '後', 'b')}
 `,
+  headcode: `<Title>下半分のコード</Title>
+
+${items(24, '前', 'a')}
+<Code>
+${Array.from({ length: 80 }, (_, i) => `コードの ${i} 行目`).join('\n')}
+</Code>
+${items(3, '後', 'b')}
+`,
+  body: `<Title>中身</Title>
+
+${items(3)}
+<Item id="o">開く項目
+  中身の一行目です。
+
+  中身の二行目です。
+
+  中身の三行目です。
+</Item>
+${items(120, '後', 'b')}
+`,
+  tail: `<Title>終わりの問い</Title>
+
+${items(20)}
+<Ask id="last">最後の問い
+${'abdefhinoptv'.split('').map((k) => `  <Option key="${k}">選択肢 ${k}</Option>`).join('\n')}
+</Ask>
+`,
+  bar: `<Title>終わりのバー</Title>
+
+${items(40)}
+<Ask id="q1">どちらにしますか
+  <Option key="a">一つ目の案</Option>
+  <Option key="b">二つ目の案</Option>
+</Ask>
+`,
+  narrow: `<Title>狭い幅</Title>
+
+<Section title="節">
+<Ask id="q">短い問い
+  <Option key="a">はい</Option>
+  <Option key="d">いいえ、これはとても長い選択肢の文で、右端に入りきらないくらいの長さがあります</Option>
+</Ask>
+<Item id="w">ふつうの行</Item>
+</Section>
+`,
   notices: `<Notice id="n1">一つ目のお知らせ</Notice>
 <Notice id="n2">二つ目のお知らせ</Notice>
 <Title>お知らせのある報告</Title>
@@ -118,7 +183,9 @@ ${items(30)}
 
 // ---- the server ----
 
-const tmp = mkdtempSync(join(process.env.PROBE_TMP || tmpdir(), 'web-probe-'));
+const tmpRoot = process.env.PROBE_TMP || join(repo, '.web-probe-tmp');
+mkdirSync(tmpRoot, { recursive: true });
+const tmp = mkdtempSync(join(tmpRoot, 'web-probe-'));
 const work = join(tmp, 'work');
 // Its own .pitboard: pitboard looks for the nearest one up the tree, and
 // the boards must never land in another (the repository's own).
@@ -130,14 +197,23 @@ let chrome = null;
 const ids = Object.fromEntries(Object.keys(boards).map((k, i) => [k, `probe${String(i).padStart(3, '0')}`]));
 const reportOf = (b) => join(work, '.pitboard', ids[b], 'report.md');
 
+// stop kills a child's whole process group (chrome's renderers too).
+function stop(child) {
+  if (!child || child.exitCode !== null || child.signalCode !== null) return;
+  try { process.kill(-child.pid, 'SIGKILL'); } catch { try { child.kill('SIGKILL'); } catch { /* gone */ } }
+}
+let cleaned = false;
 function cleanup() {
-  try { if (chrome) chrome.kill(); } catch { /* gone */ }
-  try { if (server) server.kill(); } catch { /* gone */ }
-  if (!process.env.PROBE_KEEP) rmSync(tmp, { recursive: true, force: true });
-  else console.log('web-probe: kept ' + tmp);
+  if (cleaned) return;
+  cleaned = true;
+  stop(chrome);
+  stop(server);
+  if (process.env.PROBE_KEEP) { console.log('web-probe: kept ' + tmp); return; }
+  try { rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); } catch (e) { console.error('web-probe: could not remove ' + tmp + ': ' + e.message); }
+  if (!process.env.PROBE_TMP) { try { rmdirSync(tmpRoot); } catch { /* another run's, or not empty */ } }
 }
 process.on('exit', cleanup);
-process.on('SIGINT', () => process.exit(130));
+for (const [sig, n] of [['SIGINT', 2], ['SIGTERM', 15], ['SIGHUP', 1]]) process.on(sig, () => process.exit(128 + n));
 
 const chromeExe = findChrome();
 if (!chromeExe) die('no chrome-headless-shell (npx playwright install chromium-headless-shell, or set PROBE_CHROME)');
@@ -147,7 +223,7 @@ for (const [b, text] of Object.entries(boards)) {
   writeFileSync(reportOf(b), text);
   try { execFileSync(bin, ['check', '-s', ids[b]], { cwd: work, env }); } catch (e) { die(`board ${b} does not pass check:\n${e.stdout}${e.stderr}`); }
 }
-server = spawn(bin, ['-s', ids.list, 'serve', '--foreground', '--port', '0', '--no-open'], { cwd: work, env, stdio: 'ignore' });
+server = spawn(bin, ['-s', ids.list, 'serve', '--foreground', '--port', '0', '--no-open'], { cwd: work, env, stdio: 'ignore', detached: true });
 let serve = null;
 for (let i = 0; i < 100 && !serve; i++) {
   await sleep(100);
@@ -159,16 +235,27 @@ const urlOf = (b) => `http://127.0.0.1:${serve.Port}/s/${ids[b]}/?t=${serve.Toke
 
 // ---- the browser ----
 
-const cdp = 9300 + Math.floor(Math.random() * 600);
-chrome = spawn(chromeExe, [`--remote-debugging-port=${cdp}`, `--user-data-dir=${join(tmp, 'chrome')}`, '--no-first-run', 'about:blank'], { stdio: 'ignore' });
+const profile = join(tmp, 'chrome');
+chrome = spawn(chromeExe, ['--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', 'about:blank'], { stdio: 'ignore', detached: true });
 let tabs;
-for (let i = 0; i < 100 && !tabs; i++) { try { tabs = await (await fetch(`http://127.0.0.1:${cdp}/json`)).json(); } catch { await sleep(100); } }
+for (let i = 0; i < 100 && !tabs; i++) {
+  await sleep(100);
+  try {
+    const cdp = readFileSync(join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0].trim();
+    tabs = await (await fetch(`http://127.0.0.1:${cdp}/json`)).json();
+  } catch { /* not yet */ }
+}
 if (!tabs) die('chrome did not start');
 const ws = new WebSocket(tabs.find((t) => t.type === 'page').webSocketDebuggerUrl);
 await new Promise((r) => ws.addEventListener('open', r));
 let seq = 0;
 const waiting = new Map();
-ws.addEventListener('message', (m) => { const d = JSON.parse(m.data); if (d.id && waiting.has(d.id)) { waiting.get(d.id)(d); waiting.delete(d.id); } });
+const paused = []; // requests held by Fetch (holdHints)
+ws.addEventListener('message', (m) => {
+  const d = JSON.parse(m.data);
+  if (d.id && waiting.has(d.id)) { waiting.get(d.id)(d); waiting.delete(d.id); }
+  if (d.method === 'Fetch.requestPaused') paused.push(d.params.requestId);
+});
 const call = (method, params = {}) => new Promise((r) => { const n = ++seq; waiting.set(n, r); ws.send(JSON.stringify({ id: n, method, params })); }).then((d) => d.result || {});
 await call('Network.enable');
 await call('Network.setCacheDisabled', { cacheDisabled: true });
@@ -179,9 +266,9 @@ async function ev(expr) {
   if (r.exceptionDetails) throw new Error('page: ' + JSON.stringify(r.exceptionDetails).slice(0, 300));
   return r.result.value;
 }
-async function size(w, h) { await call('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false }); await sleep(500); }
-async function open(b, w, h) {
-  await size(w, h);
+async function size(w, h, dpr = 1) { await call('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: dpr, mobile: false }); await sleep(500); }
+async function open(b, w, h, dpr = 1) {
+  await size(w, h, dpr);
   await call('Page.navigate', { url: urlOf(b) });
   for (let i = 0; i < 60; i++) {
     await sleep(100);
@@ -198,6 +285,22 @@ async function key(k, wait = 250) {
   await sleep(wait);
 }
 async function wheel(dy) { await call('Input.dispatchMouseEvent', { type: 'mouseWheel', x: 300, y: 250, deltaX: 0, deltaY: dy }); await sleep(400); }
+
+async function type(text) { await call('Input.insertText', { text }); await sleep(150); }
+// holdHints holds the page's asks for the keys of a line (/api/act) until
+// releaseHints: what the page does while the bar waits.
+async function holdHints() { await call('Fetch.enable', { patterns: [{ urlPattern: '*/api/act*', requestStage: 'Request' }] }); }
+async function releaseHints() {
+  await sleep(100);
+  while (paused.length) await call('Fetch.continueRequest', { requestId: paused.shift() });
+  await call('Fetch.disable');
+  await sleep(500);
+}
+// shot is a screenshot of a part of the page (CSS px), as base64 PNG.
+async function shot(x, y, w, h) {
+  const r = await call('Page.captureScreenshot', { format: 'png', clip: { x, y, width: w, height: h, scale: 1 } });
+  return r.data;
+}
 
 // state is what the screen shows: the scroll, the view between the band
 // and the bar, and the cursor's line (its title; a comment whole).
@@ -315,6 +418,140 @@ tests.tall = async () => {
   check('tall: k read through it', presses >= 6, `only ${presses} presses`);
 };
 
+tests.headnear = async () => {
+  // A next line whose head is on the screen is gone to at once, even when
+  // going there scrolls the page far (a code block taller than the screen),
+  // wherever on the screen its head is.
+  const CODE = `const c = document.querySelector('.board pre.code'); return c ? c.getBoundingClientRect().top : null`;
+  for (const at of [0.55, 0.7, 0.85, 0.95]) {
+    await open('headcode', 1280, 700);
+    if (!(await goTo('前 23', 30))) { check('headnear: set up', false, 'never reached the last line before the code'); return; }
+    const s0 = await state();
+    const head = await ev(CODE);
+    // Scroll so that the code's head is at that height of the view (the
+    // cursor's line stays on the screen).
+    await ev(`document.querySelector('.scroller').scrollTop += ${head} - (${s0.vt} + ${at} * ${s0.h})`);
+    await sleep(200);
+    const s1 = await state();
+    const h1 = await ev(CODE);
+    log(`headnear ${at}: code head at ${Math.round(h1)}, cursor ${Math.round(s1.ct)}, view ${Math.round(s1.vt)}..${Math.round(s1.vb)}`);
+    await key('j');
+    const s = await state();
+    check(`headnear ${at}: j moves onto it`, s.cur.includes('コードの 0'), `code head at ${Math.round(h1)} of ${Math.round(s1.vt)}..${Math.round(s1.vb)}: cursor "${s.cur.slice(0, 10)}"`);
+  }
+};
+
+tests.paint = async () => {
+  // A row's text is painted at the same pixels with the cursor on it or
+  // not (the cursor's row is contained as the others are): rows at
+  // fractional heights, on a 2x screen as on the person's.
+  await open('body', 1280, 700, 2);
+  const T = (i) => `const r = [...document.querySelectorAll('.board > .row')][${i}].querySelector(':scope > .rowbtn > .title').getBoundingClientRect(); return [r.left, r.top, r.width, r.height]`;
+  for (const i of [0, 1, 2]) {
+    const [x, y, w, h] = await ev(T(i));
+    const clip = [Math.floor(x), Math.floor(y) - 2, Math.ceil(w) + 2, Math.ceil(h) + 4];
+    const off = await shot(...clip);
+    await goTo(`項目 0${i}`, 6);
+    const on = await shot(...clip);
+    check(`paint: row ${i} is painted alike with the cursor on it`, off === on, `its text moved when the cursor came (y ${y})`);
+    await goTo('後 00', 12);
+  }
+  await open('body', 1280, 700);
+  await goTo('開く項目', 10);
+  await key('Enter', 400);
+  await key('j');
+  const L = `const l = document.querySelector('.line.cur'); const g = document.querySelector('.board .row > .rowbtn > .gut'); if (!l || !g) return null; const r = l.getBoundingClientRect(); return [g.getBoundingClientRect().left - 2, r.top, 16, Math.min(r.height, 22)]`;
+  const at = await ev(L);
+  check('paint: set up', at, 'the cursor is not on a line of the opened row');
+  if (!at) return;
+  const withMark = await shot(...at);
+  await key('j');
+  const without = await shot(...at);
+  check("paint: the > of a line inside an opened row is painted", withMark !== without, 'the gutter looks the same with the cursor on the line and off it');
+  // The page redrawn while that row is far off the screen still puts the
+  // line's > in the rows' column (its row is laid out to be measured).
+  const COL = `const l = document.querySelector('.line.cur'); const g = document.querySelector('.board .row > .rowbtn > .gut'); return l && g ? [l.getBoundingClientRect().left + parseFloat(getComputedStyle(l, '::before').left), g.getBoundingClientRect().left] : null`;
+  await wheel(6000);
+  appendFileSync(reportOf('body'), '<Item id="later">後で足した項目</Item>\n');
+  await sleep(1500);
+  await wheel(-6000);
+  await sleep(300);
+  const c = await ev(COL);
+  check("paint: a line's > stays in the rows' column after a redraw off the screen", c && Math.abs(c[0] - c[1]) <= 1, `line > at ${c && c[0]}, rows' > at ${c && c[1]}`);
+  writeFileSync(reportOf('body'), boards.body);
+  await sleep(800);
+};
+
+tests.oneshot = async () => {
+  // The look-ahead is shown again once the bar's keys come, only if the
+  // page was not scrolled meanwhile...
+  await open('list', 1280, 450);
+  for (let i = 0; i < 14; i++) await key('j');
+  await holdHints();
+  await key('j', 200);
+  await wheel(450);
+  const a = await state();
+  await releaseHints();
+  const b = await state();
+  check('oneshot: the keys coming after a scroll do not pull the page back', Math.abs(a.top - b.top) <= 1, `${a.top} -> ${b.top}`);
+  // ...and only for that move: a later ask (a reload) never does, even when
+  // the screen got shorter since.
+  await open('list', 1280, 450);
+  for (let i = 0; i < 15; i++) await key('j');
+  await sleep(500);
+  await size(1280, 400);
+  await sleep(300);
+  const c = await state();
+  appendFileSync(reportOf('list'), '<Item id="later">後で足した項目</Item>\n');
+  await sleep(1500);
+  const d = await state();
+  check('oneshot: a reload does not follow the last move again', Math.abs(c.top - d.top) <= 1, `${c.top} -> ${d.top}`);
+  writeFileSync(reportOf('list'), boards.list);
+  await sleep(800);
+};
+
+tests.lastend = async () => {
+  // j on the last line, when the quarter below it does not reach the
+  // page's end (an opened Ask's options), goes on to the end.
+  await open('tail', 1280, 450);
+  check('lastend: set up', await goTo('最後の問い', 30), 'no Ask');
+  await key('Enter', 400);
+  let s = await state();
+  check('lastend: set up', s.top < s.max - 20, `already at the end (${s.top}/${s.max})`);
+  for (let i = 0; i < 3; i++) await key('j', 400);
+  s = await state();
+  check('lastend: j reaches the end', s.top >= s.max - 1 && s.cur.includes('最後の問い'), `scroll ${s.top}/${s.max}, cursor "${s.cur}"`);
+};
+
+tests.footpad = async () => {
+  // At the page's end, j and k between the last two lines (whose keys take
+  // different room in the bar) do not move the page.
+  await open('bar', 390, 450);
+  for (let i = 0; i < 45; i++) await key('j');
+  const tops = [];
+  for (const k of ['k', 'j', 'k', 'j']) { await key(k, 400); tops.push((await state()).top); }
+  check('footpad: the page stays at its end', Math.max(...tops) - Math.min(...tops) <= 1, `scroll ${tops.join(', ')}`);
+};
+
+tests.narrow = async () => {
+  // Under 600px, a right end that takes more than 40% of the row goes
+  // below though the title would keep its room beside it.
+  await open('narrow', 1280, 700);
+  await key('j'); await key('k'); await key('d'); await key('d'); await key('Enter');
+  check('narrow: set up (answered)', (await ev(RIGHTS)).ohead, 'the Ask has no answer at its right end');
+  await open('narrow', 560, 700);
+  const a = await ev(RIGHTS);
+  check('narrow 560: the right ends go below', a.lists[0] === true, `below: ${a.lists}`);
+  for (const b of a.bad) check('narrow 560', false, b);
+  // Beside the title, the answer's text leaves the title its room.
+  for (const w of [700, 760, 900, 1000, 1280]) {
+    await open('narrow', w, 700);
+    const b = await ev(RIGHTS);
+    check(`narrow ${w}: set up (beside)`, b.lists[0] === false, `below: ${b.lists}`);
+    for (const x of b.bad) check(`narrow ${w}`, false, x);
+  }
+};
+
 tests.notices = async () => {
   await open('notices', 900, 700);
   let s = await state();
@@ -350,9 +587,23 @@ const RIGHTS = `
     if (!below) {
       const room = Math.min(24 * parseFloat(getComputedStyle(t).fontSize), 0.6 * r.querySelector(':scope > .rowbtn').clientWidth);
       if (tr.width < room - 1) out.bad.push(name + ': title ' + Math.round(tr.width) + 'px < its room ' + Math.round(room));
+    } else {
+      const rb = r.querySelector(':scope > .rowbtn').getBoundingClientRect();
+      for (const k of g.children) {
+        const kr = k.getBoundingClientRect();
+        if (kr.left < tr.left - 0.5 || kr.right > rb.right + 0.5) out.bad.push(name + ': "' + k.textContent + '" leaves the row under the title (' + Math.round(kr.left) + '..' + Math.round(kr.right) + ' of ' + Math.round(tr.left) + '..' + Math.round(rb.right) + ')');
+      }
+      // The key, the answer and the words on one line when the key and the
+      // words fit it (the answer shrinks first).
+      const kids = [...g.children];
+      const gap = parseFloat(getComputedStyle(g).columnGap) || 0;
+      const words = kids.filter((k) => !k.classList.contains('ohead')).reduce((a, k) => a + k.getBoundingClientRect().width, 0) + gap * (kids.length - 1);
+      const tops = new Set(kids.map((k) => Math.round(k.getBoundingClientRect().top / 4)));
+      if (words <= rb.right - tr.left - 2 && tops.size > 1) out.bad.push(name + ': its right end takes ' + tops.size + ' lines though it fits one');
     }
   }
   out.ohead = !!document.querySelector('.ohead');
+  out.words = [...document.querySelectorAll('.board .right')].some((g) => g.children.length >= 2 && !g.querySelector('.ohead'));
   return out;`;
 
 // openRights opens the rights board at width w with its Fold open (its
@@ -372,12 +623,15 @@ tests.rights = async () => {
   await open('rights', 1280, 700);
   await key('j'); await key('k'); await key('d'); await key('d'); await key('Enter');
   check('rights: set up (answered)', (await ev(RIGHTS)).ohead, 'the Ask has no answer at its right end');
+  check('rights: set up (comment)', await goTo('状態の語が行より', 10), 'no row');
+  await key('c', 400); await type('メモ'); await key('Enter', 600);
+  check('rights: set up (comment)', (await ev(RIGHTS)).words, 'no right end of several words');
   // Where the Fold's rows go from below to beside: around it is where a
   // measure that depends on the current place would flip on every redraw.
   let lo = 360, hi = 1280;
   while (hi - lo > 1) { const m = (lo + hi) >> 1; if ((await openRights(m)).lists[1]) lo = m; else hi = m; }
   log(`rights: the fold's rows go beside from ${hi}px`);
-  for (const w of [360, 640, hi - 12, hi - 9, hi - 6, hi - 3, hi - 1, hi, hi + 3, hi + 6, 1280]) {
+  for (const w of [360, 640, hi - 12, hi - 9, hi - 6, hi - 3, hi - 1, hi, hi + 3, hi + 6, 900, 1000, 1280]) {
     const a = await openRights(w);
     for (const b of a.bad) check(`rights ${w}`, false, b);
     log(`rights ${w}: below ${a.lists}`);

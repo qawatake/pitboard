@@ -322,7 +322,6 @@ button.rowlink:focus-visible { outline: 2px solid var(--structure); outline-offs
    width); the key and the words never shrink. */
 .ohead { max-width: 22em; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .rowbtn > .right > :not(.ohead) { flex: none; }
-.rights-below .ohead { max-width: none; }
 .open > .rowbtn > .title { font-weight: 500; }
 /* Bold in the report's text and head words: medium, a step above the
    text; in an opened title (itself medium), bold. Headings keep their
