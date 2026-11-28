@@ -57,6 +57,11 @@ type Done struct {
 	More   []int
 	Viewed []string
 	Desc   string
+	// Cleared is, for an answer cleared, the Ask as it was (Target and
+	// Sig): u brings the answer back only onto that, and says Refused
+	// otherwise (and keeps it: the AI may write the line back).
+	Cleared *Seen
+	Refused string
 }
 
 func (b *Board) did(e board.Event, desc string) {
@@ -150,12 +155,13 @@ func (b *Board) Clear(seen Seen) (string, error) {
 	if len(undos) == 0 {
 		return "", ErrNoAnswer
 	}
-	d := Done{N: undos[0].N}
+	d := Done{N: undos[0].N, Cleared: &Seen{Key: report.Target(now), Sig: now.Sig()}}
 	for _, u := range undos[1:] {
 		d.More = append(d.More, u.N)
 	}
 	what := "答え " + answers[len(answers)-1].Value + " を消し"
 	d.Desc = what + "たのを取り消しました: " + report.PlainOf(now.Title())
+	d.Refused = "報告が書き換わったので、答え " + answers[len(answers)-1].Value + " は戻せません: " + report.PlainOf(now.Title())
 	b.Hist = append(b.Hist, d)
 	return what + "ました: " + report.PlainOf(now.Title()) + " (u で戻す)", nil
 }
@@ -343,11 +349,22 @@ func (b *Board) Undo() (string, error) {
 		}
 		b.LoadViewed()
 	} else {
-		for _, n := range append([]int{h.N}, h.More...) {
-			if _, err := b.Store.Append(board.Event{Op: "undo", Undo: n}); err != nil {
-				b.Load()
-				return "", fmt.Errorf("記録できませんでした: %w", err)
+		if c := h.Cleared; c != nil {
+			fresh, err := b.Report.fresh()
+			var notRead *readError
+			if errors.As(err, &notRead) {
+				return "", fmt.Errorf("記録できませんでした: %w", notRead.err)
 			}
+			if now := report.ByID(fresh, c.Key); err != nil || now == nil || now.Sig() != c.Sig {
+				return "", errors.New(h.Refused)
+			}
+		}
+		var evs []board.Event
+		for _, n := range append([]int{h.N}, h.More...) {
+			evs = append(evs, board.Event{Op: "undo", Undo: n})
+		}
+		if _, err := b.Store.AppendAll(evs); err != nil {
+			return "", fmt.Errorf("記録できませんでした: %w", err)
 		}
 	}
 	b.Hist = b.Hist[:len(b.Hist)-1]

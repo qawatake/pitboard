@@ -79,3 +79,17 @@ console.log([
 		t.Errorf("intents:\n%s\nwant:\n%s", out, want)
 	}
 }
+
+// esc while writing leaves the editor, even with the focus outside its
+// text (a click on the page): it never clears the line's answer.
+func TestEscLeavesTheEditorFirst(t *testing.T) {
+	out := keysScript(t, `
+import { intentOf } from './keys.js';
+const page = { Things: [{ Key: 'q', Kind: 'ask', Stop: true }], Comments: [] };
+const ui = { mode: 'editor', panel: false, cur: 'q', conn: 'live' };
+console.log(JSON.stringify(intentOf({ key: 'Escape', target: { tagName: 'MAIN' } }, ui, page)));
+`)
+	if out != `{"do":"closeEditor"}` {
+		t.Errorf("intent %s", out)
+	}
+}

@@ -153,3 +153,20 @@ func TestPasteCRLF(t *testing.T) {
 		t.Errorf("pasted %q", string(got))
 	}
 }
+
+// alt (option) with a letter, sent as ESC before it, is one key that does
+// nothing: not esc (which clears an answer) and then the letter.
+func TestAltLetterIsNotEsc(t *testing.T) {
+	pasting := false
+	for _, in := range []string{"\x1ba", "\x1bx", "\x1b ", "\x1bA"} {
+		k, n := parseKey([]byte(in), &pasting)
+		if k != (key{}) || n != 2 {
+			t.Errorf("%q: %+v %d", in, k, n)
+		}
+	}
+	for in, want := range map[string]string{"\x1b": "esc", "\x1bb": "alt+b", "\x1b\x1b": "esc"} {
+		if k, _ := parseKey([]byte(in), &pasting); k.name != want {
+			t.Errorf("%q: %+v, want %s", in, k, want)
+		}
+	}
+}

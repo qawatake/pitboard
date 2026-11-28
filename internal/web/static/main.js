@@ -563,6 +563,7 @@ function run(it, e) {
     case 'closeImage': e.preventDefault(); closeImage(); return;
     case 'closeHelp': e.preventDefault(); closeHelp(); return;
     case 'closePanel': e.preventDefault(); closePanel(); return;
+    case 'closeEditor': e.preventDefault(); closeEditor(); return;
   }
   e.preventDefault();
   clear('key');

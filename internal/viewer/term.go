@@ -304,6 +304,12 @@ func parseKey(b []byte, pasting *bool) (key, int) {
 			case 127, 8:
 				return key{name: "alt+backspace"}, 2
 			}
+			if b[1] >= 0x20 && b[1] <= 0x7e && b[1] != '[' && b[1] != 'O' {
+				// alt (option) with another key, sent as ESC before it: a
+				// key of its own that does nothing (not esc, then the key:
+				// esc clears an answer).
+				return key{}, 2
+			}
 		}
 		if len(b) == 1 || (b[1] != '[' && b[1] != 'O') {
 			return key{name: "esc"}, 1

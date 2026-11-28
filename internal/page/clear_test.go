@@ -2,6 +2,8 @@ package page
 
 import (
 	"errors"
+	"os"
+	"strings"
 	"testing"
 
 	"github.com/qawatake/pitboard/internal/board"
@@ -114,5 +116,149 @@ func TestClearOffer(t *testing.T) {
 	}
 	if r := DropRank("clear"); r <= DropRank("link") || r >= DropRank("undo") {
 		t.Errorf("clear drops at %d", r)
+	}
+}
+
+// sendAndTell sends what is on the board and returns what the AI is told.
+func sendAndTell(t *testing.T, b *Board) string {
+	t.Helper()
+	b.Store.Append(board.Event{Op: "send"})
+	out, err := b.Store.Changes()
+	if err != nil {
+		t.Fatal(err)
+	}
+	b.Load()
+	return strings.Join(out, "|")
+}
+
+// Only the answer the AI was told is retracted: a, then b, sent together,
+// told b alone; clearing tells b's retract alone.
+func TestClearRetractsWhatWasTold(t *testing.T) {
+	b := open(t, src)
+	ask := find(b.Page(false).Things, "unit")
+	b.React(ask.Seen, "a")
+	b.React(ask.Seen, "b")
+	if got := sendAndTell(t, b); got != "answer unit = b (プロジェクトごと)" {
+		t.Fatalf("changes %q", got)
+	}
+	b.Clear(ask.Seen)
+	if got := sendAndTell(t, b); got != "retract answer unit = b (プロジェクトごと)" {
+		t.Errorf("changes %q", got)
+	}
+}
+
+// What goes back and forth between two sends to where the AI already is
+// tells nothing, shows nothing pending and counts nothing.
+func TestClearNetZeroTellsNothing(t *testing.T) {
+	b := open(t, src)
+	ask := find(b.Page(false).Things, "unit")
+	b.React(ask.Seen, "a")
+	sendAndTell(t, b)
+	b.Clear(ask.Seen)
+	if got := sendAndTell(t, b); got != "retract answer unit = a (セッションごと)" {
+		t.Fatalf("changes %q", got)
+	}
+	b.Undo()
+	b.Clear(ask.Seen)
+	if r := find(b.Page(false).Things, "unit").Right; r.Reaction != "" || r.Input != (Word{}) || b.Unsent != 0 {
+		t.Errorf("back where the AI is: %+v unsent %d", r, b.Unsent)
+	}
+	if got := sendAndTell(t, b); got != "" {
+		t.Errorf("changes %q", got)
+	}
+	// The same the other way: answered, cleared, brought back.
+	b.Undo() // the clear: a stands again, unsent
+	b.Load()
+	if got := sendAndTell(t, b); got != "answer unit = a (セッションごと)" {
+		t.Fatalf("changes %q", got)
+	}
+	b.Clear(ask.Seen)
+	b.Undo()
+	if r := find(b.Page(false).Things, "unit").Right; r.Reaction != "a" || r.Input.Text != "既読" || b.Unsent != 0 {
+		t.Errorf("cleared and brought back: %+v unsent %d", r, b.Unsent)
+	}
+}
+
+// A clear and its u sent in a send the AI has not read: the AI hears
+// neither, so the answer is still what it read (既読); a u after the
+// clear was sent is new input (未送信).
+func TestClearAndBackInOneSend(t *testing.T) {
+	b := open(t, src)
+	ask := find(b.Page(false).Things, "unit")
+	b.React(ask.Seen, "a")
+	sendAndTell(t, b)
+	b.Clear(ask.Seen)
+	b.Undo()
+	b.Store.Append(board.Event{Op: "send"})
+	b.Load()
+	if r := find(b.Page(false).Things, "unit").Right; r.Reaction != "a" || r.Input.Text != "既読" || b.Unsent != 0 || b.Unread != 0 {
+		t.Errorf("both sent, not read: %+v unsent %d unread %d", r, b.Unsent, b.Unread)
+	}
+	if out, _ := b.Store.Changes(); len(out) != 0 {
+		t.Errorf("changes %q", out)
+	}
+	b.Load()
+	b.Clear(ask.Seen)
+	b.Store.Append(board.Event{Op: "send"})
+	b.Load()
+	b.Undo()
+	if r := find(b.Page(false).Things, "unit").Right; r.Reaction != "a" || r.Input != (Word{"未送信", ToneNeed}) || b.Unsent != 1 {
+		t.Errorf("clear sent, u not: %+v unsent %d", r, b.Unsent)
+	}
+}
+
+// u does not bring an answer back onto an Ask the AI rewrote since: it
+// says so and keeps the clear to take back (the line may be written back).
+func TestClearUndoOnRewrittenAsk(t *testing.T) {
+	b := open(t, src)
+	ask := find(b.Page(false).Things, "unit")
+	b.React(ask.Seen, "a")
+	sendAndTell(t, b)
+	b.Clear(ask.Seen)
+	sendAndTell(t, b)
+	write(t, b.Store, strings.Replace(src, "ページの単位", "板の単位", 1))
+	b.Report.Load()
+	if _, err := b.Undo(); err == nil || err.Error() != "報告が書き換わったので、答え a は戻せません: ページの単位" {
+		t.Errorf("undo on a rewritten Ask: %v", err)
+	}
+	if len(b.Hist) != 2 || b.Unsent != 0 {
+		t.Errorf("hist %d unsent %d", len(b.Hist), b.Unsent)
+	}
+	write(t, b.Store, src)
+	b.Report.Load()
+	if msg, err := b.Undo(); err != nil || msg != "答え a を消したのを取り消しました: ページの単位" {
+		t.Errorf("undo on the Ask written back: %q %v", msg, err)
+	}
+}
+
+// Undo of a clear writes its undos at once: when it cannot write, nothing
+// is written and it can be tried again (no undo twice).
+func TestClearUndoAllOrNothing(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("root writes a read-only file")
+	}
+	b := open(t, src)
+	ask := find(b.Page(false).Things, "unit")
+	b.React(ask.Seen, "a")
+	b.React(ask.Seen, "b")
+	b.Clear(ask.Seen)
+	n := len(b.Store.Events())
+	os.Chmod(b.Store.EventsPath(), 0o444)
+	if _, err := b.Undo(); err == nil {
+		t.Fatal("undo wrote to a read-only record")
+	}
+	os.Chmod(b.Store.EventsPath(), 0o644)
+	if len(b.Store.Events()) != n || len(b.Hist) != 3 {
+		t.Fatalf("after a failed undo: %d events, hist %d", len(b.Store.Events())-n, len(b.Hist))
+	}
+	if _, err := b.Undo(); err != nil {
+		t.Fatal(err)
+	}
+	evs := b.Store.Events()
+	if len(evs) != n+2 || evs[n].Op != "undo" || evs[n+1].Op != "undo" || evs[n].Undo == evs[n+1].Undo {
+		t.Errorf("undos %+v", evs[n:])
+	}
+	if e := b.State.React["unit"]; e.Value != "b" {
+		t.Errorf("answer %+v", e)
 	}
 }

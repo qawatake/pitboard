@@ -69,6 +69,7 @@ export function intentOf(e, ui, page) {
     // esc on an answered Ask takes the answer back (the server's guard
     // says; elsewhere it does nothing).
     case 'Escape':
+      if (ui.mode === 'editor') return { do: 'closeEditor' }; // the editor goes first, never the answer
       if (ui.panel || !index(page).things.has(ui.cur) || cursorComment(page, ui)) return null;
       return { do: 'press', key: 'esc' };
   }

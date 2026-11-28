@@ -455,10 +455,10 @@ acting on it, stop. It needs no settle. "unretract thought N" means a
 retract you were told was undone: the thought stands again.
 
 retract followed by an answer, hide or unhide line means the person took
-back that one, which you were told before (u on the board): act as if it
-had not been given (an answer given before it, if any, stands again).
-The person can also clear an Ask's answer (esc on the board): it then has
-none, told as retract answer lines (one for each answer it had).
+back that one, which you were told before (u or esc on the board): act as
+if it had not been given. For an Ask, "retract answer" means it has no
+answer now; when an earlier answer stands again, that one is told as an
+answer instead.
 Taking back a rewrite is an "edit thought N" with the text before it.
 Whatever the person takes back before you were told it is never told.
 

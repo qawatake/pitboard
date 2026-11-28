@@ -3,6 +3,7 @@ package board
 import (
 	"fmt"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -96,7 +97,14 @@ func deliverable(all []Event, seen, cut int) []Event {
 			evs = append(evs, e)
 		}
 	}
-	evs = resolveUndos(evs, seen)
+	answers := answerChanges(evs, seen)
+	var rest []Event
+	for _, e := range resolveUndos(evs, seen) {
+		if e.Op != "react" && (e.Op != "undo" || e.of != "react") {
+			rest = append(rest, e)
+		}
+	}
+	evs = slices.SortedFunc(slices.Values(append(rest, answers...)), func(x, y Event) int { return x.N - y.N })
 	thoughts := map[int]Event{}
 	final := map[int]bool{}  // taken back, in the end
 	told := map[int]bool{}   // taken back, as the AI was last told

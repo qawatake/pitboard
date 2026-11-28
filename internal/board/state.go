@@ -36,15 +36,12 @@ func Replay(evs []Event, seen int) *State {
 	for _, e := range evs {
 		evByN[e.N] = e
 	}
-	reactN := map[string]int{} // the record of each id's answer (React's N may say later)
 	undone := undoneBy(evs)
 	for _, e := range evs {
 		if _, ok := undone[e.N]; ok {
 			// Sent, its taking back not yet: the line says so.
 			if u := undone[e.N]; e.N <= st.Sent && u.N > st.Sent {
 				switch e.Op {
-				case "react":
-					st.Undoing[e.ID] = true
 				case "hide", "unhide":
 					st.UndoingKey[e.Key] = true
 				}
@@ -53,15 +50,6 @@ func Replay(evs []Event, seen int) *State {
 		}
 		switch e.Op {
 		case "undo":
-			// An answer cleared after it was sent and brought back (u):
-			// it stands again as new input, from this undo on (unless the
-			// two went in one send the AI has not read: it hears neither).
-			if t := evByN[e.Undo]; t.Op == "undo" && t.N <= st.Sent && (t.N <= st.Seen || e.N > st.Sent) {
-				if r, ok := st.React[evByN[t.Undo].ID]; ok && reactN[r.ID] == t.Undo {
-					r.N = e.N
-					st.React[r.ID] = r
-				}
-			}
 			// Taking back a sent change to a thought is new input on it.
 			if t := byN[e.Undo]; t != nil && e.Undo <= st.Sent {
 				t.LastN = max(t.LastN, e.N)
@@ -74,7 +62,7 @@ func Replay(evs []Event, seen int) *State {
 				}
 			}
 		case "react":
-			st.React[e.ID], reactN[e.ID] = e, e.N
+			st.React[e.ID] = e
 		case "thought":
 			t := &Thought{Event: e, LastN: e.N}
 			st.Thoughts = append(st.Thoughts, t)
@@ -100,6 +88,29 @@ func Replay(evs []Event, seen int) *State {
 			st.Hidden[e.Key] = true
 		case "unhide":
 			delete(st.Hidden, e.Key)
+		}
+	}
+	// How far each answer got is how far what is told of it got
+	// (answerChanges): its N says it. One sent and taken back, the taking
+	// back not sent, is Undoing.
+	atSent, atSeen := answersAt(evs, st.Sent), answersAt(evs, seen)
+	for id, e := range st.React {
+		k, known := atSeen[id]
+		switch s, sent := atSent[id]; {
+		case !sameAnswer(s, sent, e, true):
+			e.N = max(lastAnswerN(evs, evByN, id, st.Sent, noCut), e.N)
+		case !sameAnswer(k, known, e, true):
+			if n := lastAnswerN(evs, evByN, id, seen, st.Sent); n > 0 {
+				e.N = n
+			}
+		default:
+			e.N = min(e.N, k.N)
+		}
+		st.React[id] = e
+	}
+	for id := range atSent {
+		if _, ok := st.React[id]; !ok {
+			st.Undoing[id] = true
 		}
 	}
 	// A thought taken back is gone from the board.

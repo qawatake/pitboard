@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"syscall"
@@ -101,8 +102,97 @@ func dropLegacy(evs []Event) []Event {
 
 // retold says whether an event with op, taken back and then brought back
 // (an undo undone) after the AI was told it was taken back, is told again
-// as itself.
-func retold(op string) bool { return op == "react" || op == "hide" || op == "unhide" }
+// as itself. (Answers are told by answerChanges.)
+func retold(op string) bool { return op == "hide" || op == "unhide" }
+
+// answerOf is the Ask an event is about when it is an answer, or an undo
+// (of an undo ...) of one ("" otherwise).
+func answerOf(e Event, byN map[int]Event) string {
+	for e.Op == "undo" && e.Undo > 0 && e.Undo < e.N {
+		e = byN[e.Undo]
+	}
+	if e.Op == "react" {
+		return e.ID
+	}
+	return ""
+}
+
+// answersAt is each Ask's answer standing after the events up to n: its
+// latest answer not taken back by then.
+func answersAt(evs []Event, n int) map[string]Event {
+	var upto []Event
+	for _, e := range evs {
+		if e.N <= n {
+			upto = append(upto, e)
+		}
+	}
+	undone := undoneBy(upto)
+	out := map[string]Event{}
+	for _, e := range upto {
+		if _, gone := undone[e.N]; !gone && e.Op == "react" {
+			out[e.ID] = e
+		}
+	}
+	return out
+}
+
+// sameAnswer says whether two answers (ok: there is one) say the same: the
+// same option on the line as it was.
+func sameAnswer(a Event, aok bool, b Event, bok bool) bool {
+	return aok == bok && (!aok || (a.Value == b.Value && a.Line == b.Line))
+}
+
+// lastAnswerN is the number of the latest answer event (an answer, or an
+// undo of one) on id after from and up to to (0: none).
+func lastAnswerN(evs []Event, byN map[int]Event, id string, from, to int) int {
+	n := 0
+	for _, e := range evs {
+		if e.N > from && e.N <= to && answerOf(e, byN) == id {
+			n = e.N
+		}
+	}
+	return n
+}
+
+// answerChanges is what to tell of the answers after from (evs: legacy
+// dropped, up to the cut): for each Ask with an answer event since, its
+// answer now when it differs from the one standing after from, or, when
+// it has none now, that one taken back (an undo of it, "retract answer").
+// Going back and forth to where it was tells nothing. Each is numbered as
+// the latest answer event on its Ask.
+func answerChanges(evs []Event, from int) []Event {
+	byN := map[int]Event{}
+	for _, e := range evs {
+		byN[e.N] = e
+	}
+	last := map[string]Event{}
+	for _, e := range evs {
+		if id := answerOf(e, byN); id != "" && e.N > from {
+			last[id] = e
+		}
+	}
+	if len(last) == 0 {
+		return nil
+	}
+	before, now := answersAt(evs, from), answersAt(evs, noCut)
+	var out []Event
+	for id, l := range last {
+		b, bok := before[id]
+		a, aok := now[id]
+		switch {
+		case sameAnswer(b, bok, a, aok):
+		case aok:
+			a.N, a.T = l.N, l.T
+			out = append(out, a)
+		default:
+			u := b
+			u.N, u.T, u.Op, u.Undo, u.of = l.N, l.T, "undo", b.N, "react"
+			out = append(out, u)
+		}
+	}
+	slices.SortFunc(out, func(x, y Event) int { return x.N - y.N })
+	return out
+}
 
 // undoable says whether u can take back an event with op.
 func undoable(op string) bool {
@@ -182,7 +272,8 @@ func (s *Store) UndoAnswer(id, line string) (answers, undos []Event, err error) 
 // round), an edit taken back an edit back to the text before; a reaction,
 // hide or unhide stays an undo (told as "retract ..."). An undo taken back
 // is dropped with its undo when the AI was not told it; when it was, the
-// reaction (hide, unhide) it took back is told again.
+// hide (unhide) it took back is told again. (What is told of answers is
+// answerChanges'.)
 func resolveUndos(evs []Event, seen int) []Event {
 	undone := undoneBy(evs)
 	if len(undone) == 0 {
@@ -294,6 +385,39 @@ func (s *Store) locked(f func(file *os.File, evs []Event) error) error {
 		return err
 	}
 	return f(file, parseEvents(data))
+}
+
+// AppendAll numbers evs and adds them to events.jsonl in one write: all
+// of them or none.
+func (s *Store) AppendAll(evs []Event) ([]Event, error) {
+	out := make([]Event, 0, len(evs))
+	err := s.locked(func(file *os.File, have []Event) error {
+		n := 1
+		if len(have) > 0 {
+			n = have[len(have)-1].N + 1
+		}
+		t := time.Now().Format(time.RFC3339)
+		var buf []byte
+		for _, e := range evs {
+			e.N = n
+			if e.T == "" {
+				e.T = t
+			}
+			j, err := json.Marshal(e)
+			if err != nil {
+				return err
+			}
+			buf = append(append(buf, j...), '\n')
+			out = append(out, e)
+			n++
+		}
+		_, err := file.Write(buf)
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 // Append numbers e and adds it to events.jsonl.
