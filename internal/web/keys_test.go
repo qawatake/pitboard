@@ -119,3 +119,35 @@ console.log([
 		t.Errorf("intents:\n%s\nwant:\n%s", out, want)
 	}
 }
+
+// While the editor is open with the focus out of its text (a click on the
+// page), l and q wait for it, as esc, ← 報告 and the bar's button do: the
+// page never goes with the editor silently closing.
+func TestLQWaitForTheEditor(t *testing.T) {
+	out := keysScript(t, `
+import { intentOf } from './keys.js';
+const page = { Things: [{ Key: 'q', Kind: 'item', Stop: true }], Comments: [{ N: 1, Text: 'a' }] };
+const ui = (o) => ({ mode: 'editor', panel: true, cur: '#l:1', conn: 'live', ...o });
+const of = (key, u) => JSON.stringify(intentOf({ key, target: { tagName: 'H1' } }, u, page));
+console.log([
+  of('l', ui({})),
+  of('q', ui({})),
+  of('l', ui({ panel: false, cur: 'q' })),
+].join('\n'));
+`)
+	want := strings.Join([]string{`{"do":"none"}`, `{"do":"none"}`, `{"do":"none"}`}, "\n")
+	if out != want {
+		t.Errorf("intents:\n%s\nwant:\n%s", out, want)
+	}
+}
+
+// The ? list names the way to the comments page as the bar shows it.
+func TestHelpNamesTheBarsButton(t *testing.T) {
+	b, err := staticFS.ReadFile("static/layers/help.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s := string(b); strings.Contains(s, "コメント N →") || !strings.Contains(s, "「l コメント N」") {
+		t.Error("help.js does not name the bar's l コメント N")
+	}
+}

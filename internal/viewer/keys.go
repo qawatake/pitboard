@@ -88,7 +88,7 @@ func (a *app) handle(k key) (quit bool) {
 			break
 		}
 		if pv.step(1) {
-			pv.lock, pv.placed = false, false
+			pv.lock, pv.placed, pv.ahead = false, false, 1
 			break
 		}
 		pv.lock, pv.placed = false, false
@@ -105,7 +105,9 @@ func (a *app) handle(k key) (quit bool) {
 			break
 		}
 		pv.lock, pv.placed = false, false
-		if !pv.step(-1) {
+		if pv.step(-1) {
+			pv.ahead = -1
+		} else {
 			pv.top = max(pv.top-max(pv.viewH/2, 1), 0)
 		}
 	case k.r == 'l' || k.name == "tab":
@@ -234,7 +236,12 @@ func (a *app) enter(pv *view) {
 	case a.canOpen(pv, n):
 		// Only open or close: the comments the AI is done with stay
 		// folded into one line (all are on the comments screen).
+		// Opened, what it holds comes into view below it as j's
+		// look-ahead would show it.
 		pv.open[pv.cur] = !pv.open[pv.cur]
+		if pv.open[pv.cur] {
+			pv.follow, pv.ahead = true, 1
+		}
 	}
 }
 
@@ -260,13 +267,13 @@ func (a *app) handleList(k key) (quit bool) {
 		a.top().follow = true
 	case k.r == 'j':
 		if i+1 < len(ts) {
-			a.lcur, a.lfollow = ts[i+1].N, true
+			a.lcur, a.lfollow, a.lahead = ts[i+1].N, true, 1
 		} else {
 			a.ltop++
 		}
 	case k.r == 'k':
 		if i > 0 && len(ts) > 0 {
-			a.lcur, a.lfollow = ts[i-1].N, true
+			a.lcur, a.lfollow, a.lahead = ts[i-1].N, true, -1
 		} else {
 			a.ltop = max(a.ltop-1, 0)
 		}

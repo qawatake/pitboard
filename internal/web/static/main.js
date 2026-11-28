@@ -66,6 +66,9 @@ function draw(only) {
   if (only === 'cursor') {
     render(app, page, ui, memo, env, 'cursor');
     barLayer.fit($('.foot'));
+    // The bar may have grown a line: the page's end clears it at once, so
+    // the scroll that follows the cursor can reach the end.
+    syncPadding();
     return;
   }
   // Keep what the person is looking at where it is on screen.
@@ -209,6 +212,8 @@ async function requestHint() {
   if (seq !== hintSeq || !r || !r.Offer) return;
   ui = { ...ui, offer: { key, sel, offer: r.Offer } };
   draw('cursor');
+  // The bar may have grown a line over what j / k just showed.
+  if (moved && moved.key === ui.cur) { const l = lineEl(ui.cur); if (l) reveal(l, moved.d); }
   if (r.Offer.Recheck > 0) hintTimer = setTimeout(requestHint, r.Offer.Recheck + 20);
 }
 
@@ -231,15 +236,75 @@ let urlCur = '';
 
 // ---- the cursor ----
 
-function setCursor(key, how, focus = true) {
+// setCursor puts the cursor on line key and (focus) brings it into view:
+// moved by j / k (d 1 / -1), with the look-ahead past it on that side
+// (reveal). It says whether the page scrolled.
+function setCursor(key, how, focus = true, d = 0) {
   ui = S.setCursor(ui, page, key, how, now());
   draw('cursor');
   requestHint();
-  if (focus) {
-    const b = navOf(key);
-    if (b && document.activeElement !== b) b.focus({ preventScroll: true });
-    if (b) b.scrollIntoView({ block: 'nearest' });
-  }
+  moved = d ? { key, d } : null;
+  if (!focus) return false;
+  const b = navOf(key);
+  if (b && document.activeElement !== b) b.focus({ preventScroll: true });
+  const r = lineEl(key);
+  if (!r) return false;
+  if (d) return reveal(r, d);
+  const y = scroller.scrollTop;
+  r.scrollIntoView({ block: 'nearest' });
+  return scroller.scrollTop !== y;
+}
+
+// moved is the last move j / k made ({key, d}), the look-ahead to keep
+// when the bar's keys for the line come and take another line.
+let moved = null;
+
+// lineEl is what of line key comes into view: a comment whole (its line
+// and the AI's reply too); a line of the report, its title.
+function lineEl(key) {
+  const b = navOf(key);
+  return key.startsWith('#') ? memo.rows.get(key) || b : b;
+}
+
+// view is what of the page shows between the pinned band and what covers
+// it at the bottom (the keys, the floating m editor), in the window's px.
+function view() {
+  let top = scroller.getBoundingClientRect().top;
+  for (const b of [$('.banner'), $('.top')]) if (b && !b.hidden) top = Math.max(top, b.getBoundingClientRect().bottom);
+  let bottom = $('.foot').getBoundingClientRect().top;
+  for (const f of app.querySelectorAll('.editor.loose')) bottom = Math.min(bottom, f.getBoundingClientRect().top);
+  return { top, bottom, h: Math.max(bottom - top, 0) };
+}
+
+// reveal scrolls r (the cursor's line) into view after j / k (d 1 / -1),
+// as the terminal's lookAhead: a quarter of the view stays in view past
+// it on the side it moved to, a little room on the other. The quarter
+// gives way to a line too tall to leave it: its head stays in view (its
+// end too, moving up). The page's own ends stop it. It says whether the
+// page scrolled.
+function reveal(r, d) {
+  const v = view();
+  const b = r.getBoundingClientRect();
+  const gap = 8;
+  const m = Math.max(Math.min(v.h / 4, v.h - (b.bottom - b.top) - gap), gap);
+  const above = d < 0 ? m : gap, below = d > 0 ? m : gap;
+  let dy = 0;
+  if (b.bottom + below > v.bottom) dy = b.bottom + below - v.bottom;
+  if (b.top - dy - above < v.top) dy = b.top - above - v.top;
+  const y = scroller.scrollTop;
+  if (dy) scroller.scrollTop = y + Math.round(dy);
+  return scroller.scrollTop !== y;
+}
+
+// moveBy is j / k: the cursor to the next / previous line, the view after
+// it. With no line further that way, the page goes half a view on (to
+// its end, or its start).
+function moveBy(d) {
+  const was = ui.cur;
+  const key = S.move(ui, page, d, now()).cur;
+  if (!key) return;
+  const scrolled = setCursor(key, 'person', true, d);
+  if (key === was && !scrolled) scroller.scrollTop += d * Math.max(Math.round(view().h / 2), 1);
 }
 
 function toggle(key) {
@@ -247,6 +312,11 @@ function toggle(key) {
   set(S.toggle(ui, page, key));
   const b = navOf(key);
   if (b) b.focus({ preventScroll: true });
+  // Opened, what it holds comes into view below it as j's look-ahead
+  // would show it.
+  const t = S.index(page).things.get(key);
+  moved = b && t && S.isOpen(ui, t) ? { key, d: 1 } : null;
+  if (moved) reveal(b, 1);
   requestHint();
 }
 
@@ -582,7 +652,7 @@ function run(it, e) {
       else focusCur();
       return;
     }
-    case 'move': setCursor(S.move(ui, page, it.d, now()).cur, 'person'); return;
+    case 'move': moveBy(it.d); return;
     case 'toggle': toggle(ui.cur); return;
     case 'next': jumpNext(); return;
     case 'help': openHelp(); return;

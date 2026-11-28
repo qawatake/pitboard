@@ -118,11 +118,17 @@ function floatsLow(app, el) {
   if (!visible(el)) return false;
   if (app.clientWidth <= 480) return true;
   // The band's text has the text column's edges (on the comments page too,
-  // where the report is not shown).
+  // where the report is not shown); the editor's left is the cursor's
+  // column, the gutter (--gw) left of it.
   const b = app.querySelector('.top'), f = app.querySelector('.foot');
   if (!b || !f) return false;
+  const g = document.createElement('div');
+  g.style.cssText = 'position:absolute;width:var(--gw)';
+  b.appendChild(g);
+  const gw = g.getBoundingClientRect().width;
+  g.remove();
   const br = b.getBoundingClientRect(), cs = getComputedStyle(b), r = el.getBoundingClientRect();
-  const left = br.left + parseFloat(cs.paddingLeft), right = br.right - parseFloat(cs.paddingRight);
+  const left = br.left + parseFloat(cs.paddingLeft) - gw, right = br.right - parseFloat(cs.paddingRight);
   const gap = f.getBoundingClientRect().top - r.bottom;
   return Math.abs(r.left - left) < 1.5 && Math.abs(r.right - right) < 1.5 && gap > 0 && gap < 24;
 }

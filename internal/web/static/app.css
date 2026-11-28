@@ -77,13 +77,14 @@
   --r-surface: 14px;        /* the corners of a surface */
   --r-image: 8px;           /* the corners of an image */
 
-  /* Where the floating m editor sits: low and centered, on the text
-     column's edges (the page's own --gw, resolved here), its bottom a
-     little above the bar, growing upward. */
+  /* Where the floating m editor sits: low and centered, from the
+     cursor's column (where a row's > is, left of the text edge) to the
+     text column's right edge, its bottom a little above the bar, growing
+     upward. */
   --float-inset: auto
     calc((100% - min(100%, var(--measure))) / 2 + 1rem)
     calc(var(--foot-h, 4rem) + .75rem)
-    calc((100% - min(100%, var(--measure))) / 2 + 1rem + var(--gw));
+    calc((100% - min(100%, var(--measure))) / 2 + 1rem);
 
   /* One stacking order. */
   --z-band: 10;      /* the pinned band */

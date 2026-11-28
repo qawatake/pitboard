@@ -34,9 +34,10 @@ func (a *app) draw() {
 	var top *int
 	var follow *bool
 	var shown *bool
+	var ahead *int
 	if a.onComments() {
 		rows = a.listRows()
-		top, follow, shown = &a.ltop, &a.lfollow, &a.lcurShown
+		top, follow, shown, ahead = &a.ltop, &a.lfollow, &a.lcurShown, &a.lahead
 	} else {
 		pv := a.top()
 		pv.settleCursor()
@@ -46,12 +47,14 @@ func (a *app) draw() {
 			a.markJumps(pins.rows, a.jumpTo)
 			a.markJumps(rows, a.jumpTo)
 		}
-		top, follow, shown, cur = &pv.top, &pv.follow, &pv.curShown, &pv.curRow
+		top, follow, shown, cur, ahead = &pv.top, &pv.follow, &pv.curShown, &pv.curRow, &pv.ahead
 	}
 	if a.help {
 		rows = a.helpRows()
-		top, follow, shown, cur = &a.htop, new(bool), new(bool), nil
+		top, follow, shown, cur, ahead = &a.htop, new(bool), new(bool), nil, new(int)
 	}
+	dir := *ahead
+	*ahead = 0
 	ci := -1
 	for i, r := range rows {
 		if r.isCur {
@@ -119,11 +122,12 @@ func (a *app) draw() {
 			for ce+1 < len(rows) && rows[ce+1].cont {
 				ce++
 			}
-			if ce >= *top+h-1 {
-				*top = ce - h + 2
+			above, below := lookAhead(h, ce-ci+1, dir)
+			if ce+below > *top+h-1 {
+				*top = ce + below - h + 1
 			}
-			if ci < *top+1 {
-				*top = max(ci-1, 0)
+			if ci-above < *top {
+				*top = max(ci-above, 0)
 			}
 		}
 		*top = max(min(*top, len(rows)-h), 0)
@@ -184,6 +188,24 @@ func (a *app) draw() {
 	}
 	a.t.h = fullH
 	a.t.draw(append(append(banner, lines...), bottom...), at)
+}
+
+// lookAhead is how many rows stay in view above and below the cursor's
+// line (span rows) when the screen (h rows of the report) follows it: a
+// row each side, and a quarter of the screen on the side j/k moved to
+// (dir 1 down, -1 up), so what comes next is seen before the cursor gets
+// there. The quarter shrinks for a line too tall to leave it, down to the
+// row: the line's head stays in view (and its end, moving up).
+func lookAhead(h, span, dir int) (above, below int) {
+	above, below = 1, 1
+	m := min(max(h/4, 1), max(h-span-1, 1))
+	switch {
+	case dir > 0:
+		below = m
+	case dir < 0:
+		above = m
+	}
+	return above, below
 }
 
 // sendMark is the top right: whose turn it is, then the counts

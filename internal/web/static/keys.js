@@ -63,12 +63,15 @@ export function intentOf(e, ui, page) {
     // l goes to the comments page and back to the report (the
     // terminal's l, its two screens), as the bar's コメント N / ← 報告.
     // On the comments page q goes back too (as the terminal's: it never
-    // quits there).
+    // quits there). While the editor is open (the focus out of its text)
+    // they wait for it, as esc, ← 報告 and the bar's button do: the
+    // editor first.
     case 'l':
+      if (ui.mode === 'editor') return { do: 'none' };
       if (ui.panel) return { do: 'closePanel' };
       return ui.conn === 'live' ? { do: 'openPanel' } : { do: 'none' };
     case 'q':
-      if (ui.panel) return { do: 'closePanel' };
+      if (ui.panel) return ui.mode === 'editor' ? { do: 'none' } : { do: 'closePanel' };
       break;
     // esc on an answered Ask takes the answer back (the server's guard
     // says; elsewhere it does nothing).

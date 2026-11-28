@@ -244,6 +244,8 @@ export function render(app, page, ui, memo, env, only) {
   // notices are inert: the cursor and the keys are the comments'.
   q(app, '.board').hidden = !!ui.panel;
   q(app, '.notices').inert = !!ui.panel;
+  // The skip link goes to the report: not there while it is hidden.
+  q(app, '.skip').hidden = !!ui.panel;
   // Rows of lines no longer there are forgotten.
   for (const k of memo.cache.keys()) if (!cx.rows.has(k)) memo.cache.delete(k);
 

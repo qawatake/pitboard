@@ -130,3 +130,34 @@ func TestScrollWhileWriting(t *testing.T) {
 		t.Errorf("record: %v", rs[0])
 	}
 }
+
+// SPEC.md "画面": j keeps about a quarter of the screen in view below the
+// cursor's line (k, above it), so what comes next shows before the cursor
+// gets there; past the last stop, j goes on to the report's end.
+func TestLookAhead(t *testing.T) {
+	t.Parallel()
+	var b strings.Builder
+	name := func(i int) string { return "段 " + string(rune('A'+i/10)) + itoa(i%10) }
+	for i := 0; i < 40; i++ {
+		b.WriteString("<Item id=\"i" + itoa(i) + "\">" + name(i) + "</Item>\n")
+	}
+	v, _ := open(t, b.String(), 80, 20, name(0))
+	for i := 1; i <= 25; i++ {
+		v.Keys("j")
+		v.WaitCursorOn(name(i))
+	}
+	v.WaitFor(name(28)) // three lines past the cursor's, at the least
+	for i := 24; i >= 10; i-- {
+		v.Keys("k")
+		v.WaitCursorOn(name(i))
+	}
+	v.WaitFor(name(7))
+	for i := 0; i < 40; i++ {
+		v.Keys("j")
+	}
+	v.WaitCursorOn(name(39))
+	v.Until("the report's end", func() bool {
+		r, _ := v.Find(name(39))
+		return r >= 0 && strings.Contains(v.Line(r+1), "m 書く") // the keys' line right under it
+	})
+}
