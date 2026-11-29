@@ -41,32 +41,38 @@ func onHook(t *testing.T, a *app) {
 
 // ---- sending ----
 
-// noSendTarget makes sure no test sends anywhere real.
+// noSendTarget leaves sending nowhere to go (as it is in every test that
+// does not give a target).
 func noSendTarget(t *testing.T) {
 	t.Helper()
-	t.Setenv("PITBOARD_SEND", "")
-	t.Setenv("HERDR_ENV", "")
-	t.Setenv("PATH", "/usr/bin:/bin") // no herdr (sh is still there)
+	page.UseSendTarget(t, page.SendTarget{})
 }
 
-// fakeHerdr puts a stand-in for herdr first on PATH: 'agent list' prints
-// list, 'agent prompt' writes its arguments to the returned file.
+// fakeHerdr makes a stand-in for herdr the program sending runs: 'agent
+// list' prints list, 'agent prompt' writes its arguments to the returned
+// file.
 func fakeHerdr(t *testing.T, list string) string {
 	t.Helper()
-	noSendTarget(t)
+	prompted, herdr := fakeHerdrProgram(t, list)
+	page.UseSendTarget(t, page.SendTarget{Herdr: herdr})
+	return prompted
+}
+
+// fakeHerdrProgram writes the stand-in for herdr and returns the file it
+// writes 'agent prompt' to, and the program.
+func fakeHerdrProgram(t *testing.T, list string) (prompted, herdr string) {
+	t.Helper()
 	dir := t.TempDir()
 	os.WriteFile(filepath.Join(dir, "list.json"), []byte(list), 0o644)
-	prompted := filepath.Join(dir, "prompted")
+	prompted = filepath.Join(dir, "prompted")
 	script := fmt.Sprintf(`#!/bin/sh
 if [ "$1 $2" = "agent list" ]; then cat %q; exit 0; fi
 if [ "$1 $2" = "agent prompt" ]; then printf '%%s\n%%s\n' "$3" "$4" > %q; exit 0; fi
 echo "unexpected: $*" >&2; exit 2
 `, filepath.Join(dir, "list.json"), prompted)
-	os.WriteFile(filepath.Join(dir, "herdr"), []byte(script), 0o755)
-	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
-	// HERDR_ENV is left unset: herdr on PATH is enough (the viewer may run
-	// outside herdr).
-	return prompted
+	herdr = filepath.Join(dir, "herdr")
+	os.WriteFile(herdr, []byte(script), 0o755)
+	return prompted, herdr
 }
 
 const herdrList = `{"id":"cli:agent:list","result":{"agents":[
@@ -142,10 +148,12 @@ func TestSendNowhere(t *testing.T) {
 }
 
 func TestSendCommand(t *testing.T) {
-	noSendTarget(t)
 	out := filepath.Join(t.TempDir(), "out")
-	t.Setenv("PITBOARD_SEND", `printf '%s|%s' "$PITBOARD_SESSION" "$PITBOARD_MESSAGE" > `+out)
-	t.Setenv("HERDR_ENV", "1") // PITBOARD_SEND comes first
+	prompted, herdr := fakeHerdrProgram(t, herdrList)
+	page.UseSendTarget(t, page.SendTarget{ // the command comes first, herdr unused
+		Command: `printf '%s|%s' "$PITBOARD_SESSION" "$PITBOARD_MESSAGE" > ` + out,
+		Herdr:   herdr,
+	})
 	st := testStore(t)
 	a := testApp(t, st)
 	// ctrl+s in the editor does nothing; s sends once written.
@@ -169,6 +177,9 @@ func TestSendCommand(t *testing.T) {
 	if a.msg != "送りました" {
 		t.Errorf("msg %q", a.msg)
 	}
+	if _, err := os.Stat(prompted); err == nil {
+		t.Error("herdr was used though a command was given")
+	}
 	// enter only writes.
 	os.Remove(out)
 	a.handle(key{r: 'm'})
@@ -184,7 +195,7 @@ func TestSendFailsAndTimesOut(t *testing.T) {
 	st := testStore(t)
 	st.Append(board.Event{Op: "thought", Text: "a"})
 	a := testApp(t, st)
-	t.Setenv("PITBOARD_SEND", "echo first line >&2; echo second >&2; exit 3")
+	page.UseSendTarget(t, page.SendTarget{Command: "echo first line >&2; echo second >&2; exit 3"})
 	a.handle(key{r: 's'})
 	if !strings.Contains(a.msg, "送れませんでした") || !strings.Contains(a.msg, "first line") || strings.Contains(a.msg, "second") {
 		t.Errorf("failure: %q", a.msg)
@@ -192,7 +203,7 @@ func TestSendFailsAndTimesOut(t *testing.T) {
 	prev := page.SendTimeout
 	page.SendTimeout = 200 * time.Millisecond
 	t.Cleanup(func() { page.SendTimeout = prev })
-	t.Setenv("PITBOARD_SEND", "sleep 5")
+	page.UseSendTarget(t, page.SendTarget{Command: "sleep 5"})
 	st.Append(board.Event{Op: "thought", Text: "b"})
 	start := time.Now()
 	a.handle(key{r: 's'})
@@ -203,7 +214,7 @@ func TestSendFailsAndTimesOut(t *testing.T) {
 
 func TestSendRecordsOnlyWhenThereIsSomething(t *testing.T) {
 	noSendTarget(t)
-	t.Setenv("PITBOARD_SEND", "true")
+	page.UseSendTarget(t, page.SendTarget{Command: "true"})
 	st := testStore(t)
 	a := testApp(t, st)
 	a.handle(key{r: 's'})

@@ -172,7 +172,7 @@ func TestHideAndUndo(t *testing.T) {
 
 // Comments: on a line (it is then read), edited, retracted, and sent.
 func TestCommentsAndSend(t *testing.T) {
-	t.Setenv("PITBOARD_SEND", "true")
+	UseSendTarget(t, SendTarget{Command: "true"})
 	b := open(t, src)
 	impl := find(b.Page(false).Things, "impl")
 	if _, err := b.Comment(impl.Target, "実装する", "まだ？ [Image #2]"); err != nil {

@@ -54,7 +54,7 @@ func setup(t *testing.T) *fixture { t.Helper(); return setupWith(t, src) }
 
 func setupWith(t *testing.T, src string) *fixture {
 	t.Helper()
-	t.Setenv("PITBOARD_SEND", "")
+	page.UseSendTarget(t, page.SendTarget{})
 	base := t.TempDir()
 	st := board.Open(base, "sess1234")
 	if err := os.MkdirAll(st.Dir, 0o755); err != nil {
@@ -363,7 +363,7 @@ func TestActRoundTrips(t *testing.T) {
 		t.Errorf("ops %v", ops)
 	}
 	// send: marks what is unsent as sent ($PITBOARD_SEND is a no-op here).
-	t.Setenv("PITBOARD_SEND", "true")
+	page.UseSendTarget(t, page.SendTarget{Command: "true"})
 	resp := f.req("POST", "/api/send", struct{}{}, nil)
 	var sr Result
 	json.NewDecoder(resp.Body).Decode(&sr)

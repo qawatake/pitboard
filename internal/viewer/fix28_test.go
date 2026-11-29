@@ -12,7 +12,7 @@ import (
 // The AI answers a send with a good version, then writes one that fails
 // check: the viewer open all along and one started now both say AI の番.
 func TestTurnAnsweredThenBrokenViewer(t *testing.T) {
-	t.Setenv("PITBOARD_SEND", "true")
+	page.UseSendTarget(t, page.SendTarget{Command: "true"})
 	st := testStore(t)
 	good, _ := os.ReadFile(st.ReportPath())
 	past := time.Now().Add(-time.Hour)

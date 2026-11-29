@@ -8,7 +8,7 @@ import (
 // A version that fails check is never a rewrite since the send: a board
 // opened fresh on it says AI の番, as the board open before does.
 func TestTurnFreshOnBrokenReport(t *testing.T) {
-	t.Setenv("PITBOARD_SEND", "true")
+	UseSendTarget(t, SendTarget{Command: "true"})
 	b := open(t, src)
 	rewrite(t, b, time.Now().Add(-time.Hour))
 	b.Changed()
