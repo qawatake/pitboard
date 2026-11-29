@@ -132,7 +132,9 @@ Writing report.md:
 
       <Item id="a-cli" look="y">> When does the CLI come?
         Next, after the viewer: [Add the CLI](#cli)
-        <Look>It needs the hook first, so it moved one step back.</Look>
+        <Look>
+          It needs the hook first, so it moved one step back.
+        </Look>
       </Item>
     </Section>
 
@@ -170,7 +172,7 @@ Writing report.md:
     Notice    id (required), at="YYYY-MM-DD HH:MM". Shown above the page, in
               yellow. At the top level only, 3 at most.
     Code      lang (optional; "diff" is colored). Raw until </Code>.
-    Look      wraps text and Code to show the person: see Marks.
+    Look      wraps text to show the person: see Marks.
   id: 1-16 of a-z 0-9 -, unique in the page. The person answers an Ask,
   writes thoughts on any row with an id, hides lines and says they read them.
 
@@ -230,8 +232,8 @@ Manners:
     answer the person replied to once you judge it settled. When an answer
     says work is queued or in progress, link to that row ([Add the CLI](#cli))
     instead of restating it.
-    Revising an answer they saw, keep its title and wrap what changed in
-    <Look> (only that shows the change).
+    Revising an answer they saw, keep its title; wrap what changed in
+    <Look> (only that shows).
   - Put a link in the line that needs it (in its contents, or a Link right
     under it); never make a section of links.
   - What arrives from the board is answered in the report; in the chat say

@@ -1,6 +1,7 @@
 package report
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 )
@@ -140,5 +141,44 @@ func TestLookCheck(t *testing.T) {
 	nodes, _, _ := Parse("<Notice id=\"n\">t\n<Look>x</Look>\n</Notice>")
 	if len(nodes[0].Body) != 1 || nodes[0].Body[0].Text != "x" || nodes[0].Body[0].Wrap != nil {
 		t.Errorf("%+v", nodes[0].Body)
+	}
+}
+
+// shape is the lines of an Item's contents as read: kind, nesting, text,
+// and whether each is in a Look.
+func shape(t *testing.T, src string) string {
+	t.Helper()
+	nodes, probs, _ := Parse(src)
+	if len(probs) != 0 {
+		t.Fatal(src, probs)
+	}
+	var b strings.Builder
+	var walk func(ns []*Node)
+	walk = func(ns []*Node) {
+		for _, n := range ns {
+			fmt.Fprintf(&b, "%d/%d/%q/%v ", n.Kind, n.Level, n.Text, n.Wrap != nil)
+			walk(n.Subs)
+		}
+	}
+	walk(nodes[0].Body)
+	return b.String()
+}
+
+// Lines inside a Look read the same indented under the tag or written at
+// its depth: the first line's depth past the tag is taken off them all.
+// Written at the tag's depth, nothing is taken off, so a tag put where a
+// nested line goes keeps that line nested.
+func TestLookIndentation(t *testing.T) {
+	flush := "<Item id=\"a\">t\n  - one\n  <Look>\n  - two\n    - two nested\n  para\n  </Look>\n  - three\n</Item>"
+	under := "<Item id=\"a\">t\n  - one\n  <Look>\n    - two\n      - two nested\n    para\n  </Look>\n  - three\n</Item>"
+	if f, u := shape(t, flush), shape(t, under); f != u {
+		t.Errorf("flush %s\nunder %s", f, u)
+	}
+	if got := shape(t, under); !strings.Contains(got, `"two"/true`) || !strings.Contains(got, `1/"two nested"/true`) {
+		t.Errorf("under: %s", got)
+	}
+	nested := "<Item id=\"a\">t\n  - one\n    <Look>\n    - nested on purpose\n    </Look>\n  - two\n</Item>"
+	if got := shape(t, nested); !strings.Contains(got, `1/"nested on purpose"/true`) {
+		t.Errorf("a Look at the depth of a nested line: %s", got)
 	}
 }

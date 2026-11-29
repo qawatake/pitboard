@@ -623,8 +623,10 @@ func (p *reportParser) block(no int, f *frame, s string) {
 	if brk && strings.HasSuffix(s, "\\") {
 		s = strings.TrimSpace(strings.TrimSuffix(s, "\\"))
 	}
-	// Inside a Look, the lines count as written at the tag's place when
-	// they are indented under it.
+	// Inside a Look, the lines count as written at the tag's depth when
+	// they are indented under it: how much deeper than the tag its first
+	// line is, is taken off them all. Written at the tag's depth, nothing
+	// is (a tag put where a nested line goes keeps the line nested).
 	if l := p.looking(); l != nil && p.indent >= 0 {
 		if l.shift < 0 {
 			l.shift = max(p.indent-l.indent, 0)
