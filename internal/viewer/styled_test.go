@@ -57,7 +57,7 @@ func TestLinkURL(t *testing.T) {
 // own scheme is one, javascript: is not (check refuses it, but the viewer
 // still draws the report). Both are shown, to be copied.
 func TestLinkURLOpensOnlyWhenItMay(t *testing.T) {
-	nodes, _, _ := report.Parse("<Link id=\"t\" url=\"ghostty-tab://dependabot\">tab</Link>\n<Link id=\"j\" url=\"javascript:alert(1)\">js</Link>\n")
+	nodes, _, _ := report.Parse("<Link id=\"t\" url=\"myapp://some/place\">tab</Link>\n<Link id=\"j\" url=\"javascript:alert(1)\">js</Link>\n")
 	a := &app{t: &term{w: 80, h: 30, out: io.Discard}, lopen: map[int]bool{}}
 	line := func(id string) string {
 		var b strings.Builder
@@ -66,7 +66,7 @@ func TestLinkURLOpensOnlyWhenItMay(t *testing.T) {
 		}
 		return b.String()
 	}
-	if s := line("t"); !strings.Contains(s, "\x1b]8;;ghostty-tab://dependabot\x1b\\") {
+	if s := line("t"); !strings.Contains(s, "\x1b]8;;myapp://some/place\x1b\\") {
 		t.Errorf("app scheme: no hyperlink in %q", s)
 	}
 	if s := line("j"); strings.Contains(s, "\x1b]8;;") || !strings.Contains(s, "javascript:alert(1)") {

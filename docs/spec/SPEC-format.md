@@ -64,7 +64,7 @@
 - `id` は `[a-z0-9-]{1,16}`、ページ内で一意
 - 入れ子: `Section` と `Fold` は `Item` `Ask` `Link` `Code` `Fold` と文を持てる。`Section` の中に `Section` は不可。`Item` と `Notice` の中は文と `Code` だけ
 - `Link` は viewer の中でも外のアプリでも開かない。`→ 題` の下に、字下げしてパスか URL を薄く出す (常に見せ、折り返して `…` で切らない)。`path` は書かれたとおり、`url` は下線つきの OSC 8 ハイパーリンク
-- 開けるリンク: `Link` の `url` と文中の `[題](url)` (`#id` 以外) は、scheme が `[a-z][a-z0-9+.-]*` で、`javascript` `data` `vbscript` `file` `blob` `about` でないものだけ (大文字小文字は区別しない。判定は `internal/report` の 1 か所 (`report.Opens`) で、端末・ブラウザ・check が同じものを使う)。`http` `https` 以外 (`ghostty-tab://…` など) は、それを開くアプリがあるときだけ開く。開くアプリが無いときにどうなるかは端末・ブラウザ・OS 次第で、pitboard は何も言わない。scheme の無い文中の `[題](docs/x.md)` はエラーではないが、開かない
+- 開けるリンク: `Link` の `url` と文中の `[題](url)` (`#id` 以外) は、scheme が `[a-z][a-z0-9+.-]*` で、`javascript` `data` `vbscript` `file` `blob` `about` でないものだけ (大文字小文字は区別しない。判定は `internal/report` の 1 か所 (`report.Opens`) で、端末・ブラウザ・check が同じものを使う)。`http` `https` 以外 (`myapp://…` など) は、それを開くアプリがあるときだけ開く。開くアプリが無いときにどうなるかは端末・ブラウザ・OS 次第で、pitboard は何も言わない。scheme の無い文中の `[題](docs/x.md)` はエラーではないが、開かない
 
 ## 描き方
 

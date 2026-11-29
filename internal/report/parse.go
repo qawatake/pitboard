@@ -361,7 +361,7 @@ func (p *reportParser) open(no int, raw, trim string) {
 		case (n.Path == "") == (n.URL == ""):
 			p.errf(no, "<Link> needs exactly one of path=\"...\" or url=\"...\"")
 		case n.URL != "" && Scheme(n.URL) == "":
-			p.errf(no, "url %q: write a URL with its scheme (https://… or an app's own, e.g. ghostty-tab://…)", n.URL)
+			p.errf(no, "url %q: write a URL with its scheme (https://… or an app's own, e.g. myapp://…)", n.URL)
 		case n.URL != "" && !Opens(n.URL):
 			p.errShut(no, n.URL)
 		}

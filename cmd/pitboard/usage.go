@@ -370,7 +370,7 @@ Parts (anything else is an error):
             fine when they read naturally.
   Link      id (required), and exactly one of path (a file, shown as
             written) or url (a URL with a scheme: https://..., or an app's
-            own, e.g. ghostty-tab://...; not javascript: data: vbscript:
+            own, e.g. myapp://...; not javascript: data: vbscript:
             file: blob: about:). One line: its title.
             The board shows the path or URL under the title; it does not
             open files. Put what must be read in the board in Code.

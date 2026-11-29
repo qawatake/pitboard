@@ -263,7 +263,7 @@ func TestCheck(t *testing.T) {
 	t.Run("app schemes, relative paths and code spans are fine", func(t *testing.T) {
 		s := newSandbox(t)
 		ss := s.session("abcdef12345")
-		ss.write("<Link id=\"t\" url=\"Ghostty-Tab://dependabot\">tab</Link>\n<Link id=\"h\" url=\"hail://ghostty/dependabot\">hail</Link>\n\n[a](obsidian://open?vault=x) [b](docs/x.md) `[c](javascript:x)` **[d](data:x)**\n")
+		ss.write("<Link id=\"t\" url=\"MyApp://some/place\">tab</Link>\n<Link id=\"o\" url=\"other-app://some/place\">other</Link>\n\n[a](obsidian://open?vault=x) [b](docs/x.md) `[c](javascript:x)` **[d](data:x)**\n")
 		if r := ss.run("check"); r.code != 0 {
 			t.Errorf("exit %d: %s", r.code, r.stdout+r.stderr)
 		}
@@ -307,7 +307,7 @@ var fullReport = dedent(`
 	<Section title="見せたいもの">
 	  <Link id="spec" path="docs/spec/SPEC.md">最小版の仕様</Link>
 	  <Link id="pr" url="https://example.com/pull/1">プルリクエスト</Link>
-	  <Link id="tab" url="ghostty-tab://dependabot">ターミナルのタブ</Link>
+	  <Link id="tab" url="myapp://some/place">アプリの画面</Link>
 	  <Code lang="diff">
 	  -old
 	  +new

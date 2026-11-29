@@ -511,8 +511,8 @@ func TestRowLinkTargets(t *testing.T) {
 // code spans and **bold** are no links.
 func TestOpens(t *testing.T) {
 	for url, want := range map[string]bool{
-		"https://e": true, "HTTP://e": true, "ghostty-tab://dependabot": true, "obsidian://open?x": true,
-		"mailto:a@b": true, "hail://ghostty/dependabot": true, "x-app+1.2:y": true,
+		"https://e": true, "HTTP://e": true, "myapp://some/place": true, "obsidian://open?x": true,
+		"mailto:a@b": true, "other-app://some/place": true, "x-app+1.2:y": true,
 		"javascript:alert(1)": false, "JavaScript:x": false, "data:text/html,x": false, "vbscript:x": false,
 		"file:///etc/passwd": false, "blob:https://e/1": false, "about:blank": false,
 		"docs/x.md": false, "#id": false, "": false, "1app://x": false, "//e": false,
@@ -521,8 +521,8 @@ func TestOpens(t *testing.T) {
 			t.Errorf("Opens(%q) = %v", url, got)
 		}
 	}
-	src := "a [x](javascript:history.back) `[c](javascript:x)` **[d](data:x)** [p](docs/x.md) [t](ghostty-tab://x)\n" +
-		"<Link id=\"l\" url=\"ghostty-tab://x\">t</Link>\n<Link id=\"m\" url=\"x.md\">t</Link>\n"
+	src := "a [x](javascript:history.back) `[c](javascript:x)` **[d](data:x)** [p](docs/x.md) [t](myapp://x)\n" +
+		"<Link id=\"l\" url=\"myapp://x\">t</Link>\n<Link id=\"m\" url=\"x.md\">t</Link>\n"
 	_, probs, _ := Parse(src)
 	var got []string
 	for _, p := range probs {
@@ -530,7 +530,7 @@ func TestOpens(t *testing.T) {
 	}
 	want := []string{
 		`1: url "javascript:history.back": scheme "javascript" can't be opened (use http(s) or an app's own scheme)`,
-		`3: url "x.md": write a URL with its scheme (https://… or an app's own, e.g. ghostty-tab://…)`,
+		`3: url "x.md": write a URL with its scheme (https://… or an app's own, e.g. myapp://…)`,
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("problems\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))

@@ -8399,7 +8399,7 @@
         "Target": "app",
         "Title": [
          {
-          "Text": "ターミナルのタブ",
+          "Text": "アプリの画面",
           "Style": "plain",
           "URL": ""
          }
@@ -8414,7 +8414,7 @@
         "Sign": "→",
         "OpenSign": "→",
         "Token": "tok-app",
-        "URL": "ghostty-tab://dependabot",
+        "URL": "myapp://some/place",
         "Opens": "app"
        },
        {

@@ -59,14 +59,14 @@ func TestRowLinks(t *testing.T) {
 // (a row link, a path, javascript:) not at all.
 func TestOpensOf(t *testing.T) {
 	for url, want := range map[string]Opens{
-		"https://e": OpensTab, "HTTP://e": OpensTab, "ghostty-tab://dependabot": OpensApp,
+		"https://e": OpensTab, "HTTP://e": OpensTab, "myapp://some/place": OpensApp,
 		"javascript:x": "", "file:///x": "", "docs/x.md": "", "#a": "",
 	} {
 		if got := OpensOf(url); got != want {
 			t.Errorf("OpensOf(%q) = %q, want %q", url, got, want)
 		}
 	}
-	ss := Spans("a [w](https://e) [t](ghostty-tab://x) [j](javascript:x) [r](#r)")
+	ss := Spans("a [w](https://e) [t](myapp://x) [j](javascript:x) [r](#r)")
 	var got []Opens
 	for _, s := range ss {
 		if s.Style == StyleLink {
