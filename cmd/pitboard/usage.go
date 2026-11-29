@@ -143,7 +143,11 @@ Writing report.md:
         </Code>
       </Item>
       <Link id="pr" url="https://github.com/OWNER/REPO/pull/1">The pull request</Link>
-      <Item id="cli" status="queued">Add the CLI</Item>
+      <Item id="cli" status="queued">Add the CLI
+        <Look>
+          Moved after the hook: it needs the hook.
+        </Look>
+      </Item>
       <Item id="parts" status="waiting on you" wait="you" note="needs the answer above">Fix the part list</Item>
     </Section>
 
@@ -153,7 +157,7 @@ Writing report.md:
 
   Parts (anything else is an error; every attribute: pitboard help format):
     Title     the page title, one line
-    Section   title (required). Holds Item Ask Link Code Fold and text.
+    Section   title (required). Holds Item Ask Link Code Fold Look and text.
               At the top level only.
     Fold      title (required), id (optional). Holds what a Section holds;
               may be at the top, in a Section or in a Fold. Starts closed.
@@ -169,14 +173,17 @@ Writing report.md:
     Notice    id (required), at="YYYY-MM-DD HH:MM". Shown above the page, in
               yellow. At the top level only, 3 at most.
     Code      lang (optional; "diff" is colored). Raw until </Code>.
+    Look      wraps whole lines of text and Code; tag at their depth.
   id: 1-16 of a-z 0-9 -, unique in the page. The person answers an Ask,
   writes thoughts on any row with an id, hides lines and says they read them.
 
-  Marks: a yellow ● beside each Ask not answered yet, and a green ● beside
-  each look="y" line the person has not read since it last changed (rewriting
-  it marks it unread again). Only the person clears them. So: make an Ask of
-  exactly what you need answered, and put look="y" exactly on what you need
-  read (an answer you wrote, a result to check), never on progress lines.
+  Marks: a yellow ● beside each Ask not answered yet; a green ● beside a
+  look="y" line (its title, state, status or note) and whole lines you
+  wrap in <Look>...</Look>, until the person reads them. So: make an Ask
+  of exactly what you need answered, put look="y" on a line new as a
+  whole (an answer, a result), and when you change the contents of a
+  line they saw, wrap the changed lines in <Look>. Leave read Looks in
+  place; wrap the next change in a new Look. Never mark progress lines.
 
 A layout to start from:
   The layout is yours; this is a starting point. From the top:
@@ -344,14 +351,16 @@ Parts (anything else is an error):
             shows it above the page, in yellow, however far the person
             scrolls; the title is never cut.
   Title     the page title, one line
-  Section   title="..." (required). Holds Item Ask Link Code Fold and text.
+  Section   title="..." (required). Holds Item Ask Link Code Fold Look and text.
             Not inside another Section or a Fold.
   Item      id (required), state = todo (default) | doing | done,
             status (a short word shown at the right end),
             note (why the status; shown when opened),
             wait="you" (it cannot move on until the person does
             something; not on a done Item),
-            look="y" (you want the person to read it: see Marks).
+            look="y" (you want the person to read it: see Marks;
+            changing its contents does not mark it again: wrap the
+            change in Look).
             The status is colored by attributes, not by its words:
             yellow with wait="you" (needs the person), green when
             state="doing" (moving), faint otherwise (queued, on hold).
@@ -381,6 +390,22 @@ Parts (anything else is an error):
             closed.
   Code      lang (optional; "diff" is colored). Raw until </Code>; the
             indentation of the <Code> tag is removed from its lines.
+  Look      no attributes. Wraps whole lines of text and Code inside an
+            Item, or in a Section, a Fold or the top level: the lines you
+            want the person to look at, e.g. what you changed in a line
+            they have read. <Look> starts a line, </Look> starts or ends
+            one. A one-line paragraph may be wrapped on its own line:
+            <Look>The whole new sentence.</Look> Never around part of a
+            line, a part (use look="y" on it), an Item's title, nor in a
+            Notice or another Look.
+            The lines inside read from the tag's depth, as an Item's
+            contents read from their first line: put <Look> at the depth
+            of the first line it wraps (a nested list line: that line's
+            depth). Inside, write the lines at the tag's depth or 2
+            deeper; both read the same. A tag ends a paragraph, not a
+            list. The tags are not shown; the wrapped lines get a green ●
+            (the first) and a green │ (the others), and the Item or Fold
+            holding them a green ●, until the person reads them.
   id: 1-16 of a-z 0-9 -, unique in the page. The person acts on Item, Ask,
   Link and Notice through their id: an Option key on an Ask (the one way to
   answer), and thoughts written on any of them; they may also hide a line
@@ -395,8 +420,13 @@ Marks: the board puts a yellow ● beside each Ask not answered yet (on
   not. space takes them to the nearest marked line below the cursor
   (yellow, green, or an Item with wait="you"; all alike), from the top
   when there is none below. Lines without look="y" get no green mark,
-  whatever changes. Rewriting a look="y" line (title, state, status, note,
-  contents) marks it unread again.
+  whatever changes. Rewriting a look="y" line's title, state, status or
+  note marks it unread again; rewriting its contents does not. To show
+  what you changed inside, wrap those lines in <Look>; the person reads
+  them with r on one of them (or on the Item, which reads all it holds).
+  A Look counts as one in the unread count, however many lines it wraps.
+  Leave a read <Look> in place (it shows nothing once read; removing it
+  marks nothing either); rewrite inside it and it is unread again.
 
 Hidden lines: the viewer hides a line by what it says: when you change its
   title, state or status, it shows again as new. Changing only its

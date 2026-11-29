@@ -71,7 +71,7 @@ func (b *Board) did(e board.Event, desc string) {
 // node is the line with key in the report as the screen has it.
 func (b *Board) node(key string) *report.Node {
 	var found *report.Node
-	report.WalkAll(b.Report.Nodes, func(n *report.Node) {
+	report.WalkDeep(b.Report.Nodes, func(n *report.Node) {
 		if found == nil && key != "" && n.Key == key {
 			found = n
 		}
@@ -254,7 +254,8 @@ func (b *Board) Comment(target, title, text string) (string, error) {
 			// A Fold's mark is what it holds too: it goes, as with Read.
 			b.MarkViewed(b.UnreadIn(n)...)
 		} else {
-			b.MarkViewed(n)
+			// An Item's Looks go with it, as with Read.
+			b.MarkViewed(append([]*report.Node{n}, b.UnreadIn(n)...)...)
 		}
 	}
 	b.Load()
@@ -328,7 +329,7 @@ func (b *Board) ReadAll(how string) (string, error) {
 		return "", nil
 	}
 	var ns []*report.Node
-	report.WalkAll(b.Report.Nodes, func(n *report.Node) { ns = append(ns, n) })
+	report.WalkDeep(b.Report.Nodes, func(n *report.Node) { ns = append(ns, n) }) // the lines of Looks too
 	if hs := b.MarkViewed(ns...); len(hs) > 0 {
 		b.Hist = append(b.Hist, Done{Viewed: hs, Desc: how + " を取り消しました"})
 	}

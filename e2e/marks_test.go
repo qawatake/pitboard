@@ -103,3 +103,38 @@ func TestHiddenLinesNotCounted(t *testing.T) {
 		t.Errorf("a hidden line shown with H has a mark")
 	}
 }
+
+// SPEC.md "反応待ちと未読": lines wrapped in <Look> are unread as one: a
+// green ● on the first, a green │ on the rest, a ● on the Item's row.
+// space opens the Item and goes to the first; r there reads them all.
+func TestLookMarks(t *testing.T) {
+	t.Parallel()
+	report := `<Section title="s">
+  <Item id="a">答え
+    結論。
+    <Look>
+      直した文。
+      - 直した箇条
+    </Look>
+  </Item>
+  <Item id="b">普通</Item>
+</Section>
+`
+	v, _ := open(t, report, 80, 20, "普通")
+	v.WaitFor("未読 1")
+	if m, c := markOf(t, v, "答え"); m != "●" || c != "green" {
+		t.Errorf("the Item's row: %q %q", m, c)
+	}
+	v.Keys(" ")
+	v.WaitFor("直した文。")
+	for _, x := range []struct{ title, mark string }{{"直した文。", "●"}, {"直した箇条", "│"}, {"結論。", " "}} {
+		if m, c := markOf(t, v, x.title); m != x.mark || (x.mark != " " && c != "green") {
+			t.Errorf("%s: %q %q, want %q green", x.title, m, c, x.mark)
+		}
+	}
+	v.Keys("r")
+	v.WaitGone("未読 1")
+	if m, _ := markOf(t, v, "直した箇条"); m != " " {
+		t.Errorf("after r: %q", m)
+	}
+}

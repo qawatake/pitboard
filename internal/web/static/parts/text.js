@@ -4,7 +4,7 @@
 // comment acts on them). Long words break anywhere: nothing is ever cut.
 
 import { el, spans } from '../dom.js';
-import { row } from './row.js';
+import { row, findThing } from './row.js';
 import * as code from './code.js';
 
 export function title(cx, t) {
@@ -60,7 +60,7 @@ export function listRow(cx, t, opts) {
 
 const firstOf = (kind) => (p) => p.Things.find((t) => t.Kind === kind);
 
-export const covers = {"kind": {"title": ["title"], "para": ["paragraph: bold, code, link"], "list": ["list line"]}, "style": {"plain": ["paragraph: bold, code, link"], "bold": ["paragraph: bold, code, link"], "code": ["paragraph: bold, code, link"], "link": ["paragraph: bold, code, link"]}};
+export const covers = {"kind": {"title": ["title"], "para": ["paragraph: bold, code, link"], "list": ["list line"]}, "mark": {"new": ["list lines in an unread Look: ● then │"]}, "style": {"plain": ["paragraph: bold, code, link"], "bold": ["paragraph: bold, code, link"], "code": ["paragraph: bold, code, link"], "link": ["paragraph: bold, code, link"]}};
 
 export const differences = {"list-tight": ["a list whose lines fit: tight"], "list-loose": ["a list with a line that wraps: loose"], "head-runin": ["head word that fits: run-in"], "head-def": ["head word that does not fit: a definition"]};
 
@@ -79,4 +79,5 @@ export const variants = [
   { name: 'a list with a line that wraps: loose', fixture: 'lists', pick: 'loose', open: true, responsive: true },
   { name: 'head word that fits: run-in', fixture: 'lists', pick: 'runin', open: true },
   { name: 'head word that does not fit: a definition', fixture: 'lists', pick: 'def', open: true, responsive: true },
+  { name: 'list lines in an unread Look: ● then │', pick: '書き直したただの行', after: (p) => findThing(p, '続けて書き直したただの行') },
 ];

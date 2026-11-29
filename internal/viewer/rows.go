@@ -270,7 +270,7 @@ func (a *app) rows(pv *view) []row {
 			}
 			if nav {
 				lns[0].key = n.Key
-				lns[0].line = gutterMark(lns[0].line, a.markOfLine(pv, n))
+				lns[0].line = a.lineMark(lns[0].line, n)
 			}
 			if n.Kind == report.KindDetails {
 				lns[0].jump = n
@@ -343,6 +343,7 @@ func (a *app) lineRows(pv *view, n *report.Node, rs []row) []row {
 		return rs
 	}
 	rs[0].key = n.Key
+	rs[0].line = a.lineMark(rs[0].line, n)
 	for i := range rs[1:] {
 		rs[i+1].cont = true
 	}
@@ -467,6 +468,7 @@ func (a *app) codeRows(pv *view, n *report.Node, ind int) []row {
 		}
 	}
 	rs[first].key = n.Key
+	rs[first].line = a.lineMark(rs[first].line, n)
 	for i := first + 1; i < len(rs); i++ {
 		rs[i].cont = true
 	}
