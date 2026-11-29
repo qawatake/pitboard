@@ -762,6 +762,10 @@ func (p *reportParser) block(no int, f *frame, s string) {
 	}
 	// Under a list line, a line indented past its mark continues it.
 	if k := len(f.list); k > 0 && rel > f.cols[k-1] {
+		if l := p.looking(); l != nil && l.look != nil && f.list[k-1].Wrap != l.look {
+			p.errf(no, `the lines in <Look> continue the list line above it, outside the Look: put a blank line before <Look>, start the line with "- ", or wrap the list line too`)
+			l.held = true
+		}
 		join(f.list[k-1])
 		return
 	}

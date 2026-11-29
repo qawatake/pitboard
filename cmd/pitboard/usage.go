@@ -173,7 +173,7 @@ Writing report.md:
     Notice    id (required), at="YYYY-MM-DD HH:MM". Shown above the page, in
               yellow. At the top level only, 3 at most.
     Code      lang (optional; "diff" is colored). Raw until </Code>.
-    Look      wraps whole lines (text, Code) to show: see Marks.
+    Look      wraps whole lines of text and Code; tag at their depth.
   id: 1-16 of a-z 0-9 -, unique in the page. The person answers an Ask,
   writes thoughts on any row with an id, hides lines and says they read them.
 
@@ -390,19 +390,22 @@ Parts (anything else is an error):
             closed.
   Code      lang (optional; "diff" is colored). Raw until </Code>; the
             indentation of the <Code> tag is removed from its lines.
-  Look      no attributes. Wraps whole lines of text (and Code) inside
-            an Item, or text in a Section, a Fold or the top level: the
-            lines you want the person to look at, e.g. what you changed in
-            a line they have read. <Look> starts a line, </Look> starts or
-            ends one; one line works too: <Look>the new sentence</Look>.
-            Never inside a line (not around a few words of it). Not around
-            a part (use look="y" on it), not around an Item's title, not
-            in a Notice, not in another Look. The tags are not shown and
-            change nothing in how the lines read (a tag ends a paragraph,
-            not a list; lines indented under <Look> read as if they were
-            not); the wrapped lines get a green ● (the first) and a green
-            │ (the others), and the Item or Fold holding them a green ●,
-            until the person reads them.
+  Look      no attributes. Wraps whole lines of text and Code inside an
+            Item, or in a Section, a Fold or the top level: the lines you
+            want the person to look at, e.g. what you changed in a line
+            they have read. <Look> starts a line, </Look> starts or ends
+            one. A one-line paragraph may be wrapped on its own line:
+            <Look>The whole new sentence.</Look> Never around part of a
+            line, a part (use look="y" on it), an Item's title, nor in a
+            Notice or another Look.
+            The lines inside read from the tag's depth, as an Item's
+            contents read from their first line: put <Look> at the depth
+            of the first line it wraps (a nested list line: that line's
+            depth). Inside, write the lines at the tag's depth or 2
+            deeper; both read the same. A tag ends a paragraph, not a
+            list. The tags are not shown; the wrapped lines get a green ●
+            (the first) and a green │ (the others), and the Item or Fold
+            holding them a green ●, until the person reads them.
   id: 1-16 of a-z 0-9 -, unique in the page. The person acts on Item, Ask,
   Link and Notice through their id: an Option key on an Ask (the one way to
   answer), and thoughts written on any of them; they may also hide a line

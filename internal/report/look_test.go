@@ -216,3 +216,26 @@ func TestLookInsideALine(t *testing.T) {
 		t.Errorf("a tag in a code span: %v", probs)
 	}
 }
+
+// A Look put at the depth of the list line above, around a nested line
+// left where it was, takes the nesting away: the tag goes at the depth of
+// the first line it wraps.
+func TestLookTagAtTheWrongDepth(t *testing.T) {
+	right := shape(t, "<Item id=\"a\">t\n- one\n  <Look>\n  - nested\n  </Look>\n- two\n</Item>")
+	if !strings.Contains(right, `1/"nested"/true`) {
+		t.Errorf("the tag at the nested line's depth: %s", right)
+	}
+	wrong := shape(t, "<Item id=\"a\">t\n- one\n<Look>\n  - nested\n</Look>\n- two\n</Item>")
+	if !strings.Contains(wrong, `0/"nested"/true`) {
+		t.Errorf("the tag at the list's depth: %s", wrong)
+	}
+}
+
+// A Look whose lines continue the list line above it says so (not that
+// it has no text).
+func TestLookContinuingAListLine(t *testing.T) {
+	_, probs, _ := Parse("<Item id=\"a\">t\n- two\n  <Look>\n  more para\n  </Look>\n</Item>")
+	if len(probs) != 1 || !strings.Contains(probs[0].Msg, "continue the list line above it") {
+		t.Errorf("%v", probs)
+	}
+}
