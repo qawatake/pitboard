@@ -519,21 +519,17 @@ func Spans(s string) []Span {
 			out = append(out, sp)
 		}
 	}
-	for {
-		m := report.ReInline.FindStringSubmatchIndex(s)
-		if m == nil {
-			add(s, StylePlain, "")
-			return out
-		}
-		add(s[:m[0]], StylePlain, "")
-		switch {
-		case m[2] >= 0:
-			add(s[m[2]:m[3]], StyleCode, "")
-		case m[4] >= 0:
-			add(s[m[4]:m[5]], StyleLink, s[m[6]:m[7]])
+	for _, p := range report.Pieces(s) {
+		switch p.Kind {
+		case report.PieceCode:
+			add(p.Text, StyleCode, "")
+		case report.PieceLink, report.PieceBare:
+			add(p.Text, StyleLink, p.URL)
+		case report.PieceBold:
+			add(p.Text, StyleBold, "")
 		default:
-			add(s[m[8]:m[9]], StyleBold, "")
+			add(p.Text, StylePlain, "")
 		}
-		s = s[m[1]:]
 	}
+	return out
 }

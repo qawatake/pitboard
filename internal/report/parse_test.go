@@ -562,3 +562,34 @@ func TestUncleanURL(t *testing.T) {
 		}
 	}
 }
+
+// A bare URL (scheme://…) is a link when it opens, ends before the
+// punctuation that ends a sentence and before a ) or ] it did not open,
+// and is not one inside a code span or a [title](url); one that does not
+// open stays text, and check says nothing of it.
+func TestBareURLs(t *testing.T) {
+	for _, x := range []struct {
+		in   string
+		want []Piece
+	}{
+		{"見て myapp://some/place を", []Piece{{PiecePlain, "見て ", ""}, {PieceBare, "myapp://some/place", "myapp://some/place"}, {PiecePlain, " を", ""}}},
+		{"https://e.com/a.", []Piece{{PieceBare, "https://e.com/a", "https://e.com/a"}, {PiecePlain, ".", ""}}},
+		{"(https://e.com/a_(b)), x", []Piece{{PiecePlain, "(", ""}, {PieceBare, "https://e.com/a_(b)", "https://e.com/a_(b)"}, {PiecePlain, "), x", ""}}},
+		{"https://e.com/日本語", []Piece{{PieceBare, "https://e.com/", "https://e.com/"}, {PiecePlain, "日本語", ""}}},
+		{"「https://e.com/x」。", []Piece{{PiecePlain, "「", ""}, {PieceBare, "https://e.com/x", "https://e.com/x"}, {PiecePlain, "」。", ""}}},
+		{"`https://e.com/c` [t](https://e.com/l)", []Piece{{PieceCode, "https://e.com/c", ""}, {PiecePlain, " ", ""}, {PieceLink, "t", "https://e.com/l"}}},
+		{"javascript://x と file:///etc", []Piece{{PiecePlain, "javascript://x と file:///etc", ""}}},
+		{"xhttp: と myapp:// だけ", []Piece{{PiecePlain, "xhttp: と myapp:// だけ", ""}}},
+	} {
+		if got := Pieces(x.in); !slices.Equal(got, x.want) {
+			t.Errorf("Pieces(%q) = %+v, want %+v", x.in, got, x.want)
+		}
+	}
+	_, probs, _ := Parse("a javascript://x b https://e/a\n")
+	if len(probs) != 0 {
+		t.Errorf("problems %+v", probs)
+	}
+	if got := LinkURLs("x https://e/a [t](https://e/b)"); !slices.Equal(got, []string{"https://e/b"}) {
+		t.Errorf("LinkURLs %q", got)
+	}
+}

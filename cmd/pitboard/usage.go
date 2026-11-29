@@ -313,6 +313,12 @@ Text (paragraphs, an Item's contents, text in a Section or Fold):
                                   opens it). The URL shows on the key line
                                   while the cursor is on the line; with 2
                                   or more, the g list shows them
+    https://... myapp://...       a bare URL (scheme://, no []) is a link
+                                  out too, its title the URL; it ends
+                                  before a space, non-ASCII text, and a
+                                  final . , : ; ! ? ' * or unopened ) ].
+                                  One whose scheme can't be opened stays
+                                  text (no error). Not in code or [](url)
   Indentation counts from the first text line of the part (of an Item: its
   first line of contents). In a Section or Fold, only a first-level "- "
   line can be hidden by the person (with its nested lines); nested and

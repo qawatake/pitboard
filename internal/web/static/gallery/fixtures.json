@@ -11182,8 +11182,10 @@
         "Title": [
          {
           "Text": "https://example.com/a/very/long/path/that/has/no/spaces/at/all/and/keeps/going/for/a/while/until/it/overflows/the/box",
-          "Style": "plain",
-          "URL": ""
+          "Style": "link",
+          "URL": "https://example.com/a/very/long/path/that/has/no/spaces/at/all/and/keeps/going/for/a/while/until/it/overflows/the/box",
+          "Num": 1,
+          "Opens": "tab"
          }
         ],
         "Line": true,
@@ -11197,7 +11199,21 @@
        }
       ],
       "Jump": 1,
-      "JumpKey": "a"
+      "JumpKey": "a",
+      "Links": [
+       {
+        "Text": "https://example.com/a/very/long/path/that/has/no/spaces/at/all/and/keeps/going/for/a/while/until/it/overflows/the/box",
+        "Target": "",
+        "URL": "https://example.com/a/very/long/path/that/has/no/spaces/at/all/and/keeps/going/for/a/while/until/it/overflows/the/box",
+        "Opens": "tab",
+        "InText": true,
+        "Num": 1
+       }
+      ],
+      "Dest": {
+       "URL": "https://example.com/a/very/long/path/that/has/no/spaces/at/all/and/keeps/going/for/a/while/until/it/overflows/the/box",
+       "Opens": "tab"
+      }
      }
     ],
     "Things": [
@@ -11305,7 +11321,14 @@
           "Target": "Line|url\nhttps://example.com/a/very/long/path/that/has/no/spaces/at/all/and/keeps/going/for/a/while/until/it/overflows/the/box ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJK",
           "Title": [
            {
-            "Text": "https://example.com/a/very/long/path/that/has/no/spaces/at/all/and/keeps/going/for/a/while/until/it/overflows/the/box ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJK",
+            "Text": "https://example.com/a/very/long/path/that/has/no/spaces/at/all/and/keeps/going/for/a/while/until/it/overflows/the/box",
+            "Style": "link",
+            "URL": "https://example.com/a/very/long/path/that/has/no/spaces/at/all/and/keeps/going/for/a/while/until/it/overflows/the/box",
+            "Num": 1,
+            "Opens": "tab"
+           },
+           {
+            "Text": " ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJK",
             "Style": "plain",
             "URL": ""
            }
@@ -11355,7 +11378,21 @@
            "const veryLongLine = \"a code line that is much longer than the box it sits in, and scrolls inside its own box only, never clipped\";"
           ]
          }
-        ]
+        ],
+        "Links": [
+         {
+          "Text": "https://example.com/a/very/long/path/that/has/no/spaces/at/all/and/keeps/going/for/a/while/until/it/overflows/the/box",
+          "Target": "",
+          "URL": "https://example.com/a/very/long/path/that/has/no/spaces/at/all/and/keeps/going/for/a/while/until/it/overflows/the/box",
+          "Opens": "tab",
+          "InText": true,
+          "Num": 1
+         }
+        ],
+        "Dest": {
+         "URL": "https://example.com/a/very/long/path/that/has/no/spaces/at/all/and/keeps/going/for/a/while/until/it/overflows/the/box",
+         "Opens": "tab"
+        }
        },
        {
         "Kind": "ask",
@@ -11897,6 +11934,11 @@
         "Do": "hide",
         "Key": "x",
         "Word": "隠す"
+       },
+       {
+        "Do": "link",
+        "Key": "g 1",
+        "Word": "↗ https://example…"
        }
       ],
       "Options": null,
@@ -11919,6 +11961,11 @@
         "Do": "hide",
         "Key": "x",
         "Word": "隠す"
+       },
+       {
+        "Do": "link",
+        "Key": "g 1",
+        "Word": "↗ https://example…"
        }
       ],
       "Options": null,
@@ -12041,6 +12088,11 @@
         "Do": "hide",
         "Key": "x",
         "Word": "隠す"
+       },
+       {
+        "Do": "link",
+        "Key": "g 1",
+        "Word": "↗ https://example…"
        }
       ],
       "Options": null,
@@ -12063,6 +12115,11 @@
         "Do": "hide",
         "Key": "x",
         "Word": "隠す"
+       },
+       {
+        "Do": "link",
+        "Key": "g 1",
+        "Word": "↗ https://example…"
        }
       ],
       "Options": null,

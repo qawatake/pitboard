@@ -194,3 +194,51 @@ func TestInlineLinkOpensWithGAndItsDigit(t *testing.T) {
 	})
 	v.WaitCursorOn("二つ")
 }
+
+// The form people meet: an Item whose title holds an app's link, as
+// [text](myapp://…) and bare. g numbers both, each digit hands its URL to
+// the OS's open command, and both are OSC 8 hyperlinks.
+func TestAppLinkInAnItemTitleOpens(t *testing.T) {
+	t.Parallel()
+	s := newSandbox(t)
+	bin := filepath.Join(s.home, "fakebin")
+	if err := os.Mkdir(bin, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	opened := filepath.Join(s.home, "opened")
+	for _, name := range []string{"open", "xdg-open"} {
+		writeFile(t, filepath.Join(bin, name), "#!/bin/sh\nprintf '%s\\n' \"$#\" \"$@\" >> "+opened+"\n")
+		if err := os.Chmod(filepath.Join(bin, name), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	s.env["PATH"] = bin + ":" + s.env["PATH"]
+	ss := s.session("abcdef12345")
+	ss.write("<Title>題</Title>\n<Section title=\"s\">\n  <Item id=\"t\">[アプリで開く](myapp://some/place) か myapp://bare/place\n    中身\n  </Item>\n</Section>\n")
+	v := ss.view(80, 20)
+	v.WaitFor("アプリで開く")
+	read := func() string {
+		b, _ := os.ReadFile(opened)
+		return string(b)
+	}
+	for _, u := range []string{"myapp://some/place", "myapp://bare/place"} {
+		if !strings.Contains(v.Raw(), "\x1b]8;;"+u+"\x1b\\") {
+			t.Errorf("no OSC 8 to %s", u)
+		}
+	}
+	if r, c := v.Find("アプリで開く"); r < 0 || !v.AttrAt(r, c).ul {
+		t.Errorf("the link is not underlined (row %d)", r)
+	}
+	v.MoveTo("アプリで開く")
+	v.WaitBottom("g で 2 つのリンク")
+	v.Keys("g")
+	v.WaitFor("1アプリで開く")
+	v.WaitFor("2myapp://bare/place")
+	v.Keys("1")
+	v.Until("the [text](url) opened", func() bool { return read() == "1\nmyapp://some/place\n" })
+	v.Keys("g")
+	v.WaitFor("2 ↗ myapp://bare/place")
+	v.Keys("2")
+	v.Until("the bare URL opened", func() bool { return read() == "1\nmyapp://some/place\n1\nmyapp://bare/place\n" })
+	v.WaitCursorOn("アプリで開く")
+}

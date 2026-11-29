@@ -215,3 +215,45 @@ func TestInlineLinkOut(t *testing.T) {
 		t.Errorf("a Link's hint line %q", b)
 	}
 }
+
+// An Item's title holding an app's link, written [text](myapp://…) or
+// bare: each is underlined and an OSC 8 hyperlink to its URL, g puts a
+// digit before each, and the digit hands that URL to the OS.
+func TestAppLinkInAnItemTitle(t *testing.T) {
+	st := testStore(t)
+	os.WriteFile(st.ReportPath(), []byte("<Title>題</Title>\n<Section title=\"s\">\n<Item id=\"t\">[アプリで開く](myapp://some/place) か myapp://bare/place.\n  中身\n</Item>\n</Section>\n"), 0o644)
+	a := testApp(t, st)
+	a.render()
+	pv := a.top()
+	pv.cur = "t"
+	var got []string
+	prev := startOpen
+	startOpen = func(u string) error { got = append(got, u); return nil }
+	t.Cleanup(func() { startOpen = prev })
+
+	_, raw := screen(t, a)
+	for _, u := range []string{"myapp://some/place", "myapp://bare/place"} {
+		if !strings.Contains(raw, "\x1b]8;;"+u+"\x1b\\") {
+			t.Errorf("no OSC 8 to %s", u)
+		}
+	}
+	for _, c := range a.inline(pv.nodeAt("t").Text, "") {
+		if c.r == '.' && c.link != "" {
+			t.Errorf("the full stop is part of the URL")
+		}
+	}
+	a.handle(key{r: 'g'})
+	ls, _ := screen(t, a)
+	if i := rowOf(ls, "アプリで開く"); i < 0 || !strings.Contains(ls[i], "1アプリで開く") || !strings.Contains(ls[i], "2myapp://bare/place.") {
+		t.Errorf("no digits before the links:\n%s", strings.Join(ls, "\n"))
+	}
+	a.handle(key{r: '2'})
+	a.handle(key{r: 'g'})
+	a.handle(key{r: '1'})
+	if strings.Join(got, " ") != "myapp://bare/place myapp://some/place" {
+		t.Errorf("opened %q", got)
+	}
+	if pv.cur != "t" || a.msg != "" {
+		t.Errorf("cur %q msg %q", pv.cur, a.msg)
+	}
+}
