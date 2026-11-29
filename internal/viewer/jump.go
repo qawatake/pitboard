@@ -38,20 +38,23 @@ func jumpIndex(r rune, n int) int { return page.JumpIndex(r, n) }
 func (a *app) startJump(pv *view) {
 	ts := a.jumpTargets(pv)
 	var links []page.Link
+	more := 0
 	if pv != nil && a.st != nil && !a.b.NoSession {
 		for _, l := range a.b.LinksOf(pv.nodeAt(pv.cur)) {
 			if l.Num > 0 {
 				links = append(links, l)
+			} else {
+				more++
 			}
 		}
 	}
 	if len(ts) > 0 || len(links) > 0 || (pv != nil && (len(pv.back) > 0 || len(pv.navKeys()) > 0)) {
-		a.jumping, a.jumpTo, a.jumpLinks = true, ts, links
+		a.jumping, a.jumpTo, a.jumpLinks, a.jumpMore = true, ts, links, more
 	}
 }
 
 // stopJump leaves goto mode.
-func (a *app) stopJump() { a.jumping, a.jumpTo, a.jumpLinks = false, nil, nil }
+func (a *app) stopJump() { a.jumping, a.jumpTo, a.jumpLinks, a.jumpMore = false, nil, nil, 0 }
 
 // remember pushes where pv is now, for - to come back to.
 func (pv *view) remember() {
@@ -149,14 +152,19 @@ func (a *app) jumpLines(ts []*report.Node) []string {
 		d := a.b.LinkWord(l, minJumpTitle*2)
 		if l.InText {
 			// A link out in the text: its URL, as nothing else shows it
-			// while g waits (or at all, with more than one).
+			// while g waits (or at all, with more than one), without
+			// http(s):// as the browser's list (SPEC.md: リンク).
 			w := minJumpTitle * 4
-			d = midCut(shortURL(l.URL, w), w)
+			d = midCut(shortURL(l.URL, 0), w)
 		}
 		if l.URL != "" {
 			d = page.ArrowOut + " " + d // outside: told from a row
 		}
 		tail = append(tail, hint{k: strconv.Itoa(l.Num), d: d})
+	}
+	if a.jumpMore > 0 {
+		// Past the ninth, no digit: how many, after the digits.
+		tail = append(tail, hint{k: "…", d: fmt.Sprintf("+%d", a.jumpMore)})
 	}
 	if pv := a.top(); pv != nil && len(pv.back) > 0 {
 		tail = append(tail, hint{k: "-", d: page.WordBack})

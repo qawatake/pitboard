@@ -788,7 +788,7 @@ function doAct(what, key) {
     case 'endGoto': set(S.endGoto(ui)); focusCur(); break;
     case 'jumpTo': { const t = S.jumpOf(page, key); set(S.endGoto(ui)); if (t) goTo(t); break; }
     case 'follow': { const l = S.linkOf(page, ui, key); set(S.endGoto(ui)); if (l) goLink(l); break; }
-    case 'link': { const t = S.index(page).things.get(ui.cur); const l = t && (t.Links || [])[0]; if (l) goLink(l); break; }
+    case 'link': { const l = S.linkOf(page, ui, String(key).replace(/^g /, '')); if (l) goLink(l); break; }
     case 'back': set(S.endGoto(ui)); goBack(); break;
     case 'top': set(S.endGoto(ui)); toEdge(-1); break;
     case 'closeHelp': closeHelp(); break;

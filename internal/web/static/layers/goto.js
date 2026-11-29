@@ -7,8 +7,8 @@ import { destText, el, keyLabel, plain } from '../dom.js';
 import { index } from '../state.js';
 
 // items is the bar while g waits: esc, then each place's letter and
-// title, then the cursor line's links (their digits and where they go),
-// then - back when a jump can be gone back, then g to the top (g g).
+// title, then the cursor line's links (their digits and where they go;
+// "… +N" for those past the ninth), then - back when a jump can be gone back, then g to the top (g g).
 export function items(cx, key) {
   const out = [key(cx, { Do: 'endGoto', Key: 'esc', Word: 'やめる' })];
   const walk = (ts) => {
@@ -43,6 +43,9 @@ export function items(cx, key) {
     b.replaceChildren(keyLabel(String(l.Num), ''), w);
     out.push(b);
   }
+  // Past the ninth, no digit (page.MaxLinks): how many, after the digits.
+  const more = ((t && t.Links) || []).filter((l) => !l.Num).length;
+  if (more) out.push(el('span', 'barnote linkmore', '… +' + more));
   if ((cx.ui.back || []).length) out.push(key(cx, { Do: 'back', Key: '-', Word: cx.words('back') }));
   out.push(key(cx, { Do: 'top', Key: 'g', Word: cx.words('top') }));
   return out;

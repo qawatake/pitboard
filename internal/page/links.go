@@ -38,18 +38,45 @@ func (b *Board) Known(target string) bool {
 	return target != "" && report.ByID(b.Report.Nodes, target) != nil
 }
 
-// LinkRow is the row whose links n's are: n, or for a line of a row's
-// contents (report.Node.Inner), that row. g numbers the same links, with
-// the same digits, wherever in the row the cursor is.
+// LinkRow is the row whose links n's are (SPEC.md: 数字の単位): a part
+// (an Item, Ask, Door, Notice or Fold) for itself and the lines of text
+// it holds (an Item's or a Notice's contents, a Fold's own text, an Ask's
+// options); n itself for a line of text in no part (the title, a
+// Section's heading, a line in a Section or at the top, and each line
+// nested under it). g numbers the same links, with the same digits,
+// wherever in the row the cursor is.
 func LinkRow(n *report.Node) *report.Node {
-	for n != nil && n.Inner {
-		n = n.Up
+	if n == nil || part(n) {
+		return n
+	}
+	for u := n.Up; u != nil; u = u.Up {
+		if part(u) {
+			return u
+		}
+		if u.Kind == report.KindSection {
+			break
+		}
 	}
 	return n
 }
 
+// part says whether n is a part whose lines of text are its links' row
+// (LinkRow).
+func part(n *report.Node) bool {
+	switch n.Kind {
+	case report.KindTodo, report.KindDoing, report.KindDone, report.KindQuestion,
+		report.KindDoor, report.KindNotice, report.KindDetails:
+		return true
+	}
+	return false
+}
+
+// OwnLine says whether n is a line of its row's text, not the row's own
+// line (LinkRow): where it goes, and the g 1 hint, are its own links'.
+func OwnLine(n *report.Node) bool { return n != nil && LinkRow(n) != n }
+
 // LinksOf is n's links (those of its row: LinkRow), in order (its
-// title, then its contents and the lines nested under it): jumps
+// title, then the lines of text it holds): jumps
 // whose target is in the report (a jump to n itself is left out), and
 // links out that open; the first MaxLinks numbered. Each is counted as
 // it is seen: two to the same place are two links (two digits, opening
@@ -109,16 +136,46 @@ func (b *Board) links(n *report.Node) ([]Link, map[*report.Node][]int) {
 		}
 	}
 	add(n)
+	if !part(n) {
+		return out, nums // a line of text in no part: its own text only
+	}
 	var walk func(ns []*report.Node)
 	walk = func(ns []*report.Node) {
 		for _, c := range ns {
+			if part(c) || c.Kind == report.KindSection {
+				continue // a part in a Fold: a row of its own
+			}
 			add(c)
 			walk(c.Subs)
 		}
 	}
 	walk(n.Body)
-	walk(n.Subs) // a list line's nested lines (a "- " row's, a numbered line's)
+	walk(n.Kids) // a Fold's own text, an Ask's options
 	return out, nums
+}
+
+// LineLinks is the links of n's row (LinksOf) on n itself: all of them on
+// the row's own line, those of n's text on a line of the row's text
+// (OwnLine).
+func (b *Board) LineLinks(n *report.Node) []Link {
+	out, nums := b.links(n)
+	if !OwnLine(n) {
+		return out
+	}
+	var mine []Link
+	k := 0
+	for _, d := range nums[n] {
+		if d == 0 {
+			continue
+		}
+		for k < len(out) && out[k].Num != d {
+			k++
+		}
+		if k < len(out) {
+			mine = append(mine, out[k])
+		}
+	}
+	return mine
 }
 
 // LinkIndex is which of links digit r follows (-1: none).
@@ -230,13 +287,13 @@ type Dest struct {
 }
 
 // DestOf is where n goes (nil: nowhere to show). A Door's is its own path
-// or URL, whatever its title holds. A line of a row's contents goes where
-// its own links out do (the row's other lines are not on it).
+// or URL. A line of a row's text (OwnLine) goes where its own links out
+// do (the row's other lines are not on it).
 func (b *Board) DestOf(n *report.Node) *Dest {
 	if n == nil {
 		return nil
 	}
-	if n.Inner {
+	if OwnLine(n) {
 		var out []Dest
 		for _, l := range report.InlineLinks(n.Text) {
 			if o := OpensOf(l.URL); o != "" {
