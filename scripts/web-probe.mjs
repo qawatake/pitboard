@@ -59,6 +59,11 @@
 //              report and on the comments page
 //   resize     a cursor line on the screen stays on it when the window
 //              shrinks
+//   still      the cursor changes how a line looks, never where it is: on
+//              every line in turn, no row or line moves or changes size
+//              (Links, links in text, look="y", an answered Ask; 390, 640,
+//              1280), and a one-line bar keeps its height (a Link's
+//              destination no taller than a key)
 //   linkclick  a link out in a row's title ([text](myapp://x) or a bare
 //              myapp://y) opens its URL on a click, and the row neither
 //              opens nor closes; g and its digit open it too
@@ -179,6 +184,39 @@ ${items(30)}
 <Fold title="折りたたみ">
 <Item id="k" status="中の状態の語、これも長めです">中の項目で、題が長いときに右端の語と並ぶか下に回るかを確かめる行です</Item>
 <Item id="k2">中の短い項目</Item>
+</Fold>
+</Section>
+`,
+  still: `<Title>動かない行</Title>
+
+段落の文の中の [リンク](myapp://para/place) と、むき出しの myapp://para/bare と https://example.com/a/very/long/path/that/may/wrap/at/the/right/end/of/the/line です。
+
+<Section title="あなたへ">
+<Ask id="q" look="y">答えた問い。少し長めの題にして、右端の答えと並ぶか下に回るかを見る
+  <Option key="a">一つ目の案で、これも少し長めの文</Option>
+  <Option key="b">二つ目の案</Option>
+</Ask>
+<Ask id="q2">答えていない問い
+  <Option key="a">はい</Option>
+  <Option key="b">いいえ</Option>
+</Ask>
+<Item id="y" look="y">> 人の質問への返事で、題がそこそこ長く、狭い画面では二行に折り返すくらいの長さ
+  結論の一文。
+</Item>
+<Item id="w" wait="you">返事待ちの行</Item>
+</Section>
+
+<Section title="進行中">
+<Item id="t">[アプリで開く](myapp://some/place) と myapp://bare/place と **太字** の題。これも長めにして折り返しを見る
+  中身の [リンク](myapp://body/place) と myapp://body/bare
+</Item>
+<Link id="l1" url="myapp://door/one">外へのリンクの行で、題が長めのもの、狭い画面では入りきらないかもしれない</Link>
+<Link id="l2" path="docs/spec/SPEC.md" look="y">ファイルへのリンク</Link>
+<Link id="l3" url="https://example.com/x">短いリンク</Link>
+<Item id="s" status="作業中">状態のある行</Item>
+<Fold title="折りたたみ" look="y">
+<Item id="k">中の項目</Item>
+<Link id="l4" url="myapp://door/inner">中のリンク</Link>
 </Fold>
 </Section>
 `,
@@ -679,6 +717,56 @@ tests.resize = async () => {
   await sleep(300);
   s = await state();
   check('resize: the cursor line stays on the screen', s.ct >= s.vt - 1 && s.cb <= s.vb + 1, `"${s.cur}" at ${Math.round(s.ct)}..${Math.round(s.cb)}, view ${Math.round(s.vt)}..${Math.round(s.vb)}`);
+};
+
+tests.still = async () => {
+  // The cursor changes how a line looks, never where it is: with the
+  // cursor on each line in turn, every row and line keeps its place and
+  // size (a Link, links and bare URLs in text, look="y" rows, an answered
+  // Ask; narrow and wide). The bar under the page keeps its height too
+  // where it takes one line (900px and more): a Link's destination is no
+  // taller than a key, so it never moves the bar's top (the page's
+  // visible bottom, which j and k scroll by).
+  const RECTS = `const top = document.querySelector('.board').getBoundingClientRect().top; const out = {};
+    for (const [i, e] of [...document.querySelectorAll('.board .row, .board .row > .rowbtn > :not(.gut), .board .line')].entries()) {
+      const r = e.getBoundingClientRect();
+      out[i + ' ' + (e.className || e.tagName).split(' ').filter((c) => c !== 'cur').join(' ') + ' ' + (e.textContent || '').trim().slice(0, 12)] = [r.top - top, r.left, r.width, r.height].map((v) => Math.round(v * 100) / 100);
+    }
+    return out;`;
+  const BAR = `const f = document.querySelector('.foot'); const d = f.querySelector('.dest'); const k = f.querySelector('.hints > .key');
+    return { h: f.offsetHeight, dest: d && d.getClientRects().length ? d.getBoundingClientRect().height : 0, key: k ? k.getBoundingClientRect().height : 0 };`;
+  const chosen = () => ev(`return /●/.test([...document.querySelectorAll('.row.cur .odot')].map((e) => e.textContent).join(''))`);
+  for (const w of [390, 640, 1280]) {
+    await open('still', w, 2400);
+    // The person moves the cursor first (an Ask takes no answer before).
+    await key('j'); await key('k');
+    check(`still: set up ${w}`, await goTo('答えた問い', 10), 'never reached the Ask');
+    // A key just after the cursor came is not taken: again. (The answer
+    // stays across the widths: the server keeps it.)
+    for (let i = 0; i < 3 && !(await chosen()); i++) await key('a', 600);
+    check(`still: set up ${w} (answered)`, await chosen(), 'no option of the Ask is chosen');
+    if (await ev(`return document.querySelector('.row.cur').classList.contains('open')`)) await key('Enter', 400);
+    await key('g'); await key('g');
+    const base = await ev(RECTS);
+    const bar0 = await ev(BAR);
+    const moved = [], bars = [];
+    for (let i = 0; i < 24; i++) {
+      await key('j');
+      const s = await state();
+      const now = await ev(RECTS);
+      const bar = await ev(BAR);
+      log(w, s.cur, bar);
+      for (const [k, v] of Object.entries(base)) {
+        const n = now[k];
+        if (!n || n.some((x, j) => Math.abs(x - v[j]) > 0.5)) moved.push(`cursor on "${s.cur}": ${k} ${JSON.stringify(v)} -> ${JSON.stringify(n)}`);
+      }
+      if (Object.keys(now).length !== Object.keys(base).length) moved.push(`cursor on "${s.cur}": ${Object.keys(base).length} -> ${Object.keys(now).length} boxes`);
+      if (bar.dest > bar.key + 0.5) bars.push(`cursor on "${s.cur}": the destination is ${bar.dest}px tall, a key ${bar.key}px`);
+      if (w >= 900 && Math.abs(bar.h - bar0.h) > 0.5) bars.push(`cursor on "${s.cur}": the bar is ${bar.h}px tall, ${bar0.h}px on the title`);
+    }
+    check(`still: no line moves as the cursor moves (${w}px)`, moved.length === 0, moved.slice(0, 8).join('\n  '));
+    check(`still: the bar keeps its height (${w}px)`, bars.length === 0, bars.slice(0, 8).join('\n  '));
+  }
 };
 
 tests.linkclick = async () => {

@@ -496,8 +496,10 @@ button.rowlink:focus-visible { outline: 2px solid var(--structure); outline-offs
 .bar kbd, .sheet kbd, .viewer kbd { font-weight: 700; }
 .bar .b-comments { margin-left: auto; }
 /* Where the cursor's Link goes: faint, one line, at most half the bar;
-   too long, its middle gives way (the head is cut, the end kept). */
-.bar .dest { display: inline-flex; min-width: 0; max-width: 50%; color: var(--quiet); white-space: nowrap; }
+   too long, its middle gives way (the head is cut, the end kept). The
+   keys' size, so its box is no taller than theirs: the bar keeps its
+   height whatever line the cursor is on (no line of the page moves). */
+.bar .dest { display: inline-flex; min-width: 0; max-width: 50%; color: var(--quiet); white-space: nowrap; font-size: .9em; }
 .bar a.dest { text-decoration: underline; text-underline-offset: .15em; }
 .bar .dest .dh { overflow: hidden; text-overflow: ellipsis; min-width: 1.5em; }
 .bar .dest .dt { flex: none; }
