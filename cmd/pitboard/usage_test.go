@@ -54,8 +54,11 @@ func TestHelpIsThinAndEndsWithTopics(t *testing.T) {
 // What moved out of -h is in its topic.
 func TestHelpTopicsHoldWhatMovedOut(t *testing.T) {
 	want := map[string][]string{
-		"format":  {"Option    key", `wait="you"`, "Fold      title (required), id (optional; keeps it open"},
-		"changes": {"retract thought N", "edit thought N", "unretract thought N", "→ now gone"},
+		"format": {"Option    key", `wait="you"`, "Fold      title (required), id (optional; keeps it open",
+			"part names start\n  with a capital letter", "a new at alone does not show a Notice the person hid again",
+			"written to make sense\n            without the options", "was removed but", "a line saying you are fixing it"},
+		"changes": {"retract thought N", "edit thought N", "unretract thought N", "→ now gone",
+			`"AI の番" from their send until you`, "fails 'pitboard check' or is missing", "doing 186 (12m):"},
 		"send":    {"PITBOARD_SEND", "herdr agent prompt", "tmux send-keys", "The Stop hook now waits"},
 		"hooks":   {"pitboard hook post-tool", `"asyncRewake": true, "timeout": 86400`},
 		"browser": {"--rotate", "7482", "serve --forget"},
@@ -88,7 +91,7 @@ func TestHelpKeepsWhatEverySessionNeeds(t *testing.T) {
 		// The commands that end with the problem line (not path or open).
 		"'changes', 'settle', 'wait' and the\n    hooks end with \"report.md has N problem(s)",
 		// Notices.
-		"not for ordinary questions", "a new at alone does not show a hidden Notice",
+		"not for ordinary questions",
 		// Settling.
 		"'settle 9 fixed 5 bugs' settles 9", "two states for one thought are an error",
 		"doing 186 (12m):",

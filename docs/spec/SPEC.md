@@ -410,7 +410,7 @@ AI が「まずこれを見て」と伝える部品 (書き方と描き方は SP
     pitboard -h              使い方のうち毎回要る分 (英語)。AI はこれを全部読んで使う: 目次、始め方、報告の書き方、作法、changes の読み方、コメントへの対応 (settle)、送る。最後に話題の一覧
     pitboard help [TOPIC]    要るときだけ読む話題 (英語)。TOPIC なしは話題の一覧 (-h の最後と同じ)。知らない話題はエラーで、話題の名前を並べる
                              format   部品と属性の全部、色、id、文の決まり (check が叱ったとき)
-                             changes  changes が出す行の全部: retract / edit / unretract / → now (届いたとき)
+                             changes  changes が出す行の全部: retract / edit / unretract / → now、「AI の番」になる条件 (届いたとき)
                              send     送ったものが届く道の詳細: wait、PITBOARD_SEND、herdr、tmux
                              hooks    Claude Code の hook の設定 (~/.claude/settings.json)
                              browser  serve (ブラウザで見る)
@@ -514,8 +514,8 @@ skill は薄くする (道具を更新しても skill が古くならないよ�
 入れ方は `gh skill install qawatake/pitboard pitboard`、または `pitboard --skill > ~/.claude/skills/pitboard/SKILL.md`。
 
 使い方は全部バイナリに置き、毎回要る分と要るときだけの分に分ける (毎回読む量を小さくするため。skill の progressive disclosure と同じ考え)。
-- `pitboard -h` (毎回全部読む): 目次、何のための道具か、始め方 (セッション id の取り方、`path`、viewer を横に開いてもらう)、報告の書き方の要点と例、作法、`changes` の読み方の要点、コメントは必ず `settle` する、送る (止まる前に wait、`s` で打ち込まれる文と、そのときにすること)。最後に話題の一覧
-- `pitboard help TOPIC` (要るときだけ): 上の「コマンド」の format / changes / send / hooks / browser
+- `pitboard -h` (毎回全部読む): 目次、何のための道具か、始め方 (セッション id の取り方、`path`、viewer を横に開いてもらう)、報告の書き方の要点と例、作法、`changes` の読み方の要点、コメントは必ず `settle` する、送る (止まる前に wait、`s` で打ち込まれる文と、そのときにすること)。最後に話題の一覧。細部 (属性の全部、例外、エラーの詳しい意味、例の重複) は話題に置き、-h にはその話題の名前を一言だけ残す。-h は 15000 バイトまで (テスト `TestHelpIsThinAndEndsWithTopics`)。書き足すときは、そのぶん細部を話題へ移して上限を保つ
+- `pitboard help TOPIC` (要るときだけ): 上の「コマンド」の format / changes / send / hooks / browser / ime
 - 道具の出力が話題へ導く: `check` は誤りを出したあと `(every part, attribute and text rule: pitboard help format)` を 1 行足す。`changes` / `wait` / hook は上の「`changes` の出力」のとおり `pitboard help changes` を指す
 
 AI の作法 (報告の書き方の勧め、返事の置き場所、`settle` の仕方など) の正は `-h` の "Manners"。ここには書かない。
