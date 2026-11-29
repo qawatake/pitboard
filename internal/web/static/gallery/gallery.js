@@ -46,10 +46,11 @@ const report = { ready: false, stories: [], errors: [] };
 window.__gallery = report;
 
 // keyOf is the key of the line named name (an id, a key, a title).
-function keyOf(page, name) {
+function keyOf(page, name, ui) {
   if (!name) return '';
   if (name === '#l:first' || name === '#l:last') {
-    const cs = S.panelOrder(page);
+    // Of those listed (only those found, while the comments are narrowed).
+    const cs = ui ? S.shownComments(page, ui) : S.panelOrder(page);
     const c = name === '#l:first' ? cs[0] : cs[cs.length - 1];
     return c ? '#l:' + c.N : '';
   }
@@ -83,7 +84,7 @@ function resolve(v, isPart) {
     for (const k of S.index(page).parents.get(t.Key) || []) if (!(k in ui.open)) ui.open[k] = true;
     if (CUR && (t.Stop || t.Line)) ui.cur = t.Key;
   } else {
-    ui.cur = keyOf(page, ui.cur);
+    ui.cur = keyOf(page, ui.cur, ui);
     if (ui.editor) ui.editor = { ...ui.editor, at: keyOf(page, ui.editor.at), key: keyOf(page, ui.editor.key) };
     if (ui.editor && ui.editor.kind === 'edit') ui.editor.n = Number(ui.editor.at.slice(3));
     if (ui.panel && !ui.mode) ui.mode = 'comments';
@@ -221,6 +222,12 @@ export const DIFFS = {
     if (!visible(p) || !c || s.scrollTop <= 0) return false;
     const top = a.querySelector('.top').getBoundingClientRect().bottom, bottom = a.querySelector('.foot').getBoundingClientRect().top, r = c.getBoundingClientRect();
     return r.top >= top - 1 && r.bottom <= bottom + 1;
+  },
+  // Searched (/): the field, the words marked, and every comment listed
+  // has them (those without are gone).
+  'comments-found': (a) => {
+    const p = a.querySelector('.cpage'), f = p && p.querySelector('.cfind input'), rows = p ? all(p, '.crow') : [];
+    return visible(f) && f.value.trim() !== '' && rows.length > 0 && rows.every((r) => r.querySelector('mark.hit'));
   },
   'help-scrolled': (a) => { const s = a.querySelector('.help .sheet'); return visible(s) && s.scrollTop > 0 && s.scrollTop + s.clientHeight >= s.scrollHeight - 1; },
   // What floats (the m editor, ?, an image shown whole): every one open
@@ -392,7 +399,7 @@ function story(mod, v, i, kind, grid) {
     if (st) {
       rec.fixture = v.fixture || 'dense';
       const u = st.ui;
-      rec.ui = { cur: u.cur, open: u.open, mode: u.mode, panel: u.panel, editor: u.editor, image: u.image, status: u.status, statusTone: u.statusTone, showHidden: u.showHidden, back: u.back, busy: u.busy, how: 'person', start: false, at: 0 };
+      rec.ui = { cur: u.cur, open: u.open, mode: u.mode, panel: u.panel, editor: u.editor, image: u.image, status: u.status, statusTone: u.statusTone, showHidden: u.showHidden, back: u.back, busy: u.busy, find: u.find, finding: u.finding, how: 'person', start: false, at: 0 };
     }
     if (kind === 'home') rec.index = v.index;
     stories.push({ rec, app, v, kind, ui: st && st.ui });

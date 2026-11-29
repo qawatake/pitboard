@@ -153,13 +153,29 @@ function failed(e) {
   return false;
 }
 
+// pageSeq counts the pages asked for: only the newest one asked is drawn
+// (the words of the search change with each letter typed).
+let pageSeq = 0;
+
+// pageQuery is what the page is asked for with: hidden lines (H), and the
+// words the comments are narrowed to (/: the server says what it finds).
+function pageQuery() {
+  const q = new URLSearchParams();
+  if (ui.showHidden) q.set('hidden', '1');
+  if (S.searching(ui)) q.set('q', ui.find);
+  const s = q.toString();
+  return s ? '?' + s : '';
+}
+
 async function refresh(retry) {
   if (composing) { pending = true; return; }
   if (ui.conn === 'gone' && !retry) return;
   const wasGone = ui.conn === 'gone';
+  const seq = ++pageSeq;
   let d;
   try {
-    const r = await net.request('/api/page' + (ui.showHidden ? '?hidden=1' : ''), undefined, etag ? { 'If-None-Match': etag } : {});
+    const r = await net.request('/api/page' + pageQuery(), undefined, etag ? { 'If-None-Match': etag } : {});
+    if (seq !== pageSeq) return; // a newer page was asked for
     if (r.status === 304) {
       setConn('live');
       requestHint(); // the same page as drawn
@@ -238,6 +254,8 @@ function fromURL() {
   document.body.dataset.ui = 'set';
   // A hidden line is the cursor's only once the page with them comes.
   if (ui.showHidden) { urlCur = ui.cur; etag = ''; setTimeout(refresh, 0); }
+  // Narrowed: what the server finds comes with the page asked with them.
+  else if (S.searching(ui)) setTimeout(refresh, 0);
 }
 let urlCur = '';
 
@@ -446,6 +464,68 @@ function closePanel(back = true) {
   scroller.scrollTop = ys.report;
   requestHint();
   if (back) focusCur();
+}
+
+// ---- the comments' search (/) ----
+
+const findInput = () => $('.cfind input');
+
+// openFind gives the search field the focus (it shows under the heading),
+// with the words it holds.
+function openFind() {
+  if (!ui.panel || !page || ui.mode !== 'comments') return;
+  set(S.openFind(ui));
+  const fi = findInput();
+  fi.focus({ preventScroll: true });
+  fi.setSelectionRange(fi.value.length, fi.value.length);
+  fi.scrollIntoView({ block: 'nearest' });
+}
+
+// typedFind is a change of the words: the list narrows to what the server
+// finds for them (the page asked again with them).
+function typedFind() {
+  set(S.typed(ui, findInput().value));
+  refresh();
+}
+
+// unfind shows every comment again (esc outside the field), the cursor
+// staying on its comment.
+function unfind() {
+  set(S.unfind(ui));
+  focusCur();
+}
+
+// findKey is a key in the field: enter keeps the list narrowed and leaves
+// the field, esc gives the search up (every comment, the cursor back where
+// it was before /), ctrl+n ctrl+p move the cursor among those found (the
+// focus staying in the field). An input method's own enter and esc are
+// its own.
+function findKey(e) {
+  if (e.isComposing || e.keyCode === 229) return;
+  const mods = e.ctrlKey || e.metaKey || e.altKey || e.shiftKey;
+  if (e.key === 'Enter' && !mods) {
+    e.preventDefault();
+    set(S.keepFind(ui));
+    focusCur();
+    return;
+  }
+  if (e.key === 'Escape') {
+    e.preventDefault();
+    const from = ui.findFrom;
+    set(S.dropFind(ui));
+    if (from && S.navKeys(page, ui).includes(from)) setCursor(from, 'person');
+    else focusCur();
+    return;
+  }
+  if (e.ctrlKey && !e.metaKey && !e.altKey && (e.key === 'n' || e.key === 'p')) {
+    e.preventDefault();
+    const d = e.key === 'n' ? 1 : -1;
+    const key = S.move(ui, page, d, now()).cur;
+    if (!key) return;
+    setCursor(key, 'person', false);
+    const l = lineEl(key);
+    if (l) reveal(l, d);
+  }
 }
 
 function goToComment(n) {
@@ -673,6 +753,8 @@ function doAct(what, key) {
     case 'go': { const c = S.cursorComment(page, ui); if (c) goToComment(c.N); break; }
     case 'comments': openPanel(); break;
     case 'report': if (ui.mode !== 'editor') closePanel(); break;
+    case 'find': case 'found': openFind(); break;
+    case 'unfind': unfind(); break;
     case 'place': place(); break;
     case 'stop': closeEditor(); break;
     case 'endGoto': set(S.endGoto(ui)); focusCur(); break;
@@ -719,6 +801,8 @@ function run(it, e) {
     case 'readAll': readAll(); return;
     case 'startGoto': set(S.startGoto(ui, page)); return;
     case 'openPanel': openPanel(); return;
+    case 'find': openFind(); return;
+    case 'unfind': unfind(); return;
     case 'editComment': editComment(it.n); return;
     case 'retract': retract(it.n); return;
     case 'press': press(it.key); return;
@@ -730,6 +814,8 @@ function onKey(e) {
   // (page.MsgClears), enter on a row and esc too. Not a lone modifier, not
   // what is typed into the editor.
   if (page && !/^(Shift|Control|Alt|Meta|CapsLock)$/.test(e.key) && !(e.target && e.target.tagName === 'TEXTAREA') && !e.isComposing) clear('key');
+  // The search field's keys are its own (what is typed, enter, esc).
+  if (e.target && e.target.closest && e.target.closest('.cfind')) { findKey(e); return; }
   if (e.target && e.target.tagName === 'TEXTAREA') { editorKey(e); if (e.defaultPrevented) return; }
   // On an image's buttons in the editor: esc stops writing; enter, space
   // and Tab are the buttons'; letters do nothing.
@@ -837,7 +923,15 @@ function start() {
     if (key.startsWith('#') ? e.detail === 0 : t && t.CanOpen) toggle(key);
     else b.focus({ preventScroll: true });
   });
-  app.addEventListener('input', (e) => { if (e.target.tagName === 'TEXTAREA') edited(); });
+  app.addEventListener('input', (e) => {
+    if (e.target.tagName === 'TEXTAREA') edited();
+    else if (e.target.closest && e.target.closest('.cfind')) typedFind();
+  });
+  // The field without the focus: the list stays narrowed (the field with
+  // it, while it holds words).
+  app.addEventListener('focusout', (e) => {
+    if (ui.finding && e.target.closest && e.target.closest('.cfind')) set({ ...ui, finding: false });
+  });
   app.addEventListener('compositionstart', () => { composing = true; });
   app.addEventListener('compositionend', () => { composing = false; if (pending) { pending = false; refresh(); } });
   app.addEventListener('paste', (e) => {

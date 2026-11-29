@@ -318,3 +318,28 @@ func joinedAll(s string) string {
 	}
 	return b.String()
 }
+
+// SPEC.md "コメントの画面": / searches the comments: what is typed narrows
+// the list as it is typed, enter keeps it narrowed, esc first shows every
+// comment again and then goes to the report. ・ (/ with a Japanese input
+// method on) is / too.
+func TestCommentsSearch(t *testing.T) {
+	t.Parallel()
+	v, _ := open(t, "<Item id=\"a\">項目A</Item>\n", 80, 24, "項目A",
+		ev(1, "thought", `"id":"a","title":"項目A","text":"hook は Stop でいい？"`), ev(2, "thought", `"text":"aqua はどうしているか"`))
+	v.Keys("l")
+	v.WaitBottom("l 報告へ")
+	v.Type("・")
+	v.WaitBottom("/")
+	v.Type("項目")
+	v.WaitGone("aqua はどうしているか")
+	v.WaitFor("hook は Stop でいい？")
+	v.Keys("enter")
+	v.WaitBottom("/ 項目  esc 解除")
+	v.WaitCursorOn("hook は Stop")
+	v.Keys("esc")
+	v.WaitFor("aqua はどうしているか")
+	v.WaitGone("esc 解除")
+	v.Keys("esc")
+	v.WaitCursorOn("項目A")
+}

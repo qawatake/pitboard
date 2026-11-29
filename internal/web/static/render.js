@@ -72,7 +72,18 @@ export function createApp() {
   crumb.type = 'button';
   crumb.dataset.act = 'report';
   const ch = el('h1', 'chead');
-  cpage.append(crumb, ch, el('div', 'clist'));
+  // The search field (/): made once, so that what is typed (and an input
+  // method's composing) lives across drawing.
+  const cfind = el('label', 'cfind');
+  cfind.hidden = true;
+  const fin = el('input');
+  fin.type = 'text';
+  fin.autocomplete = 'off';
+  fin.spellcheck = false;
+  fin.setAttribute('enterkeyhint', 'search');
+  fin.setAttribute('aria-label', 'コメントを探す');
+  cfind.append(el('kbd', 'fkey', '/'), fin);
+  cpage.append(crumb, ch, cfind, el('div', 'clist'));
   scroller.append(skip, banner, top, board, cpage);
 
   const foot = el('footer', 'foot');
