@@ -512,7 +512,7 @@ func TestRowLinkTargets(t *testing.T) {
 func TestOpens(t *testing.T) {
 	for url, want := range map[string]bool{
 		"https://e": true, "HTTP://e": true, "ghostty-tab://dependabot": true, "obsidian://open?x": true,
-		"mailto:a@b": true, "x-app+1.2:y": true,
+		"mailto:a@b": true, "hail://ghostty/dependabot": true, "x-app+1.2:y": true,
 		"javascript:alert(1)": false, "JavaScript:x": false, "data:text/html,x": false, "vbscript:x": false,
 		"file:///etc/passwd": false, "blob:https://e/1": false, "about:blank": false,
 		"docs/x.md": false, "#id": false, "": false, "1app://x": false, "//e": false,
