@@ -580,6 +580,11 @@ func TestBareURLs(t *testing.T) {
 		{"`https://e.com/c` [t](https://e.com/l)", []Piece{{PieceCode, "https://e.com/c", ""}, {PiecePlain, " ", ""}, {PieceLink, "t", "https://e.com/l"}}},
 		{"javascript://x と file:///etc", []Piece{{PiecePlain, "javascript://x と file:///etc", ""}}},
 		{"xhttp: と myapp:// だけ", []Piece{{PiecePlain, "xhttp: と myapp:// だけ", ""}}},
+		{"https://e.com/x[t](https://e.com/y)", []Piece{{PieceBare, "https://e.com/x", "https://e.com/x"}, {PieceLink, "t", "https://e.com/y"}}},
+		{"https://e.com/a,[t](#r1)", []Piece{{PieceBare, "https://e.com/a", "https://e.com/a"}, {PiecePlain, ",", ""}, {PieceLink, "t", "#r1"}}},
+		{"https://e.com/[x]y", []Piece{{PieceBare, "https://e.com/[x]y", "https://e.com/[x]y"}}},
+		{"https://e.com/**a**", []Piece{{PieceBare, "https://e.com/", "https://e.com/"}, {PieceBold, "a", ""}}},
+		{"Xhttps://e.com と xhttp://e.com", []Piece{{PiecePlain, "Xhttps://e.com と xhttp://e.com", ""}}},
 	} {
 		if got := Pieces(x.in); !slices.Equal(got, x.want) {
 			t.Errorf("Pieces(%q) = %+v, want %+v", x.in, got, x.want)
@@ -587,6 +592,12 @@ func TestBareURLs(t *testing.T) {
 	}
 	_, probs, _ := Parse("a javascript://x b https://e/a\n")
 	if len(probs) != 0 {
+		t.Errorf("problems %+v", probs)
+	}
+	// A [title](url) right after a bare URL is its own link: check still
+	// sees a refused scheme there.
+	_, probs, _ = Parse("a https://e.com/x[t](javascript:alert(1))\n")
+	if len(probs) != 1 || !strings.Contains(probs[0].Msg, `scheme "javascript" can't be opened`) {
 		t.Errorf("problems %+v", probs)
 	}
 	if got := LinkURLs("x https://e/a [t](https://e/b)"); !slices.Equal(got, []string{"https://e/b"}) {

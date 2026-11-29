@@ -584,8 +584,8 @@ func Pieces(text string) []Piece {
 		case m[8] >= 0:
 			out = append(out, Piece{Kind: PieceBold, Text: s[m[8]:m[9]]})
 		default:
-			u := BareURL(s[m[10]:m[11]])
-			if Opens(u) && !strings.HasSuffix(u, "://") {
+			u := BareURL(cutBare(s[m[10]:m[11]], s[m[10]:]))
+			if Opens(u) && !strings.HasSuffix(u, "://") && !glued(Scheme(u)) {
 				out = append(out, Piece{Kind: PieceBare, Text: u, URL: u})
 			} else {
 				plain(u)
@@ -595,6 +595,32 @@ func Pieces(text string) []Piece {
 		}
 		s = s[m[1]:]
 	}
+}
+
+// reLinkHead is the head of a [title](url) link.
+var reLinkHead = regexp.MustCompile(`^\[[^\]]+\]\(`)
+
+// cutBare ends a bare URL u (rest: the text from where it starts) before
+// what is not its: a ** (bold starts or ends there), and a [ that starts
+// a [title](url) link (it is read as a link of its own, so check sees its
+// URL).
+func cutBare(u, rest string) string {
+	if i := strings.Index(u, "**"); i >= 0 {
+		u = u[:i]
+	}
+	for i := 0; i < len(u); i++ {
+		if u[i] == '[' && reLinkHead.MatchString(rest[i:]) {
+			return u[:i]
+		}
+	}
+	return u
+}
+
+// glued says whether a bare URL's scheme is a word glued to an http(s)
+// URL (Xhttps://…): letters before http are not a scheme someone wrote,
+// so it is text.
+func glued(scheme string) bool {
+	return scheme != "http" && scheme != "https" && (strings.HasSuffix(scheme, "http") || strings.HasSuffix(scheme, "https"))
 }
 
 // BareURL is where a bare URL u (as ReInline found it) ends: punctuation

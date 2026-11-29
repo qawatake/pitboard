@@ -315,8 +315,9 @@ Text (paragraphs, an Item's contents, text in a Section or Fold):
                                   or more, the g list shows them
     https://... myapp://...       a bare URL (scheme://, no []) is a link
                                   out too, its title the URL; it ends
-                                  before a space, non-ASCII text, and a
-                                  final . , : ; ! ? ' * or unopened ) ].
+                                  before a space, non-ASCII text, **, a
+                                  [title](url), and a final . , : ; ! ?
+                                  ' * or unopened ) ].
                                   One whose scheme can't be opened stays
                                   text (no error). Not in code or [](url)
   Indentation counts from the first text line of the part (of an Item: its
