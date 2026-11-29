@@ -22,8 +22,15 @@ func (a *app) handle(k key) (quit bool) {
 	if k.name == "ctrl+c" {
 		return true
 	}
-	if a.in == nil {
+	if a.in == nil && a.finding == nil {
 		k = imeFree(k)
+	}
+	if a.finding != nil {
+		a.handleFind(k)
+		if a.finding == nil {
+			imeOff() // the search kept or given up: keys again
+		}
+		return false
 	}
 	if a.help {
 		a.handleHelp(k)
@@ -136,8 +143,8 @@ func (a *app) handle(k key) (quit bool) {
 }
 
 // imeFree makes the keys work with a Japanese input method left on, outside
-// the editor: full-width letters and symbols (and the full-width space)
-// become their ASCII keys, and ctrl+n / ctrl+p are down / up (keys that do
+// the editor and the search field: full-width letters and symbols (and the
+// full-width space) become their ASCII keys, ・ is /, and ctrl+n / ctrl+p are down / up (keys that do
 // not go through the input method).
 func imeFree(k key) key {
 	switch {
@@ -145,6 +152,8 @@ func imeFree(k key) key {
 		k.r -= 0xfee0
 	case k.r == 0x3000:
 		k.r = ' '
+	case k.r == 0x30fb:
+		k.r = '/' // ・: what / types with a Japanese input method on
 	case k.name == "ctrl+n":
 		k.name, k.r = "", 'j' // the cursor keys (↑ ↓ scroll the view)
 	case k.name == "ctrl+p":
@@ -249,34 +258,29 @@ func (a *app) enter(pv *view) {
 
 // handleList is the keys on the comments screen: j k move, enter opens
 // the comment (its whole text and what the AI wrote) and closes it, g goes
-// to its line in the report, e x rewrite and take it back, l tab q esc go
-// back to the report.
+// to its line in the report, e x rewrite and take it back, / searches,
+// l tab q esc go back to the report (esc first shows every comment again
+// when the list is narrowed).
 func (a *app) handleList(k key) (quit bool) {
 	ts := a.listed()
-	i := 0
-	for j, t := range ts {
-		if t.N == a.lcur {
-			i = j
-		}
+	i := a.thoughtIn(ts, a.lcur)
+	if i < 0 {
+		i = 0
 	}
 	switch {
 	case k.r == 'l' || k.name == "tab":
 		a.nextView()
+	case k.name == "esc" && a.find != "":
+		a.find, a.lfollow = "", true // the cursor stays on its comment
 	case k.r == 'q' || k.name == "esc":
 		a.view = viewReport
 		a.top().follow = true
+	case k.r == '/' && len(a.b.Pending()) > 0:
+		a.startFind()
 	case k.r == 'j':
-		if i+1 < len(ts) {
-			a.lcur, a.lfollow, a.lahead = ts[i+1].N, true, 1
-		} else {
-			a.ltop++
-		}
+		a.listMove(1)
 	case k.r == 'k':
-		if i > 0 && len(ts) > 0 {
-			a.lcur, a.lfollow, a.lahead = ts[i-1].N, true, -1
-		} else {
-			a.ltop = max(a.ltop-1, 0)
-		}
+		a.listMove(-1)
 	case scrollKey(k, a.t.h) != 0:
 		a.ltop, a.lfollow = max(a.ltop+scrollKey(k, a.t.h), 0), false
 	case k.name == "enter" && len(ts) > 0 && a.lcurShown:
@@ -293,6 +297,26 @@ func (a *app) handleList(k key) (quit bool) {
 		a.wake()
 	}
 	return false
+}
+
+// listMove is j (d 1) and k (-1) on the comments screen: the cursor to
+// the next comment listed; past the last (the first), the screen scrolls.
+func (a *app) listMove(d int) {
+	ts := a.listed()
+	i := a.thoughtIn(ts, a.lcur)
+	if i < 0 {
+		i = 0
+	}
+	switch {
+	case d > 0 && i+1 < len(ts):
+		a.lcur, a.lfollow, a.lahead = ts[i+1].N, true, 1
+	case d > 0:
+		a.ltop++
+	case i > 0 && len(ts) > 0:
+		a.lcur, a.lfollow, a.lahead = ts[i-1].N, true, -1
+	default:
+		a.ltop = max(a.ltop-1, 0)
+	}
 }
 
 // retract takes comment n back (x on the comments screen).

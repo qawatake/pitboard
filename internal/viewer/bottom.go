@@ -21,6 +21,8 @@ func (a *app) bottomLines(n int) []string {
 		return a.packKeys(hs, nil, false)
 	case a.in != nil:
 		return a.editorLines(true)
+	case a.finding != nil && a.onComments():
+		return a.findLines()
 	}
 	if a.jumping && !a.onComments() {
 		return a.jumpLines(a.jumpTo)
@@ -85,6 +87,7 @@ func (a *app) helpRows() []row {
 		{"g (コメント)", "コメントの画面で、そのコメントの行へ (折りたたみは開く。g - で戻る)"},
 		{"x (コメント)", "コメントの画面で、そのコメントを取り消す"},
 		{"e (コメント)", "コメントの画面で、そのコメントを直す (enter で置き換える。esc でやめる)"},
+		{"/ (コメント)", "コメントを探す: 本文・行の題・AI の対応に、空白で区切った語をすべて含むものだけに絞る (打つたびに。大文字小文字・全角半角は同じとみなす)。enter で決める、esc でやめる。絞っている間の esc は、まず絞り込みを解く。日本語入力のままの ・ も /"},
 		{"?", "このキーの一覧"},
 		{"q", "終了 (コメントの画面からは報告へ。ctrl+c はどこでも終了)"},
 		{"", ""},
@@ -146,7 +149,11 @@ type hint struct {
 	// shortD is a word the short form keeps while it fits (then it goes
 	// too).
 	shortD string
-	rank   int // when it is left out on a narrow line (see rankX)
+	rank   int    // when it is left out on a narrow line (see rankX)
+	dst    string // the style of d ("": faint)
+	// keep is never left out, its words with it (the words the comments
+	// are narrowed to, and esc 解除).
+	keep bool
 }
 
 func keyHints(hs []hint) text {
@@ -157,7 +164,11 @@ func keyHints(hs []hint) text {
 		}
 		t = append(t, plainText(h.k, bold)...)
 		if h.d != "" {
-			t = append(t, plainText(" "+h.d, dim)...)
+			st := dim
+			if h.dst != "" {
+				st = h.dst
+			}
+			t = append(t, plainText(" "+h.d, st)...)
 		}
 	}
 	return t
@@ -188,6 +199,11 @@ func (a *app) bottom() []string {
 	}
 	var keys []hint
 	if a.onComments() {
+		if a.find != "" {
+			// Narrowed: the words and how to show every comment again lead,
+			// kept to the end.
+			keys = append(keys, a.foundHints()...)
+		}
 		if t := a.listCur(); t != nil && a.lcurShown {
 			// enter and g, what a comment is for here (read it, go to its
 			// line), outlast e and x.
@@ -200,6 +216,10 @@ func (a *app) bottom() []string {
 				keys = append(keys, hint{k: "g", d: page.WordGo, rank: rankC})
 			}
 			keys = append(keys, commentHints(a.canWrite())...)
+		}
+		if f := page.FindHint(); a.find == "" && len(a.b.Pending()) >= 2 {
+			// The first to go on a narrow line.
+			keys = append(keys, hint{k: f.Key, d: f.Word, rank: page.DropRank(f.Do)})
 		}
 		back := page.ToReport()
 		keys = append(keys, hint{k: back.Key, d: back.Word})
@@ -406,8 +426,11 @@ func (a *app) oneLineKeep(keys []hint, keep, right text) []string {
 	// Too narrow for all: what the person must know to react (the short
 	// form of a kept hint) comes first, then "? キー".
 	var must []hint
-	for _, k := range shorten(keys, false) {
-		if k.short != "" {
+	for i, k := range shorten(keys, false) {
+		switch {
+		case keys[i].keep:
+			must = append(must, keys[i])
+		case k.short != "":
 			must = append(must, k)
 		}
 	}

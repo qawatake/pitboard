@@ -193,6 +193,11 @@ type app struct {
 	lfollow   bool
 	lahead    int // as view.ahead, on the comments screen
 	lcurShown bool
+	// find is the words the comments screen is narrowed to (/; "" none):
+	// kept while the viewer runs, on either screen, never recorded.
+	// finding is the search field, while it is open.
+	find    string
+	finding *finder
 }
 
 // Run opens the board of st, or (st nil) waits for the first session

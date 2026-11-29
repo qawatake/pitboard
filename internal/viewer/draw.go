@@ -185,6 +185,9 @@ func (a *app) draw() {
 		if r := h + a.inAt[0]; r < a.t.h {
 			at = &[2]int{len(banner) + head + r + 1, a.inAt[1] + 1}
 		}
+	} else if a.finding != nil && a.onComments() && !a.help {
+		// The search field: the same, where the next letter goes.
+		at = &[2]int{len(banner) + head + h + 1, a.inAt[1] + 1}
 	}
 	a.t.h = fullH
 	a.t.draw(append(append(banner, lines...), bottom...), at)

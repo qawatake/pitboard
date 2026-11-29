@@ -116,7 +116,7 @@ func Enums() map[string][]string {
 	}
 	var hints []string
 	for _, h := range []string{"open", "close", "read", "answer", "clear", "wait", "comment", "hide", "link", "back",
-		"undo", "next", "jump", "send", "write", "comments", "keys", "edit", "retract", "report", "place", "stop", "newline"} {
+		"undo", "next", "jump", "send", "write", "comments", "keys", "edit", "retract", "report", "place", "stop", "newline", "find", "found", "unfind"} {
 		hints = append(hints, h)
 	}
 	var refusals []string
@@ -152,7 +152,8 @@ var Refusals = map[string]string{
 
 // The order a screen leaves keys out in when its line of keys has no room,
 // lowest first; a key without a rank is kept: g 1 (a line's one link,
-// there to be learned), esc (an answer cleared: the option's own key
+// there to be learned) and / (the comments' search, on the comments
+// screen, where no line has a link), esc (an answer cleared: the option's own key
 // again does it too), u, then x and space, then m, l (to the comments)
 // and ?, g, enter, r and an answer, c. enter and g outlast m and ?
 // (on a phone the line's own keys matter more than the page's). The
@@ -172,7 +173,7 @@ const (
 // DropRank is the rank of the key that does do (0: kept).
 func DropRank(do string) int {
 	switch do {
-	case "link":
+	case "link", "find":
 		return RankLink
 	case "clear":
 		return RankClear

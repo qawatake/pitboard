@@ -472,27 +472,10 @@ const problemsReport = `<Title>誤りのある報告</Title>
 </Section>
 `
 
-// makeFixtures makes every situation.
-func makeFixtures(t *testing.T) *Fixtures {
-	prevLocal := time.Local
-	time.Local = galleryNow.Location()
-	t.Cleanup(func() { time.Local = prevLocal })
-	t.Setenv("PITBOARD_SEND", "")
-	f := &Fixtures{Situations: map[string]*Situation{}, Locked: &OfferJSON{Locked: true, Message: page.MsgMoved}}
-	f.Enums = page.Enums()
-	f.Enums["mode"] = Modes
-	f.Enums["conn"] = Conns
-
-	// dense: one of each part, answered and not, a reaction of each kind,
-	// something to take back and to send.
-	g := newGBoard(t, "dense", denseReport, true)
-	g.react("merge", "y")
-	g.react("unit", "b")
-	g.comment("hook", "", "入れてよい。settings.json は手で直す")
-	f.Situations["dense"] = g.situation("a whole report: every part, reactions, something to send and to take back", false, true)
-
-	// comments: a comment in every state, on lines and on none.
-	g = newGBoard(t, "comments", commentsReport, true)
+// commentsBoard is the board of the comments fixture, as name: a comment
+// in every state, on lines and on none.
+func commentsBoard(t *testing.T, name string) *gboard {
+	g := newGBoard(t, name, commentsReport, true)
 	g.react("u1", "a")
 	c3 := g.comment("c3", "", "読んでください")
 	c4 := g.comment("c4", "", "直してほしい")
@@ -522,7 +505,42 @@ func makeFixtures(t *testing.T) *Fixtures {
 	// The answer on u1 went with the sends above; taken back now, not sent:
 	// 取り消し 未送信.
 	g.undoReact("u1")
+	return g
+}
+
+// makeFixtures makes every situation.
+func makeFixtures(t *testing.T) *Fixtures {
+	prevLocal := time.Local
+	time.Local = galleryNow.Location()
+	t.Cleanup(func() { time.Local = prevLocal })
+	t.Setenv("PITBOARD_SEND", "")
+	f := &Fixtures{Situations: map[string]*Situation{}, Locked: &OfferJSON{Locked: true, Message: page.MsgMoved}}
+	f.Enums = page.Enums()
+	f.Enums["mode"] = Modes
+	f.Enums["conn"] = Conns
+
+	// dense: one of each part, answered and not, a reaction of each kind,
+	// something to take back and to send.
+	g := newGBoard(t, "dense", denseReport, true)
+	g.react("merge", "y")
+	g.react("unit", "b")
+	g.comment("hook", "", "入れてよい。settings.json は手で直す")
+	f.Situations["dense"] = g.situation("a whole report: every part, reactions, something to send and to take back", false, true)
+
+	// comments: a comment in every state, on lines and on none.
+	g = commentsBoard(t, "comments")
 	f.Situations["comments"] = g.situation("comments in every state: unsent, sent, read, doing, hold, done, on a gone line, on none, with an image", false, false)
+
+	// found, notfound: the same comments, searched (/): what the page is
+	// given with ?q= (the comments with the words, and where).
+	g = commentsBoard(t, "found")
+	sit := g.situation("the comments searched for 直", false, false)
+	sit.Page.Found = page.Open(g.st).Find("直")
+	f.Situations["found"] = sit
+	g = commentsBoard(t, "notfound")
+	sit = g.situation("the comments searched for words none has", false, false)
+	sit.Page.Found = page.Open(g.st).Find("みつからない語")
+	f.Situations["notfound"] = sit
 
 	// hidden: every kind hidden, shown with H.
 	g = newGBoard(t, "hidden", hiddenReport, true)
@@ -659,7 +677,7 @@ var (
 // gallery checks the drawn DOM shows it.
 var requiredDifferences = []string{
 	"rights-below", "unpinned", "under-band", "under-band-bare", "text-edge", "under-bar", "at-bottom", "focus-bar",
-	"loose-editor", "editor-empty", "edit-comment", "comments-page", "comments-scrolled", "help-scrolled",
+	"loose-editor", "editor-empty", "edit-comment", "comments-page", "comments-scrolled", "comments-found", "help-scrolled",
 	"image-large", "float-edge", "image-edge", "message", "sent", "index-none", "index-several", "index-gone",
 	"list-tight", "list-loose", "head-runin", "head-def",
 }
