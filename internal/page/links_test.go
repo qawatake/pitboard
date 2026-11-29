@@ -99,7 +99,7 @@ func TestDoorURLIsALink(t *testing.T) {
 	if len(ls) != 2 || ls[0].URL != "myapp://some/place" || ls[0].Opens != OpensApp || ls[0].Num != 1 || ls[1].Target != "other" || ls[1].Num != 2 {
 		t.Fatalf("links %+v", ls)
 	}
-	if b.URLNum(u) != 1 || !slices.Equal(b.LinkNums(u)[u.Text], []int{2}) || len(b.LinkNums(u)) != 1 {
+	if b.URLNum(u) != 1 || !slices.Equal(b.LinkNums(u)[u], []int{2}) || len(b.LinkNums(u)) != 1 {
 		t.Errorf("nums %d %v", b.URLNum(u), b.LinkNums(u))
 	}
 	if w := b.LinkHintWord(ls[0], LinkHintMax); w != "↗ アプリ 別" {
@@ -160,7 +160,7 @@ func TestInlineLinksOut(t *testing.T) {
 	if ls[0].Opens != OpensTab || ls[2].Opens != OpensApp || ls[0].Text != "PR" {
 		t.Errorf("links %+v", ls)
 	}
-	if n := b.LinkNums(a); !slices.Equal(n[a.Text], []int{1, 2}) || !slices.Equal(n[a.Body[0].Text], []int{3, 4, 0}) || b.URLNum(a) != 0 {
+	if n := b.LinkNums(a); !slices.Equal(n[a], []int{1, 2}) || !slices.Equal(n[a.Body[0]], []int{3, 4, 0}) || b.URLNum(a) != 0 {
 		t.Errorf("nums %v %d", n, b.URLNum(a))
 	}
 	if d := b.DestOf(a); d == nil || d.Word != "g で 3 つのリンク" || d.URL != "" {
@@ -247,5 +247,33 @@ func TestSameURLTwiceIsTwoLinks(t *testing.T) {
 	}
 	if d := b.DestOf(report.ByID(b.Report.Nodes, "t")); d == nil || d.Word != "g で 3 つのリンク" {
 		t.Errorf("dest %+v", d)
+	}
+}
+
+// Lines of one row with the same text (two content lines alike, one like
+// the title, one like a head word's body): the spans the browser draws
+// carry 1 to 5, each once.
+func TestSameTextLinesGetTheirOwnDigits(t *testing.T) {
+	b := open(t, "<Title>題</Title>\n<Section title=\"s\">\n<Item id=\"t\">確認 myapp://y\n  - 確認 myapp://y\n  - 確認 myapp://y\n  - **頭**: a myapp://z\n  - a myapp://z\n</Item>\n</Section>\n")
+	it := find(b.Page(false).Things, "t")
+	var nums []int
+	var walk func(ts []*Thing)
+	collect := func(ss []Span) {
+		for _, s := range ss {
+			if s.Style == StyleLink {
+				nums = append(nums, s.Num)
+			}
+		}
+	}
+	walk = func(ts []*Thing) {
+		for _, c := range ts {
+			collect(c.Title)
+			walk(c.Subs)
+		}
+	}
+	collect(it.Title)
+	walk(it.Body)
+	if !slices.Equal(nums, []int{1, 2, 3, 4, 5}) {
+		t.Errorf("span digits %v", nums)
 	}
 }

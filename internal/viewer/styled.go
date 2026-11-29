@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/qawatake/pitboard/internal/page"
+	"github.com/qawatake/pitboard/internal/report"
 )
 
 // Styled text: one style per rune, so that wrapping and truncating can work
@@ -53,9 +54,14 @@ func inline(s, base string) text {
 // is drawn as a Door's URL is: underlined, a hyperlink (OSC 8) to its
 // URL, its digit before it while g waits; one with no scheme is only
 // colored (it is not opened).
-func (a *app) inline(s, base string) text {
+func (a *app) inline(s, base string) text { return a.inlineOf(nil, s, base) }
+
+// inlineOf is inline for text s of line n (its text, or the body of its
+// head word): while g waits on n's row, each link of s carries n's digit
+// for it (page.LinkNums, by line, in order).
+func (a *app) inlineOf(n *report.Node, s, base string) text {
 	var t text
-	nums, k := a.linkNums[s], 0 // the digits of s's links, in order
+	nums, k := a.linkNums[n], 0 // the digits of s's links, in order
 	for _, sp := range page.Spans(s) {
 		st := base
 		switch sp.Style {

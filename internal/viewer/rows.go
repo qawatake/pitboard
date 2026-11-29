@@ -57,7 +57,7 @@ func (a *app) right(pv *view, n *report.Node) text {
 		head := append(append(text{}, re...), plainText(" ", "")...)
 		head = append(head, plainText(r.Option, dim).trunc(answerHead)...)
 		ind := indentOf(n)
-		if long := join(mine(head), st); a.inline(n.Text, "").width() <= a.room(ind, long) {
+		if long := join(mine(head), st); a.inlineOf(n, n.Text, "").width() <= a.room(ind, long) {
 			return long
 		}
 	}
@@ -175,11 +175,11 @@ func (a *app) rows(pv *view) []row {
 				blank()
 			}
 		case report.KindTitle:
-			rows = append(rows, a.textRows(pv, n, 0, a.inline(n.Text, bold))...)
+			rows = append(rows, a.textRows(pv, n, 0, a.inlineOf(n, n.Text, bold))...)
 			rows = append(rows, row{})
 		case report.KindSection:
 			blank()
-			h := a.textRows(pv, n, 0, a.inline(n.Text, bold+cStructure))
+			h := a.textRows(pv, n, 0, a.inlineOf(n, n.Text, bold+cStructure))
 			h[0].jump = n
 			rows = append(rows, h...)
 			if page.EmptySection(n) {
@@ -205,7 +205,7 @@ func (a *app) rows(pv *view) []row {
 			if chosen != "" && n.Label == chosen {
 				mark = plainText("●", bold+cYours)
 			}
-			lns := a.inline(n.Text, "").wrap(a.room(ind, nil) - label.width())
+			lns := a.inlineOf(n, n.Text, "").wrap(a.room(ind, nil) - label.width())
 			rows = append(rows, row{line: a.compose(false, ind, mark, append(label, lns[0]...), nil)})
 			for _, ln := range lns[1:] {
 				rows = append(rows, row{line: a.compose(false, ind+label.width(), nil, ln, nil)})
@@ -240,7 +240,7 @@ func (a *app) rows(pv *view) []row {
 			case heading:
 				base = bold + cStructure
 			}
-			body, right := a.inline(n.Text, base).capped(titleCap), a.right(pv, n)
+			body, right := a.inlineOf(n, n.Text, base).capped(titleCap), a.right(pv, n)
 			if n.Kind == report.KindDoor {
 				body = a.linkTitle(pv, n, body)
 			}
@@ -251,7 +251,7 @@ func (a *app) rows(pv *view) []row {
 			if can && open {
 				// Open: the title in bold, so it stands apart from what it
 				// holds (in the normal weight).
-				body = a.inline(n.Text, base+bold).capped(titleCap)
+				body = a.inlineOf(n, n.Text, base+bold).capped(titleCap)
 			}
 			// A line the cursor cannot stop at cannot be opened either, so
 			// what it holds is always shown.
@@ -310,9 +310,9 @@ func (a *app) rows(pv *view) []row {
 // section headings.
 func (a *app) paraText(n *report.Node, base string) text {
 	if n.Head {
-		return a.inline(n.Text, base+bold+cStructure)
+		return a.inlineOf(n, n.Text, base+bold+cStructure)
 	}
-	return a.inline(n.Text, base)
+	return a.inlineOf(n, n.Text, base)
 }
 
 // listMark is the mark of a list line: its number, or · - · by level.
@@ -387,7 +387,7 @@ func (a *app) listItemOwn(pv *view, ind int, n *report.Node, base string, mark, 
 	extra := max(mark.width()-markW, 0)
 	// Neither the cursor (it only puts its > in the gutter: cursorRow) nor
 	// what is at the right end changes how a line is laid out.
-	out := a.measured(ind, extra, mark, n.Text, base, right)
+	out := a.measured(ind, extra, mark, n, base, right)
 	own := len(out)
 	if n.Inner {
 		out = a.lineRows(pv, n, out) // a row's own key is set by rows
@@ -416,7 +416,7 @@ func (a *app) listLines(pv *view, ind int, ls []*report.Node, base string) []row
 	return out
 }
 
-// measured draws text s (inline Markdown) of a list line or a paragraph
+// measured draws the text (inline Markdown) of n, a list line or a paragraph,
 // after mark, wrapped at the room left but no wider than page.TextMeasure.
 // A line written "**head**: body" that does not fit on one row is drawn
 // as a definition: the head alone on the first row (bold, no colon), the
@@ -425,9 +425,10 @@ func (a *app) listLines(pv *view, ind int, ls []*report.Node, base string) []row
 // comment does not change how the line is laid out: right goes at the end
 // of the first row (the head's, for a definition) when it fits beside it,
 // else on rows of its own under the line.
-func (a *app) measured(indent, extra int, mark text, s, base string, right text) []row {
+func (a *app) measured(indent, extra int, mark text, n *report.Node, base string, right text) []row {
+	s := n.Text
 	w := max(min(a.room(indent, nil)-extra, page.TextMeasure), 4)
-	all := a.inline(s, base)
+	all := a.inlineOf(n, s, base)
 	lns := all.wrap(w)
 	// right beside the first row t, or (below) on rows of its own.
 	var below []row
@@ -441,7 +442,7 @@ func (a *app) measured(indent, extra int, mark text, s, base string, right text)
 	if head, body, ok := page.HeadWord(s); ok && len(lns) > 1 {
 		ht := a.inline("**"+head+"**", base)
 		out := []row{{line: a.compose(false, indent, mark, ht, beside(ht))}}
-		for _, ln := range a.inline(body, base).wrap(max(w-markW, 4)) {
+		for _, ln := range a.inlineOf(n, body, base).wrap(max(w-markW, 4)) {
 			out = append(out, row{line: a.compose(false, indent+extra+markW, nil, ln, nil), cont: true})
 		}
 		return append(out, below...)
@@ -583,7 +584,7 @@ func (a *app) contents(pv *view, n *report.Node, ind int) []row {
 			if b.Head {
 				rows = append(rows, a.textRows(pv, b, ind, a.paraText(b, base))...)
 			} else {
-				rows = append(rows, a.lineRows(pv, b, a.measured(ind, 0, nil, b.Text, base, a.right(pv, b)))...)
+				rows = append(rows, a.lineRows(pv, b, a.measured(ind, 0, nil, b, base, a.right(pv, b)))...)
 			}
 		case report.KindCode:
 			rows = append(rows, a.codeRows(pv, b, ind+markW)...)

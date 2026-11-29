@@ -292,3 +292,30 @@ func TestSameURLTwiceInAWrappedTitle(t *testing.T) {
 		t.Errorf("opened %q", got)
 	}
 }
+
+const sameLinesSrc = "<Title>題</Title>\n<Section title=\"s\">\n<Item id=\"t\">確認 myapp://y\n  - 確認 myapp://y\n  - 確認 myapp://y\n  - **頭**: a myapp://z\n  - a myapp://z\n</Item>\n</Section>\n"
+
+// Lines of one row with the same text (two content lines alike, one like
+// the title, one like a head word's body) each draw their own digits:
+// 1 to 5, each once.
+func TestSameTextLinesDrawTheirOwnDigits(t *testing.T) {
+	st := testStore(t)
+	os.WriteFile(st.ReportPath(), []byte(sameLinesSrc), 0o644)
+	a := testApp(t, st)
+	a.render()
+	pv := a.top()
+	pv.cur = "t"
+	pv.open["t"] = true
+	a.handle(key{r: 'g'})
+	ls, _ := screen(t, a)
+	body := strings.Join(ls[:len(ls)-2], "\n")
+	want := []string{"確認 1myapp://y", "確認 2myapp://y", "確認 3myapp://y", "4myapp://z", "a 5myapp://z"}
+	at := -1
+	for _, w := range want {
+		i := strings.Index(body, w)
+		if i <= at || strings.Count(body, w) != 1 {
+			t.Fatalf("%q not once, after the one before:\n%s", w, body)
+		}
+		at = i
+	}
+}

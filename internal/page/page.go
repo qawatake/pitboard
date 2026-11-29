@@ -402,7 +402,7 @@ func (b *Board) thing(n *report.Node, comments map[int]*Comment) *Thing {
 		t.Mark, t.Bar = b.MarkOf(n), b.LookBar(n)
 		t.Right = b.RightOf(n)
 		if t.Links = b.LinksOf(n); len(t.Links) > 0 {
-			b.rowLinks(t.Title, b.LinkNums(n)[n.Text])
+			b.rowLinks(t.Title, b.LinkNums(n)[n])
 		}
 		t.Dest = b.DestOf(n)
 		return t
@@ -415,12 +415,12 @@ func (b *Board) thing(n *report.Node, comments map[int]*Comment) *Thing {
 	t.Dest = b.DestOf(n)
 	if len(t.Links) > 0 {
 		nums := b.LinkNums(n)
-		b.rowLinks(t.Title, nums[n.Text])
+		b.rowLinks(t.Title, nums[n])
 		var walk func(ts []*Thing)
 		walk = func(ts []*Thing) {
 			for _, c := range ts {
 				if c.Node != nil {
-					b.rowLinks(c.Title, nums[c.Node.Text])
+					b.rowLinks(c.Title, nums[c.Node])
 				}
 				walk(c.Subs)
 			}

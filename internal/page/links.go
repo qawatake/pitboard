@@ -50,22 +50,22 @@ func (b *Board) LinksOf(n *report.Node) []Link {
 }
 
 // LinkNums is the digits of n's links as they are drawn (while g waits):
-// by a line's text (n's title, a line of its contents, and the body of
-// one with a head word, HeadWord), the digit of each of its inline links
-// (report.InlineLinks: the link spans of page.Spans, in order), 0 for
-// one that has none.
-func (b *Board) LinkNums(n *report.Node) map[string][]int {
+// by line (n itself for its title, and each line of its contents), the
+// digit of each of its inline links (report.InlineLinks: the link spans
+// of page.Spans, in order), 0 for one that has none. A line with a head
+// word (HeadWord) has the same links in its body: the head holds none.
+func (b *Board) LinkNums(n *report.Node) map[*report.Node][]int {
 	_, nums := b.links(n)
 	return nums
 }
 
 // links is LinksOf and LinkNums.
-func (b *Board) links(n *report.Node) ([]Link, map[string][]int) {
+func (b *Board) links(n *report.Node) ([]Link, map[*report.Node][]int) {
 	if n == nil || n.Inner {
 		return nil, nil // a line of a body: its links are its row's
 	}
 	var out []Link
-	nums := map[string][]int{}
+	nums := map[*report.Node][]int{}
 	num := func() int {
 		if len(out) <= MaxLinks {
 			return len(out)
@@ -76,8 +76,8 @@ func (b *Board) links(n *report.Node) ([]Link, map[string][]int) {
 		out = append(out, Link{Text: report.PlainOf(n.Text), URL: n.URL, Opens: o})
 		out[0].Num = num()
 	}
-	add := func(text string) {
-		ls := report.InlineLinks(text)
+	add := func(line *report.Node) {
+		ls := report.InlineLinks(line.Text)
 		ds := make([]int, len(ls))
 		for i, l := range ls {
 			if id, row := strings.CutPrefix(l.URL, "#"); row {
@@ -93,19 +93,15 @@ func (b *Board) links(n *report.Node) ([]Link, map[string][]int) {
 			ds[i] = num()
 			out[len(out)-1].Num = ds[i]
 		}
-		// The same text twice in one row: the first's digits.
-		if _, ok := nums[text]; !ok && len(ls) > 0 {
-			nums[text] = ds
-			if _, body, ok := HeadWord(text); ok {
-				nums[body] = ds // a head word holds no link
-			}
+		if len(ls) > 0 {
+			nums[line] = ds
 		}
 	}
-	add(n.Text)
+	add(n)
 	var walk func(ns []*report.Node)
 	walk = func(ns []*report.Node) {
 		for _, c := range ns {
-			add(c.Text)
+			add(c)
 			walk(c.Subs)
 		}
 	}

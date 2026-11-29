@@ -157,9 +157,9 @@ type app struct {
 	jumping bool
 	jumpTo  []*report.Node
 	// jumpLinks is, while g waits, the cursor line's jumps (their
-	// digits); linkNums the digits by line text while the rows are drawn (page.LinkNums).
+	// digits); linkNums the digits by line while the rows are drawn (page.LinkNums).
 	jumpLinks []page.Link
-	linkNums  map[string][]int
+	linkNums  map[*report.Node][]int
 	// kbd is set when the terminal answered that it tells keys apart
 	// (kitty keyboard protocol): shift+enter is then a key of its own.
 	kbd  bool
