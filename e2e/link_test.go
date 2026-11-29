@@ -242,3 +242,45 @@ func TestAppLinkInAnItemTitleOpens(t *testing.T) {
 	v.Until("the bare URL opened", func() bool { return read() == "1\nmyapp://some/place\n1\nmyapp://bare/place\n" })
 	v.WaitCursorOn("アプリで開く")
 }
+
+// The same URL twice in an Item title that wraps, as [text](url) and
+// bare: g gives them 1 and 2 (numbered on through the wrap), and either
+// digit hands that URL to the OS's open command.
+func TestSameURLTwiceGetsTwoDigits(t *testing.T) {
+	t.Parallel()
+	s := newSandbox(t)
+	bin := filepath.Join(s.home, "fakebin")
+	if err := os.Mkdir(bin, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	opened := filepath.Join(s.home, "opened")
+	for _, name := range []string{"open", "xdg-open"} {
+		writeFile(t, filepath.Join(bin, name), "#!/bin/sh\nprintf '%s\\n' \"$#\" \"$@\" >> "+opened+"\n")
+		if err := os.Chmod(filepath.Join(bin, name), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	s.env["PATH"] = bin + ":" + s.env["PATH"]
+	ss := s.session("abcdef12345")
+	ss.write("<Title>題</Title>\n<Section title=\"s\">\n  <Item id=\"t\">[アプリで開く](myapp://x) とても長い題がここに続いて、画面の幅では一行に入りきらずに折り返すので、二つ目は下の段に来る。同じ所 myapp://x\n    中身\n  </Item>\n</Section>\n")
+	v := ss.view(60, 20)
+	v.WaitFor("アプリで開く")
+	read := func() string {
+		b, _ := os.ReadFile(opened)
+		return string(b)
+	}
+	v.MoveTo("アプリで開く")
+	v.WaitBottom("g で 2 つのリンク")
+	v.Keys("g")
+	v.WaitFor("1アプリで開く")
+	v.WaitFor("2myapp://x")
+	if r1, _ := v.Find("1アプリで開く"); func() bool { r2, _ := v.Find("2myapp://x"); return r2 <= r1 }() {
+		t.Errorf("the second link is not on a lower line:\n%s", strings.Join(v.Lines(), "\n"))
+	}
+	v.Keys("2")
+	v.Until("2 opened the URL", func() bool { return read() == "1\nmyapp://x\n" })
+	v.Keys("g")
+	v.WaitFor("1 ↗ myapp://x")
+	v.Keys("1")
+	v.Until("1 opened the URL", func() bool { return read() == "1\nmyapp://x\n1\nmyapp://x\n" })
+}

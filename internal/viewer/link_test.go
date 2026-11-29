@@ -257,3 +257,38 @@ func TestAppLinkInAnItemTitle(t *testing.T) {
 		t.Errorf("cur %q msg %q", pv.cur, a.msg)
 	}
 }
+
+// Two links to the same URL in a title that wraps, written [text](url)
+// and bare: each its own digit, numbered on through the wrap, and both
+// open that URL.
+func TestSameURLTwiceInAWrappedTitle(t *testing.T) {
+	st := testStore(t)
+	title := "[アプリで開く](myapp://x) とても長い題がここに続いて、画面の幅では一行に入りきらずに折り返してしまうので、二つ目のリンクは下の段に来る。こちらも同じ所 myapp://x"
+	os.WriteFile(st.ReportPath(), []byte("<Title>題</Title>\n<Section title=\"s\">\n<Item id=\"t\">"+title+"\n  中身\n</Item>\n</Section>\n"), 0o644)
+	a := testApp(t, st)
+	a.t.w = 60
+	a.render()
+	pv := a.top()
+	pv.cur = "t"
+	var got []string
+	prev := startOpen
+	startOpen = func(u string) error { got = append(got, u); return nil }
+	t.Cleanup(func() { startOpen = prev })
+
+	ls, _ := screen(t, a)
+	if b := ls[len(ls)-1]; !strings.Contains(b, "g で 2 つのリンク") {
+		t.Errorf("hint line %q", b)
+	}
+	a.handle(key{r: 'g'})
+	ls, _ = screen(t, a)
+	one, two := rowOf(ls, "1アプリで開く"), rowOf(ls, "2myapp://x")
+	if one < 0 || two <= one {
+		t.Fatalf("digits not 1 then 2 on a lower line (%d, %d):\n%s", one, two, strings.Join(ls, "\n"))
+	}
+	a.handle(key{r: '1'})
+	a.handle(key{r: 'g'})
+	a.handle(key{r: '2'})
+	if strings.Join(got, " ") != "myapp://x myapp://x" {
+		t.Errorf("opened %q", got)
+	}
+}

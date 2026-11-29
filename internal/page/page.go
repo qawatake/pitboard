@@ -402,7 +402,7 @@ func (b *Board) thing(n *report.Node, comments map[int]*Comment) *Thing {
 		t.Mark, t.Bar = b.MarkOf(n), b.LookBar(n)
 		t.Right = b.RightOf(n)
 		if t.Links = b.LinksOf(n); len(t.Links) > 0 {
-			b.rowLinks(t.Title, b.LinkNums(n))
+			b.rowLinks(t.Title, b.LinkNums(n)[n.Text])
 		}
 		t.Dest = b.DestOf(n)
 		return t
@@ -415,11 +415,13 @@ func (b *Board) thing(n *report.Node, comments map[int]*Comment) *Thing {
 	t.Dest = b.DestOf(n)
 	if len(t.Links) > 0 {
 		nums := b.LinkNums(n)
-		b.rowLinks(t.Title, nums)
+		b.rowLinks(t.Title, nums[n.Text])
 		var walk func(ts []*Thing)
 		walk = func(ts []*Thing) {
 			for _, c := range ts {
-				b.rowLinks(c.Title, nums)
+				if c.Node != nil {
+					b.rowLinks(c.Title, nums[c.Node.Text])
+				}
 				walk(c.Subs)
 			}
 		}
@@ -478,23 +480,29 @@ func (b *Board) comment(t *board.Thought) *Comment {
 }
 
 // rowLinks makes the jumps among spans what they are: a link to a
-// row in the report gets its Target (and its digit from nums); one to a
-// row no longer there is plain text. A link out that opens gets its
-// digit (nums by URL).
-func (b *Board) rowLinks(spans []Span, nums map[string]int) {
+// row in the report gets its Target; one to a row no longer there is
+// plain text. Each link (a jump, or a link out that opens) gets its digit
+// from nums, the digits of the line's links in order (LinkNums).
+func (b *Board) rowLinks(spans []Span, nums []int) {
+	k := 0 // which link span of the line
 	for i := range spans {
 		s := &spans[i]
 		if s.Style != StyleLink {
 			continue
 		}
+		d := 0
+		if k < len(nums) {
+			d = nums[k]
+		}
+		k++
 		if s.Target != "" {
-			s.Num = nums[s.Target]
+			s.Num = d
 			continue
 		}
 		id, ok := strings.CutPrefix(s.URL, "#")
 		if !ok {
 			if s.Opens != "" {
-				s.Num = nums[s.URL] // a link out: by its URL
+				s.Num = d
 			}
 			continue
 		}
@@ -502,7 +510,7 @@ func (b *Board) rowLinks(spans []Span, nums map[string]int) {
 			s.Style, s.URL = StylePlain, ""
 			continue
 		}
-		s.URL, s.Target, s.Num = "", id, nums[id]
+		s.URL, s.Target, s.Num = "", id, d
 	}
 }
 

@@ -55,17 +55,23 @@ func inline(s, base string) text {
 // colored (it is not opened).
 func (a *app) inline(s, base string) text {
 	var t text
+	nums, k := a.linkNums[s], 0 // the digits of s's links, in order
 	for _, sp := range page.Spans(s) {
 		st := base
 		switch sp.Style {
 		case page.StyleCode:
 			// the normal color: the palette has no meaning for code
 		case page.StyleLink:
+			d := 0
+			if k < len(nums) {
+				d = nums[k]
+			}
+			k++
 			id, row := strings.CutPrefix(sp.URL, "#")
 			switch {
 			case !row && page.OpensOf(sp.URL) != "":
 				st += cStructure + ul
-				if n := a.linkNums[sp.URL]; n > 0 {
+				if n := d; n > 0 {
 					t = append(t, plainText(strconv.Itoa(n), base+bold+cStructure).hyperlink(sp.URL)...)
 				}
 				t = append(t, plainText(sp.Text, st).hyperlink(sp.URL)...)
@@ -76,7 +82,7 @@ func (a *app) inline(s, base string) text {
 				// plain
 			default:
 				st += cStructure + ul
-				if n := a.linkNums[id]; n > 0 {
+				if n := d; n > 0 {
 					t = append(t, rowCells(plainText(strconv.Itoa(n), base+bold+cStructure))...)
 				}
 				t = append(t, rowCells(plainText(sp.Text, st))...)
