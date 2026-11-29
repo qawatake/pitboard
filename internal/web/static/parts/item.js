@@ -28,7 +28,7 @@ export function draw(cx, t, opts) {
   });
 }
 
-export const covers = {"kind": {"item": ["openable, closed; 未送信"]}, "mark": {"none": ["nothing to open; doing (作業中)"], "new": ["unread ● (a reply: title starts \"> \")"]}, "state": {"todo": ["openable, closed; 未送信"], "doing": ["nothing to open; doing (作業中)"], "done": ["done"]}, "tone": {"quiet": ["既読 (quiet)"], "need": ["openable, closed; 未送信"], "move": ["nothing to open; doing (作業中)"]}};
+export const covers = {"kind": {"item": ["openable, closed; 未送信"]}, "mark": {"none": ["nothing to open; doing (作業中)"], "new": ["unread ● (a reply: title starts \"> \")", "an unread Look inside: ● on its row, ● then │ on its lines"]}, "state": {"todo": ["openable, closed; 未送信"], "doing": ["nothing to open; doing (作業中)"], "done": ["done"]}, "tone": {"quiet": ["既読 (quiet)"], "need": ["openable, closed; 未送信"], "move": ["nothing to open; doing (作業中)"]}};
 
 export const differences = {"rights-below": ["narrow: right words on a line of their own"]};
 
@@ -49,4 +49,5 @@ export const variants = [
   { name: 'long title, long right word', fixture: 'long', pick: 'url' },
   { name: 'long, open: URL, letters, list, code', fixture: 'long', pick: 'url', open: true },
   { name: 'narrow: right words on a line of their own', fixture: 'long', pick: 'url', w: 390 },
+  { name: 'an unread Look inside: ● on its row, ● then │ on its lines', pick: 'revised', open: true },
 ];

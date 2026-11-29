@@ -49,6 +49,9 @@ var parts = map[string]partSpec{
 	"Fold":    {attrs: map[string]bool{"title": true, "id": false, "look": false}, parents: []string{"", "Section", "Fold"}, holdsAny: true},
 	"Notice":  {attrs: map[string]bool{"id": true, "at": false}, parents: []string{""}},
 	"Code":    {attrs: map[string]bool{"lang": false}, parents: []string{"", "Section", "Fold", "Item", "Notice"}},
+	// Look wraps lines of text: it is no part of its own (its lines are
+	// the part's around it), only what they are marked with.
+	"Look": {attrs: map[string]bool{}, parents: []string{"", "Section", "Fold", "Item"}},
 }
 
 // AtLayout is how a Notice's at is written: local time to the minute.
@@ -56,7 +59,7 @@ const AtLayout = "2006-01-02 15:04"
 
 // partNames is every part, in the order the format introduces them, for
 // messages (TestPartNamesListEveryPart keeps it in step with parts).
-var partNames = []string{"Title", "Section", "Item", "Ask", "Option", "Link", "Fold", "Notice", "Code"}
+var partNames = []string{"Title", "Section", "Item", "Ask", "Option", "Link", "Fold", "Notice", "Code", "Look"}
 
 var (
 	reOpen     = regexp.MustCompile(`^<([A-Z][A-Za-z0-9]*)((?:\s+[A-Za-z_][A-Za-z0-9_-]*="[^"]*")*)\s*>(.*)$`)
@@ -102,6 +105,13 @@ type frame struct {
 	cols []int // where each open list line's mark was written (rel)
 	brk  bool
 	gap  bool
+	// A <Look> (n is nil: its lines go in the part around it): look is
+	// what they are marked with (nil when the Look is misplaced: its
+	// lines are read, not marked), shift how much deeper than the tag its
+	// first text line is written (-1 until there is one), taken off its
+	// lines, so the lines read the same indented under the tag or not.
+	look  *Look
+	shift int
 }
 
 type reportParser struct {
@@ -157,6 +167,7 @@ func (p *reportParser) top() *frame {
 
 // add puts n into the part f holds it in.
 func (p *reportParser) add(f *frame, n *Node) {
+	p.wrap(n)
 	switch {
 	case f.n == nil:
 		p.nodes = append(p.nodes, n)
@@ -197,6 +208,7 @@ func parseReportUnsafe(src string) ([]*Node, []Problem) {
 		}
 	}
 	assignKeys(p.nodes)
+	lookKeys(p.nodes)
 	setDepth(p.nodes, 0)
 	sort.SliceStable(p.probs, func(i, j int) bool { return p.probs[i].Line < p.probs[j].Line })
 	return p.nodes, p.probs
@@ -261,8 +273,17 @@ func (p *reportParser) line(no int, raw string) {
 }
 
 func (p *reportParser) open(no int, raw, trim string) {
-	p.top().para, p.top().list, p.top().cols = nil, nil, nil
 	m := reOpen.FindStringSubmatch(trim)
+	if m != nil && m[1] == "Look" {
+		p.openLook(no, raw, m[2], m[3])
+		return
+	}
+	p.top().para, p.top().list, p.top().cols = nil, nil, nil
+	if m != nil && m[1] != "Code" && p.looking() != nil {
+		if _, known := parts[m[1]]; known {
+			p.errf(no, `<Look> wraps lines of text only: put look="y" on the row instead (<%s> inside <Look>)`, m[1])
+		}
+	}
 	if m == nil {
 		name := reOpenAny.FindStringSubmatch(trim)[1]
 		gt := strings.IndexByte(trim, '>')
@@ -437,6 +458,42 @@ func (p *reportParser) open(no int, raw, trim string) {
 	p.rest(no, name, rest)
 }
 
+// openLook opens a <Look>: no part of its own, so the text around it goes
+// on (a list too: wrapping one line of a list keeps it one list), but a
+// paragraph ends at the tag. Text on the tag's line is at the tag's
+// indentation.
+func (p *reportParser) openLook(no int, raw, attrText, rest string) {
+	for _, a := range reAttr.FindAllStringSubmatch(attrText, -1) {
+		p.errf(no, "<Look> has no attribute %q", a[1])
+	}
+	indent := len(raw) - len(strings.TrimLeft(raw, " \t"))
+	f := &frame{name: "Look", line: no, indent: indent, shift: -1}
+	top := p.top()
+	switch {
+	case p.looking() != nil:
+		p.errf(no, "<Look> cannot be inside <Look>: one Look wraps all the lines to look at")
+	case top.name == "Notice":
+		p.errf(no, "<Look> cannot be inside <Notice> (a notice is always in view: it gets no marks)")
+	case !contains(parts["Look"].parents, top.name):
+		p.errf(no, "<Look> cannot be inside <%s>", top.name)
+	default:
+		f.look = &Look{line: no}
+	}
+	top.para, top.brk = nil, false
+	p.stack = append(p.stack, f)
+	rest = strings.TrimSpace(rest)
+	if rest == "" {
+		return
+	}
+	p.indent = indent
+	if m := reTail.FindStringSubmatch(rest); m != nil {
+		p.text(no, m[1])
+		p.close(no, p.partName(no, m[2]))
+		return
+	}
+	p.text(no, rest)
+}
+
 // rest is what follows an opening tag on its line: the first line of text,
 // possibly with the closing tag.
 func (p *reportParser) rest(no int, name, rest string) {
@@ -484,6 +541,15 @@ func (p *reportParser) close(no int, name string) {
 func (p *reportParser) pop() {
 	f := p.stack[len(p.stack)-1]
 	p.stack = p.stack[:len(p.stack)-1]
+	if f.name == "Look" {
+		// The tag ends a paragraph (not a list), as it began one.
+		top := p.top()
+		top.para, top.brk = nil, false
+		if f.look != nil && len(f.look.Lines) == 0 {
+			p.errf(f.line, "<Look> has no text: wrap the lines the person should look at")
+		}
+		return
+	}
 	n := f.n
 	if n == nil {
 		return
@@ -523,6 +589,9 @@ func (p *reportParser) text(no int, s string) {
 		f.n.Text = joinLines(f.n.Text, s)
 		return
 	case (f.name == "Item" || f.name == "Ask" || f.name == "Notice") && !f.titled:
+		if l := p.looking(); l != nil && l.look != nil {
+			p.errf(no, `<Look> wraps the contents of an <%s>, not its title: put look="y" on it instead`, f.name)
+		}
 		f.n.Text, f.titled = s, true
 		return
 	case f.name == "Ask":
@@ -538,6 +607,14 @@ func (p *reportParser) block(no int, f *frame, s string) {
 	brk := p.brk
 	if brk && strings.HasSuffix(s, "\\") {
 		s = strings.TrimSpace(strings.TrimSuffix(s, "\\"))
+	}
+	// Inside a Look, the lines count as written at the tag's place when
+	// they are indented under it.
+	if l := p.looking(); l != nil && p.indent >= 0 {
+		if l.shift < 0 {
+			l.shift = max(p.indent-l.indent, 0)
+		}
+		p.indent = max(p.indent-l.shift, min(p.indent, l.indent))
 	}
 	// Indentation counts from the part's first text line.
 	rel := 0
@@ -602,6 +679,7 @@ func (p *reportParser) block(no int, f *frame, s string) {
 		} else {
 			parent := f.list[level-1]
 			parent.Subs = append(parent.Subs, n)
+			p.wrap(n)
 		}
 		f.list = append(f.list[:level], n)
 		f.cols = append(f.cols[:level], rel)
@@ -628,6 +706,32 @@ func (p *reportParser) block(no int, f *frame, s string) {
 	f.para = &Node{Kind: KindPara, Text: s, line: no, Gap: gap}
 	f.brk = brk
 	p.add(f, f.para)
+}
+
+// looking is the frame of the <Look> that text read now is in: the
+// innermost Look with no part opened inside it (nil when none).
+func (p *reportParser) looking() *frame {
+	for i := len(p.stack) - 1; i >= 0; i-- {
+		f := p.stack[i]
+		if f.name == "Look" && f.n == nil {
+			return f
+		}
+		if f.n != nil {
+			return nil
+		}
+	}
+	return nil
+}
+
+// wrap marks n, a line of text, with the <Look> it is read in.
+func (p *reportParser) wrap(n *Node) {
+	if n.Kind != KindPara && n.Kind != KindPlain && n.Kind != KindCode {
+		return
+	}
+	if f := p.looking(); f != nil && f.look != nil {
+		n.Wrap = f.look
+		f.look.Lines = append(f.look.Lines, n)
+	}
 }
 
 func (p *reportParser) innermost() *frame {

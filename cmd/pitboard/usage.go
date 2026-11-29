@@ -132,6 +132,7 @@ Writing report.md:
 
       <Item id="a-cli" look="y">> When does the CLI come?
         Next, after the viewer: [Add the CLI](#cli)
+        <Look>It needs the hook first, so it moved one step back.</Look>
       </Item>
     </Section>
 
@@ -153,7 +154,7 @@ Writing report.md:
 
   Parts (anything else is an error; every attribute: pitboard help format):
     Title     the page title, one line
-    Section   title (required). Holds Item Ask Link Code Fold and text.
+    Section   title (required). Holds Item Ask Link Code Fold Look and text.
               At the top level only.
     Fold      title (required), id (optional). Holds what a Section holds;
               may be at the top, in a Section or in a Fold. Starts closed.
@@ -169,14 +170,16 @@ Writing report.md:
     Notice    id (required), at="YYYY-MM-DD HH:MM". Shown above the page, in
               yellow. At the top level only, 3 at most.
     Code      lang (optional; "diff" is colored). Raw until </Code>.
+    Look      wraps text and Code to show the person: see Marks.
   id: 1-16 of a-z 0-9 -, unique in the page. The person answers an Ask,
   writes thoughts on any row with an id, hides lines and says they read them.
 
-  Marks: a yellow ● beside each Ask not answered yet, and a green ● beside
-  each look="y" line the person has not read since it last changed (rewriting
-  it marks it unread again). Only the person clears them. So: make an Ask of
-  exactly what you need answered, and put look="y" exactly on what you need
-  read (an answer you wrote, a result to check), never on progress lines.
+  Marks: a yellow ● beside each Ask not answered yet; a green ● beside a
+  look="y" line (its title, state, status or note) and the lines you
+  wrap in <Look>...</Look>, until the person reads them. So: make an Ask
+  of exactly what you need answered, put look="y" on a line new as a
+  whole (an answer, a result to check), and wrap in <Look> only what you
+  changed in a line they saw. Never mark progress lines.
 
 A layout to start from:
   The layout is yours; this is a starting point. From the top:
@@ -227,6 +230,8 @@ Manners:
     answer the person replied to once you judge it settled. When an answer
     says work is queued or in progress, link to that row ([Add the CLI](#cli))
     instead of restating it.
+    Revising an answer they saw, keep its title and wrap what changed in
+    <Look> (only that shows them the change).
   - Put a link in the line that needs it (in its contents, or a Link right
     under it); never make a section of links.
   - What arrives from the board is answered in the report; in the chat say
@@ -344,14 +349,16 @@ Parts (anything else is an error):
             shows it above the page, in yellow, however far the person
             scrolls; the title is never cut.
   Title     the page title, one line
-  Section   title="..." (required). Holds Item Ask Link Code Fold and text.
+  Section   title="..." (required). Holds Item Ask Link Code Fold Look and text.
             Not inside another Section or a Fold.
   Item      id (required), state = todo (default) | doing | done,
             status (a short word shown at the right end),
             note (why the status; shown when opened),
             wait="you" (it cannot move on until the person does
             something; not on a done Item),
-            look="y" (you want the person to read it: see Marks).
+            look="y" (you want the person to read it: see Marks;
+            changing its contents does not mark it again: wrap the
+            change in Look).
             The status is colored by attributes, not by its words:
             yellow with wait="you" (needs the person), green when
             state="doing" (moving), faint otherwise (queued, on hold).
@@ -379,6 +386,17 @@ Parts (anything else is an error):
             closed.
   Code      lang (optional; "diff" is colored). Raw until </Code>; the
             indentation of the <Code> tag is removed from its lines.
+  Look      no attributes. Wraps lines of text (and Code) inside an Item,
+            or text in a Section, a Fold or the top level: the part you
+            want the person to look at, e.g. what you changed in an answer.
+            One line works too: <Look>the new sentence</Look>. Not around
+            a part (use look="y" on it), not around an Item's title, not
+            in a Notice, not in another Look. The tags are not shown and
+            change nothing in how the lines read (a tag ends a paragraph,
+            not a list; lines indented under <Look> read as if they were
+            not); the wrapped lines get a green ● (the first) and a green
+            │ (the others), and the Item or Fold holding them a green ●,
+            until the person reads them.
   id: 1-16 of a-z 0-9 -, unique in the page. The person acts on Item, Ask,
   Link and Notice through their id: an Option key on an Ask (the one way to
   answer), and thoughts written on any of them; they may also hide a line
@@ -393,8 +411,13 @@ Marks: the board puts a yellow ● beside each Ask not answered yet (on
   not. space takes them to the nearest marked line below the cursor
   (yellow, green, or an Item with wait="you"; all alike), from the top
   when there is none below. Lines without look="y" get no green mark,
-  whatever changes. Rewriting a look="y" line (title, state, status, note,
-  contents) marks it unread again.
+  whatever changes. Rewriting a look="y" line's title, state, status or
+  note marks it unread again; rewriting its contents does not. To show
+  what you changed inside, wrap those lines in <Look>; the person reads
+  them with r on one of them (or on the Item, which reads all it holds).
+  A Look counts as one in the unread count, however many lines it wraps.
+  Leave a read <Look> in place (it shows nothing once read; removing it
+  marks nothing either); rewrite inside it and it is unread again.
 
 Hidden lines: the viewer hides a line by what it says: when you change its
   title, state or status, it shows again as new. Changing only its

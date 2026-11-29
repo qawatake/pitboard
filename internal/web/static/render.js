@@ -14,7 +14,7 @@
 // lines of their own, and says which open notices are too tall to pin.
 
 import { el } from './dom.js';
-import { patch, rightOf } from './parts/row.js';
+import { markOf, patch, rightOf } from './parts/row.js';
 import { isOpen, words } from './state.js';
 import * as notice from './parts/notice.js';
 import * as section from './parts/section.js';
@@ -144,6 +144,12 @@ function line(cx, t, box) {
   box.tabIndex = -1;
   const r = t.Right || {};
   if (r.Input && r.Input.Text && !box.querySelector(':scope > .right')) box.appendChild(rightOf(t, false));
+  // A line of an unread Look: its mark in the mark column (marks puts it
+  // there, however deep the line is).
+  if (t.Mark === 'new' && !box.querySelector(':scope > .dot')) {
+    box.classList.add('marked');
+    box.prepend(markOf(t));
+  }
   cx.rows.set(t.Key, box);
   if (cx.collect) cx.collect.push([t, box]);
   return box;
@@ -211,6 +217,19 @@ function hang(e) {
   e.style.setProperty('--cur-x', (e.getBoundingClientRect().left - col) + 'px');
 }
 
+// marks puts the mark of each marked line of text (an unread Look's) in
+// the mark column, the one a row's ● is in: one column right of the
+// cursor's (hang), wherever the line's indent puts it (--mark-x).
+function marks(app) {
+  const b = app.querySelector('.board');
+  if (!b) return;
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  const col = b.getBoundingClientRect().left + rem;
+  for (const e of b.querySelectorAll('.line.marked')) {
+    e.style.setProperty('--mark-x', (e.getBoundingClientRect().left - col) + 'px');
+  }
+}
+
 // render draws (page, ui) into app (made by createApp). only: 'cursor'
 // when nothing but the cursor (and the bar, which follows it) changed:
 // the same result, without walking the report.
@@ -252,6 +271,7 @@ export function render(app, page, ui, memo, env, only) {
   comments.draw(cx, q(app, '.cpage'));
   memo.rows = cx.rows;
   cursor(cx);
+  marks(app);
   editor.place(cx, app);
   help.draw(cx, q(app, '.help'));
   image.draw(cx, q(app, '.viewer'));
@@ -273,6 +293,7 @@ export function renderPart(app, page, ui, memo, env, ts) {
   patch(q(app, '.board'), top ? things(cx, rest, true) : things(cx, rest, false));
   memo.rows = cx.rows;
   cursor(cx);
+  marks(app);
 }
 
 // lines is how many lines box e takes (its line height from CSS).
@@ -401,6 +422,7 @@ export function fit(app, page, ui) {
   // A narrower page has a narrower gutter: the line's > follows it.
   const cur = app.querySelector('.board .line.cur');
   if (cur) hang(cur);
+  marks(app);
   const h = app.clientHeight;
   let changed = false;
   const unpinned = { ...ui.unpinned };

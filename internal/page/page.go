@@ -119,6 +119,10 @@ type Thing struct {
 	CanOpen bool    `json:",omitempty"`
 	Actions Actions `json:",omitzero"`
 	Mark    Mark    `json:",omitempty"`
+	// Bar: a line of an unread Look after its first (Board.LookBar): a
+	// bar (│) in the mark's column instead of the ●, so the person sees
+	// how far the Look goes.
+	Bar bool `json:",omitempty"`
 	// Sign is the mark at the head of the line (SignOf), closed and open.
 	Sign     string `json:",omitempty"`
 	OpenSign string `json:",omitempty"`
@@ -365,6 +369,7 @@ func (b *Board) thing(n *report.Node, comments map[int]*Comment) *Thing {
 		t.Seen = SeenOf(n)
 		t.Token = t.Seen.Token()
 		t.Actions = b.ActionsOf(n)
+		t.Mark, t.Bar = b.MarkOf(n), b.LookBar(n)
 		t.Right = b.RightOf(n)
 		if t.Links = b.LinksOf(n); len(t.Links) > 0 {
 			b.rowLinks(t.Title, b.LinkNums(n))
@@ -393,7 +398,7 @@ func (b *Board) thing(n *report.Node, comments map[int]*Comment) *Thing {
 	t.Open = StartsOpen(n)
 	t.CanOpen = b.CanOpen(n)
 	t.Actions = b.ActionsOf(n)
-	t.Mark = b.MarkOf(n)
+	t.Mark, t.Bar = b.MarkOf(n), b.LookBar(n)
 	t.You = n.Wait == "you" && !t.Hidden
 	t.Right = b.RightOf(n)
 	if !t.Right.At.IsZero() {

@@ -1,0 +1,144 @@
+package report
+
+import (
+	"strings"
+	"testing"
+)
+
+const lookReport = `<Section title="s">
+  <Item id="a" look="y">> When does the CLI come?
+    Next, after the viewer.
+    <Look>It needs the hook first,
+    so it moved one step back.</Look>
+    - one
+    <Look>
+      - two
+        - two and a half
+    </Look>
+    - three
+  </Item>
+  <Look>A paragraph in the section.</Look>
+</Section>
+`
+
+func TestLookParse(t *testing.T) {
+	nodes, probs, _ := Parse(lookReport)
+	if len(probs) != 0 {
+		t.Fatal(probs)
+	}
+	a := ByID(nodes, "a")
+	var got []string
+	for _, b := range a.Body {
+		got = append(got, b.Text)
+	}
+	// The tag ends a paragraph but not a list: two..three are one list
+	// with one, two's nested line under it.
+	if want := []string{"Next, after the viewer.", "It needs the hook first, so it moved one step back.", "one", "two", "three"}; strings.Join(got, "|") != strings.Join(want, "|") {
+		t.Fatalf("body: %q", got)
+	}
+	for _, b := range a.Body[2:] {
+		if b.Level != 0 || b.Gap {
+			t.Errorf("%q: level %d gap %v", b.Text, b.Level, b.Gap)
+		}
+	}
+	if len(a.Body[3].Subs) != 1 || a.Body[3].Subs[0].Level != 1 {
+		t.Fatalf("two's nested line: %+v", a.Body[3].Subs)
+	}
+	ls := Looks(nodes)
+	if len(ls) != 3 {
+		t.Fatalf("%d looks", len(ls))
+	}
+	if ls[0].Row != a || len(ls[0].Lines) != 1 || ls[0].Lines[0] != a.Body[1] || a.Body[1].Wrap != ls[0] {
+		t.Errorf("first look: %+v", ls[0])
+	}
+	if len(ls[1].Lines) != 2 || ls[1].Lines[0] != a.Body[3] || ls[1].Lines[1] != a.Body[3].Subs[0] {
+		t.Errorf("second look: %+v", ls[1].Lines)
+	}
+	if a.Body[0].Wrap != nil || a.Body[2].Wrap != nil || a.Body[4].Wrap != nil {
+		t.Error("lines outside a Look are marked")
+	}
+	if ls[2].Row != nil || !strings.HasPrefix(ls[2].Key, "Look|\n") {
+		t.Errorf("a Look in a section: row %v key %q", ls[2].Row, ls[2].Key)
+	}
+	if !strings.HasPrefix(ls[0].Key, "Look|a\n") {
+		t.Errorf("key %q", ls[0].Key)
+	}
+	if got := LooksIn(a); len(got) != 2 || got[0] != ls[0] || got[1] != ls[1] {
+		t.Errorf("LooksIn: %v", got)
+	}
+}
+
+func TestLookKeys(t *testing.T) {
+	key := func(src string) []string {
+		nodes, probs, _ := Parse(src)
+		if len(probs) != 0 {
+			t.Fatal(src, probs)
+		}
+		var out []string
+		for _, l := range Looks(nodes) {
+			out = append(out, l.Key)
+		}
+		return out
+	}
+	one := key("<Item id=\"a\">t\n<Look>x</Look>\n</Item>")
+	// Indented under the tag or not, the same.
+	if two := key("<Item id=\"a\">t\n  <Look>\n    x\n  </Look>\n</Item>"); two[0] != one[0] {
+		t.Errorf("%q != %q", two, one)
+	}
+	if other := key("<Item id=\"a\">t\n<Look>y</Look>\n</Item>"); other[0] == one[0] {
+		t.Error("the key does not change with the text")
+	}
+	if other := key("<Item id=\"b\">t\n<Look>x</Look>\n</Item>"); other[0] == one[0] {
+		t.Error("the key does not change with the row")
+	}
+	// The title, the state and other lines are not in it.
+	if other := key("<Item id=\"a\" state=\"done\">u\nmore\n<Look>x</Look>\n</Item>"); other[0] != one[0] {
+		t.Errorf("%q != %q", other, one)
+	}
+	if twice := key("<Item id=\"a\">t\n<Look>x</Look>\nmid\n<Look>x</Look>\n</Item>"); twice[0] == twice[1] || !strings.HasPrefix(twice[1], "Look#2|") {
+		t.Errorf("same Look twice: %q", twice)
+	}
+	code := key("<Item id=\"a\">t\n<Look>\n<Code>\nx := 1\n</Code>\n</Look>\n</Item>")
+	if code2 := key("<Item id=\"a\">t\n<Look>\n<Code>\nx := 2\n</Code>\n</Look>\n</Item>"); code[0] == code2[0] {
+		t.Error("code is not in the key")
+	}
+}
+
+func TestLookCheck(t *testing.T) {
+	for _, c := range []struct{ src, want string }{
+		{"<Look>\n<Item id=\"a\">x</Item>\n</Look>", `<Look> wraps lines of text only: put look="y" on the row instead`},
+		{"<Section title=\"s\">\n<Look>\n<Fold title=\"f\">\nx\n</Fold>\n</Look>\n</Section>", "wraps lines of text only"},
+		{"<Notice id=\"n\">t\n<Look>x</Look>\n</Notice>", "cannot be inside <Notice>"},
+		{"<Item id=\"a\">t\n<Look>\n<Look>x</Look>\n</Look>\n</Item>", "cannot be inside <Look>"},
+		{"<Item id=\"a\">t\n<Look>\n</Look>\n</Item>", "<Look> has no text"},
+		{"<Item id=\"a\">\n<Look>t</Look>\n</Item>", "not its title"},
+		{"<Ask id=\"q\">q\n<Look>x</Look>\n<Option key=\"a\">a</Option>\n<Option key=\"b\">b</Option>\n</Ask>", "cannot be inside <Ask>"},
+		{"<Item id=\"a\">t\n<Look k=\"v\">x</Look>\n</Item>", `no attribute "k"`},
+		{"<Item id=\"a\">t\n<look>x</look>\n</Item>", "capital letter"},
+		{"<Item id=\"a\">t\n<Look>x\n</Item>", "<Look> is not closed"},
+	} {
+		_, probs, _ := Parse(c.src)
+		got := ""
+		for _, p := range probs {
+			got += p.Msg + "\n"
+		}
+		if !strings.Contains(got, c.want) {
+			t.Errorf("%q: %q (want %q)", c.src, got, c.want)
+		}
+	}
+	// Code in a Look, a Look at the top, in a Fold: fine.
+	for _, src := range []string{
+		"<Item id=\"a\">t\n<Look>\n<Code>\nx\n</Code>\n</Look>\n</Item>",
+		"<Look>top</Look>",
+		"<Fold title=\"f\">\n<Look>\n- a\n</Look>\n</Fold>",
+	} {
+		if _, probs, _ := Parse(src); len(probs) != 0 {
+			t.Errorf("%q: %v", src, probs)
+		}
+	}
+	// A misplaced Look still shows its lines.
+	nodes, _, _ := Parse("<Notice id=\"n\">t\n<Look>x</Look>\n</Notice>")
+	if len(nodes[0].Body) != 1 || nodes[0].Body[0].Text != "x" || nodes[0].Body[0].Wrap != nil {
+		t.Errorf("%+v", nodes[0].Body)
+	}
+}

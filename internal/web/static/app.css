@@ -286,6 +286,18 @@ button.rowlink:focus-visible { outline: 2px solid var(--structure); outline-offs
 .jumpkey { color: var(--structure); font-weight: 700; font-family: ui-monospace, Menlo, monospace; }
 .jumpkey.hang { position: absolute; left: calc(-1 * var(--gw)); width: var(--cw); font-size: 1rem; }
 .dot { font-size: .8em; }
+/* A bar (│) on the lines of an unread Look after its first: full size, so
+   the lines' bars read as one stroke down the column. */
+.dot.lookbar { font-size: 1em; }
+/* A line of text with a mark (a line of an unread Look): the mark in the
+   mark column, a row's ● column, however deep the line is (--mark-x, the
+   line's distance from the cursor's column: render.marks). */
+.line.marked > .dot {
+  position: absolute; top: 0; left: calc(var(--cw) - var(--mark-x, 1.4em)); width: var(--mw);
+  text-align: center; line-height: inherit;
+}
+.line.marked > .dot { font-size: 1rem; }
+.line.marked > .dot:not(.lookbar) { transform: scale(.8); }
 .dot.waiting { color: var(--need); }
 .dot.new { color: var(--move); }
 /* Light: a yellow dark enough to read as text on white is a murky amber,
