@@ -116,9 +116,8 @@ Writing report.md:
   at the start of a line, indentation is fine; part names start with a
   capital letter). Every other line is text: paragraphs and "- " list lines
   (2 spaces per level), with inline Markdown (` + "`code`" + `, **bold**,
-  [title](url): a URL as on Link, or a relative path, which is not opened);
-  [text](#id) links to the row with that id. Attributes are name="value";
-  write " as &quot;. (Text rules in full: pitboard help format.)
+  [title](url)); [text](#id) links to the row with that id. Attributes are
+  name="value"; write " as &quot;. (Text rules in full: pitboard help format.)
 
     <Notice id="reopen" at="2026-11-23 21:46">Reopen pitboard
       I installed a new version: quit with q and run pitboard again.
@@ -338,6 +337,9 @@ Text (paragraphs, an Item's contents, text in a Section or Fold):
                                   or contents. The person follows it with g
                                   and its digit (1-9, the line's links in
                                   order), and comes back with g -
+    [title](url)                  a link out: a URL as on Link (check
+                                  refuses the schemes Link refuses), or a
+                                  relative path (fine, but not opened)
   Indentation counts from the first text line of the part (of an Item: its
   first line of contents). In a Section or Fold, only a first-level "- "
   line can be hidden by the person (with its nested lines); nested and
