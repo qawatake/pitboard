@@ -32,15 +32,23 @@ func (b *Board) About(t *board.Thought) string {
 	if t.ID == "" {
 		return ""
 	}
-	about := "(報告にもうない行)"
-	if n := report.ByID(b.Report.Nodes, t.ID); n != nil {
-		about = n.Title()
+	now, then := b.titles(t)
+	about := now
+	if now == "" {
+		about = MsgGoneLine
 	}
-	if t.Title != "" && t.Title != about {
-		about += " (書いたときは: " + t.Title + ")"
+	if then != "" {
+		about += aboutThen + then + ")"
 	}
 	return about
 }
+
+// MsgGoneLine is what About says of a line no longer in the report;
+// aboutThen begins the title a line had when the comment was written.
+const (
+	MsgGoneLine = "(報告にもうない行)"
+	aboutThen   = " (書いたときは: "
+)
 
 // Jumps is where the person can go straight to: each notice (first, as
 // they are shown above the page), each Section, each top-level Fold, in

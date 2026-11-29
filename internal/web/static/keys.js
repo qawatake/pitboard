@@ -3,15 +3,17 @@
 // doing is main.js's. null: the key is not the page's (the browser's own,
 // or text being written).
 
-import { canGoto, cursorComment, index } from './state.js';
+import { canGoto, cursorComment, index, searching } from './state.js';
 
 // imeFree makes keys work with a Japanese input method left on: full-width
-// letters and symbols become their ASCII keys.
+// letters and symbols become their ASCII keys, ・ is / (what / types
+// then).
 export function imeFree(k) {
   if (k.length === 1) {
     const c = k.charCodeAt(0);
     if (c >= 0xff01 && c <= 0xff5e) return String.fromCharCode(c - 0xfee0);
     if (c === 0x3000) return ' ';
+    if (c === 0x30fb) return '/';
   }
   return k;
 }
@@ -73,11 +75,18 @@ export function intentOf(e, ui, page) {
     case 'q':
       if (ui.panel) return ui.mode === 'editor' ? { do: 'none' } : { do: 'closePanel' };
       break;
+    // / searches the comments, on the comments page only, when there is
+    // one. On the report, and with no comment, it is not the page's: the
+    // browser's own (its find, in Firefox).
+    case '/':
+      if (!ui.panel || !(page.Comments || []).length) return null;
+      return ui.mode === 'comments' ? { do: 'find' } : { do: 'none' };
     // esc on an answered Ask takes the answer back (the server's guard
     // says; elsewhere it does nothing).
     // On the comments page it goes back to the report.
     case 'Escape':
       if (ui.mode === 'editor') return { do: 'closeEditor' }; // the editor goes first, never the answer
+      if (ui.panel && searching(ui)) return { do: 'unfind' }; // every comment again first
       if (ui.panel) return { do: 'closePanel' };
       if (!index(page).things.has(ui.cur) || cursorComment(page, ui)) return null;
       return { do: 'press', key: 'esc' };

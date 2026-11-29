@@ -11,7 +11,7 @@
 // once the bar is laid out.
 
 import { el, keyLabel, plain } from '../dom.js';
-import { cursorComment, index, offerOf } from '../state.js';
+import { cursorComment, index, offerOf, panelOrder, searching } from '../state.js';
 import * as goto from './goto.js';
 
 // key is a key's button: data-act says what it does (a hint's Do).
@@ -52,10 +52,20 @@ export function items(cx) {
   if (ui.mode === 'goto') return goto.items(cx, key);
   const c = cursorComment(page, ui);
   const t = index(page).things.get(ui.cur);
+  // Narrowed (/): the words (/ opens the field again) and esc 解除 lead,
+  // kept to the end.
+  const fk = page.FoundKeys || [];
+  if (ui.panel && searching(ui) && fk.length === 2) {
+    const w = key(cx, fk[0], { label: fk[0].Key });
+    w.append(' ', el('span', 'yours fword', ui.find.trim().split(/\s+/).join(' ')));
+    out.push(w, key(cx, fk[1]));
+  }
   if (c) {
     if (c.Target && index(page).byTarget.has(c.Target)) out.push(key(cx, { Do: 'go', Key: 'enter', Word: cx.words("go") }));
     for (const h of page.Comment || []) out.push(key(cx, h));
   }
+  // The search, with two comments or more: the first key to go.
+  if (ui.panel && !searching(ui) && page.Find && panelOrder(page).length >= 2) out.push(key(cx, page.Find));
   // The way back to the report, as the terminal's (after the comment's keys).
   if (ui.panel && page.ToReport) out.push(key(cx, page.ToReport));
   if (t && !ui.panel) {

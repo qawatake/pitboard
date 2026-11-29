@@ -34,7 +34,10 @@
    "report",
    "place",
    "stop",
-   "newline"
+   "newline",
+   "find",
+   "found",
+   "unfind"
   ],
   "kind": [
    "notice",
@@ -1031,6 +1034,7 @@
      "jumping": "飛ぶ先の字を押してください (esc やめる)",
      "linkHidden": "隠した行です。H で表示すると行けます",
      "noComments": "コメントはまだありません。m で書けます",
+     "noFound": "当たるコメントはありません (esc で解除)",
      "noMarked": "印のある行はありません",
      "notSent": "まだ送っていません (s で送る)",
      "offline": "つながっていません。pitboard serve が出した URL を開き直してください",
@@ -1105,6 +1109,23 @@
      "Key": "l",
      "Word": "報告へ"
     },
+    "Find": {
+     "Do": "find",
+     "Key": "/",
+     "Word": "探す"
+    },
+    "FoundKeys": [
+     {
+      "Do": "found",
+      "Key": "/",
+      "Word": ""
+     },
+     {
+      "Do": "unfind",
+      "Key": "esc",
+      "Word": "解除"
+     }
+    ],
     "Clears": [
      "editor",
      "key",
@@ -1144,6 +1165,7 @@
      "close": 7,
      "comment": 9,
      "comments": 5,
+     "find": 1,
      "hide": 4,
      "jump": 6,
      "keys": 5,
@@ -3219,6 +3241,7 @@
      "jumping": "飛ぶ先の字を押してください (esc やめる)",
      "linkHidden": "隠した行です。H で表示すると行けます",
      "noComments": "コメントはまだありません。m で書けます",
+     "noFound": "当たるコメントはありません (esc で解除)",
      "noMarked": "印のある行はありません",
      "notSent": "まだ送っていません (s で送る)",
      "offline": "つながっていません。pitboard serve が出した URL を開き直してください",
@@ -3293,6 +3316,23 @@
      "Key": "l",
      "Word": "報告へ"
     },
+    "Find": {
+     "Do": "find",
+     "Key": "/",
+     "Word": "探す"
+    },
+    "FoundKeys": [
+     {
+      "Do": "found",
+      "Key": "/",
+      "Word": ""
+     },
+     {
+      "Do": "unfind",
+      "Key": "esc",
+      "Word": "解除"
+     }
+    ],
     "Clears": [
      "editor",
      "key",
@@ -3332,6 +3372,7 @@
      "close": 7,
      "comment": 9,
      "comments": 5,
+     "find": 1,
      "hide": 4,
      "jump": 6,
      "keys": 5,
@@ -6823,6 +6864,7 @@
      "jumping": "飛ぶ先の字を押してください (esc やめる)",
      "linkHidden": "隠した行です。H で表示すると行けます",
      "noComments": "コメントはまだありません。m で書けます",
+     "noFound": "当たるコメントはありません (esc で解除)",
      "noMarked": "印のある行はありません",
      "notSent": "まだ送っていません (s で送る)",
      "offline": "つながっていません。pitboard serve が出した URL を開き直してください",
@@ -6881,6 +6923,23 @@
      "Key": "l",
      "Word": "報告へ"
     },
+    "Find": {
+     "Do": "find",
+     "Key": "/",
+     "Word": "探す"
+    },
+    "FoundKeys": [
+     {
+      "Do": "found",
+      "Key": "/",
+      "Word": ""
+     },
+     {
+      "Do": "unfind",
+      "Key": "esc",
+      "Word": "解除"
+     }
+    ],
     "Clears": [
      "editor",
      "key",
@@ -6920,6 +6979,7 @@
      "close": 7,
      "comment": 9,
      "comments": 5,
+     "find": 1,
      "hide": 4,
      "jump": 6,
      "keys": 5,
@@ -6931,6 +6991,1682 @@
      "write": 5
     }
    }
+  },
+  "found": {
+   "Note": "the comments searched for 直",
+   "Page": {
+    "Message": "",
+    "Err": "",
+    "ReadErr": "",
+    "Notices": null,
+    "Things": [
+     {
+      "Kind": "title",
+      "Key": "t1:コメント",
+      "Target": "Line|\nコメント",
+      "Title": [
+       {
+        "Text": "コメント",
+        "Style": "plain",
+        "URL": ""
+       }
+      ],
+      "Line": true,
+      "Actions": {
+       "Options": null,
+       "Comment": true,
+       "Hide": false,
+       "Read": false
+      },
+      "Token": "tok-Line|\nコメント"
+     },
+     {
+      "Kind": "section",
+      "Key": "h1:行に付いたコメント",
+      "Target": "Line|\n行に付いたコメント",
+      "Title": [
+       {
+        "Text": "行に付いたコメント",
+        "Style": "plain",
+        "URL": ""
+       }
+      ],
+      "Line": true,
+      "Actions": {
+       "Options": null,
+       "Comment": true,
+       "Hide": false,
+       "Read": false
+      },
+      "Token": "tok-Line|\n行に付いたコメント",
+      "Kids": [
+       {
+        "Kind": "item",
+        "Key": "c1",
+        "Target": "c1",
+        "Title": [
+         {
+          "Text": "未送信のコメントのある行",
+          "Style": "plain",
+          "URL": ""
+         }
+        ],
+        "Stop": true,
+        "CanOpen": true,
+        "Actions": {
+         "Options": null,
+         "Comment": true,
+         "Hide": true,
+         "Read": false
+        },
+        "Sign": "▸",
+        "OpenSign": "▾",
+        "Token": "tok-c1",
+        "Right": {
+         "Reaction": "",
+         "Option": "",
+         "OptionHead": "",
+         "Count": 2,
+         "Input": {
+          "Text": "未送信",
+          "Tone": "need"
+         },
+         "Status": {
+          "Text": "",
+          "Tone": "quiet"
+         },
+         "At": "0001-01-01T00:00:00Z",
+         "AtText": ""
+        },
+        "State": "todo",
+        "Comments": [
+         {
+          "N": 16,
+          "Text": "1 行目\n2 行目\n3 行目 [Image #1]",
+          "Target": "c1",
+          "About": "未送信のコメントのある行",
+          "TitleThen": "",
+          "Word": {
+           "Text": "未送信",
+           "Tone": "need"
+          },
+          "Settled": "",
+          "SettledHead": "",
+          "Note": "まだ送っていません (s で送る)",
+          "Finished": false,
+          "Images": [
+           1
+          ]
+         },
+         {
+          "N": 17,
+          "Text": "同じ行への 2 つ目 [Image #2] [Image #3]",
+          "Target": "c1",
+          "About": "未送信のコメントのある行",
+          "TitleThen": "",
+          "Word": {
+           "Text": "未送信",
+           "Tone": "need"
+          },
+          "Settled": "",
+          "SettledHead": "",
+          "Note": "まだ送っていません (s で送る)",
+          "Finished": false,
+          "Images": [
+           2,
+           3
+          ]
+         }
+        ],
+        "Body": [
+         {
+          "Kind": "para",
+          "Key": "c1/p1:中身",
+          "Target": "Line|c1\n中身",
+          "Title": [
+           {
+            "Text": "中身",
+            "Style": "plain",
+            "URL": ""
+           }
+          ],
+          "Line": true,
+          "Actions": {
+           "Options": null,
+           "Comment": true,
+           "Hide": false,
+           "Read": false
+          },
+          "Token": "tok-Line|c1\n中身"
+         }
+        ]
+       },
+       {
+        "Kind": "item",
+        "Key": "c2",
+        "Target": "c2",
+        "Title": [
+         {
+          "Text": "送った行",
+          "Style": "plain",
+          "URL": ""
+         }
+        ],
+        "Stop": true,
+        "CanOpen": true,
+        "Actions": {
+         "Options": null,
+         "Comment": true,
+         "Hide": true,
+         "Read": false
+        },
+        "Sign": "▸",
+        "OpenSign": "▾",
+        "Token": "tok-c2",
+        "Right": {
+         "Reaction": "",
+         "Option": "",
+         "OptionHead": "",
+         "Count": 0,
+         "Input": {
+          "Text": "送信済",
+          "Tone": "quiet"
+         },
+         "Status": {
+          "Text": "",
+          "Tone": "quiet"
+         },
+         "At": "0001-01-01T00:00:00Z",
+         "AtText": ""
+        },
+        "State": "todo",
+        "Comments": [
+         {
+          "N": 14,
+          "Text": "送ったコメント",
+          "Target": "c2",
+          "About": "送った行",
+          "TitleThen": "",
+          "Word": {
+           "Text": "送信済",
+           "Tone": "quiet"
+          },
+          "Settled": "",
+          "SettledHead": "",
+          "Note": "送りました。AI はまだ読んでいません",
+          "Finished": false,
+          "Images": null
+         }
+        ]
+       },
+       {
+        "Kind": "item",
+        "Key": "c3",
+        "Target": "c3",
+        "Title": [
+         {
+          "Text": "AI が読んだ行",
+          "Style": "plain",
+          "URL": ""
+         }
+        ],
+        "Stop": true,
+        "CanOpen": true,
+        "Actions": {
+         "Options": null,
+         "Comment": true,
+         "Hide": true,
+         "Read": false
+        },
+        "Sign": "▸",
+        "OpenSign": "▾",
+        "Token": "tok-c3",
+        "Right": {
+         "Reaction": "",
+         "Option": "",
+         "OptionHead": "",
+         "Count": 0,
+         "Input": {
+          "Text": "既読",
+          "Tone": "quiet"
+         },
+         "Status": {
+          "Text": "",
+          "Tone": "quiet"
+         },
+         "At": "0001-01-01T00:00:00Z",
+         "AtText": ""
+        },
+        "State": "todo",
+        "Comments": [
+         {
+          "N": 2,
+          "Text": "読んでください",
+          "Target": "c3",
+          "About": "AI が読んだ行",
+          "TitleThen": "",
+          "Word": {
+           "Text": "既読",
+           "Tone": "quiet"
+          },
+          "Settled": "",
+          "SettledHead": "",
+          "Note": "AI は読みました。対応はまだです",
+          "Finished": false,
+          "Images": null
+         }
+        ]
+       },
+       {
+        "Kind": "item",
+        "Key": "c4",
+        "Target": "c4",
+        "Title": [
+         {
+          "Text": "対応中の行",
+          "Style": "plain",
+          "URL": ""
+         }
+        ],
+        "Stop": true,
+        "CanOpen": true,
+        "Actions": {
+         "Options": null,
+         "Comment": true,
+         "Hide": true,
+         "Read": false
+        },
+        "Sign": "▸",
+        "OpenSign": "▾",
+        "Token": "tok-c4",
+        "Right": {
+         "Reaction": "",
+         "Option": "",
+         "OptionHead": "",
+         "Count": 2,
+         "Input": {
+          "Text": "対応済",
+          "Tone": "quiet"
+         },
+         "Status": {
+          "Text": "",
+          "Tone": "quiet"
+         },
+         "At": "0001-01-01T00:00:00Z",
+         "AtText": ""
+        },
+        "State": "todo",
+        "Comments": [
+         {
+          "N": 3,
+          "Text": "直してほしい",
+          "Target": "c4",
+          "About": "対応中の行",
+          "TitleThen": "",
+          "Word": {
+           "Text": "対応中",
+           "Tone": "move"
+          },
+          "Settled": "直しています",
+          "SettledHead": "対応中: ",
+          "Note": "",
+          "Finished": false,
+          "Images": null
+         },
+         {
+          "N": 6,
+          "Text": "先に直した所",
+          "Target": "c4",
+          "About": "対応中の行",
+          "TitleThen": "",
+          "Word": {
+           "Text": "対応済",
+           "Tone": "quiet"
+          },
+          "Settled": "直しました",
+          "SettledHead": "対応: ",
+          "Note": "",
+          "Finished": true,
+          "Images": null
+         }
+        ],
+        "DoneFold": "対応済 1 件"
+       },
+       {
+        "Kind": "item",
+        "Key": "c5",
+        "Target": "c5",
+        "Title": [
+         {
+          "Text": "保留の行",
+          "Style": "plain",
+          "URL": ""
+         }
+        ],
+        "Stop": true,
+        "CanOpen": true,
+        "Actions": {
+         "Options": null,
+         "Comment": true,
+         "Hide": true,
+         "Read": false
+        },
+        "Sign": "▸",
+        "OpenSign": "▾",
+        "Token": "tok-c5",
+        "Right": {
+         "Reaction": "",
+         "Option": "",
+         "OptionHead": "",
+         "Count": 0,
+         "Input": {
+          "Text": "保留",
+          "Tone": "quiet"
+         },
+         "Status": {
+          "Text": "",
+          "Tone": "quiet"
+         },
+         "At": "0001-01-01T00:00:00Z",
+         "AtText": ""
+        },
+        "State": "todo",
+        "Comments": [
+         {
+          "N": 4,
+          "Text": "あとでよい",
+          "Target": "c5",
+          "About": "保留の行",
+          "TitleThen": "",
+          "Word": {
+           "Text": "保留",
+           "Tone": "quiet"
+          },
+          "Settled": "次の版で",
+          "SettledHead": "保留: ",
+          "Note": "",
+          "Finished": false,
+          "Images": null
+         }
+        ]
+       },
+       {
+        "Kind": "item",
+        "Key": "c6",
+        "Target": "c6",
+        "Title": [
+         {
+          "Text": "対応済の行",
+          "Style": "plain",
+          "URL": ""
+         }
+        ],
+        "Stop": true,
+        "CanOpen": true,
+        "Actions": {
+         "Options": null,
+         "Comment": true,
+         "Hide": true,
+         "Read": false
+        },
+        "Sign": "▸",
+        "OpenSign": "▾",
+        "Token": "tok-c6",
+        "Right": {
+         "Reaction": "",
+         "Option": "",
+         "OptionHead": "",
+         "Count": 0,
+         "Input": {
+          "Text": "対応済",
+          "Tone": "quiet"
+         },
+         "Status": {
+          "Text": "",
+          "Tone": "quiet"
+         },
+         "At": "0001-01-01T00:00:00Z",
+         "AtText": ""
+        },
+        "State": "todo",
+        "Comments": [
+         {
+          "N": 5,
+          "Text": "これで合っている？",
+          "Target": "c6",
+          "About": "対応済の行",
+          "TitleThen": "",
+          "Word": {
+           "Text": "対応済",
+           "Tone": "quiet"
+          },
+          "Settled": "合っています。\n2 行目の返事",
+          "SettledHead": "対応: ",
+          "Note": "",
+          "Finished": true,
+          "Images": null
+         }
+        ],
+        "DoneFold": "対応済 1 件"
+       },
+       {
+        "Kind": "item",
+        "Key": "c7",
+        "Target": "c7",
+        "Title": [
+         {
+          "Text": "題を書き換えた行",
+          "Style": "plain",
+          "URL": ""
+         }
+        ],
+        "Stop": true,
+        "CanOpen": true,
+        "Actions": {
+         "Options": null,
+         "Comment": true,
+         "Hide": true,
+         "Read": false
+        },
+        "Sign": "▸",
+        "OpenSign": "▾",
+        "Token": "tok-c7",
+        "Right": {
+         "Reaction": "",
+         "Option": "",
+         "OptionHead": "",
+         "Count": 0,
+         "Input": {
+          "Text": "未送信",
+          "Tone": "need"
+         },
+         "Status": {
+          "Text": "",
+          "Tone": "quiet"
+         },
+         "At": "0001-01-01T00:00:00Z",
+         "AtText": ""
+        },
+        "State": "todo",
+        "Comments": [
+         {
+          "N": 18,
+          "Text": "題が変わる前に書いた",
+          "Target": "c7",
+          "About": "題を書き換えた行 (書いたときは: 前の題)",
+          "TitleThen": "前の題",
+          "Word": {
+           "Text": "未送信",
+           "Tone": "need"
+          },
+          "Settled": "",
+          "SettledHead": "",
+          "Note": "まだ送っていません (s で送る)",
+          "Finished": false,
+          "Images": null
+         }
+        ]
+       },
+       {
+        "Kind": "ask",
+        "Key": "u1",
+        "Target": "u1",
+        "Title": [
+         {
+          "Text": "送った答えを取り消した問い",
+          "Style": "plain",
+          "URL": ""
+         }
+        ],
+        "Stop": true,
+        "CanOpen": true,
+        "Actions": {
+         "Options": [
+          "a",
+          "b"
+         ],
+         "Comment": true,
+         "Hide": true,
+         "Read": false
+        },
+        "Mark": "waiting",
+        "Sign": "?",
+        "OpenSign": "?",
+        "Token": "tok-u1",
+        "Right": {
+         "Reaction": "",
+         "Option": "",
+         "OptionHead": "",
+         "Count": 0,
+         "Input": {
+          "Text": "取り消し 未送信",
+          "Tone": "need"
+         },
+         "Status": {
+          "Text": "",
+          "Tone": "quiet"
+         },
+         "At": "0001-01-01T00:00:00Z",
+         "AtText": ""
+        },
+        "Kids": [
+         {
+          "Kind": "option",
+          "Title": [
+           {
+            "Text": "はい",
+            "Style": "plain",
+            "URL": ""
+           }
+          ],
+          "OptionKey": "a",
+          "Depth": 1
+         },
+         {
+          "Kind": "option",
+          "Title": [
+           {
+            "Text": "いいえ",
+            "Style": "plain",
+            "URL": ""
+           }
+          ],
+          "OptionKey": "b",
+          "Depth": 1
+         }
+        ]
+       },
+       {
+        "Kind": "fold",
+        "Key": "f1",
+        "Target": "f1",
+        "Title": [
+         {
+          "Text": "コメントのある折りたたみ",
+          "Style": "plain",
+          "URL": ""
+         }
+        ],
+        "Stop": true,
+        "CanOpen": true,
+        "Actions": {
+         "Options": null,
+         "Comment": true,
+         "Hide": true,
+         "Read": false
+        },
+        "Sign": "▸",
+        "OpenSign": "▾",
+        "Token": "tok-f1",
+        "Right": {
+         "Reaction": "",
+         "Option": "",
+         "OptionHead": "",
+         "Count": 0,
+         "Input": {
+          "Text": "対応済",
+          "Tone": "quiet"
+         },
+         "Status": {
+          "Text": "",
+          "Tone": "quiet"
+         },
+         "At": "0001-01-01T00:00:00Z",
+         "AtText": ""
+        },
+        "Comments": [
+         {
+          "N": 7,
+          "Text": "折りたたみへのコメント",
+          "Target": "f1",
+          "About": "コメントのある折りたたみ",
+          "TitleThen": "",
+          "Word": {
+           "Text": "対応済",
+           "Tone": "quiet"
+          },
+          "Settled": "対応しました",
+          "SettledHead": "対応: ",
+          "Note": "",
+          "Finished": true,
+          "Images": null
+         }
+        ],
+        "DoneFold": "対応済 1 件",
+        "Kids": [
+         {
+          "Kind": "item",
+          "Key": "c8",
+          "Target": "c8",
+          "Title": [
+           {
+            "Text": "中の行",
+            "Style": "plain",
+            "URL": ""
+           }
+          ],
+          "Stop": true,
+          "Actions": {
+           "Options": null,
+           "Comment": true,
+           "Hide": true,
+           "Read": false
+          },
+          "Sign": "·",
+          "OpenSign": "·",
+          "Token": "tok-c8",
+          "State": "todo",
+          "Depth": 1
+         }
+        ]
+       }
+      ],
+      "Jump": 1,
+      "JumpKey": "a"
+     }
+    ],
+    "Waiting": 1,
+    "Unread": 0,
+    "Unsent": 6,
+    "SentUnread": 1,
+    "AIWaiting": false,
+    "Hidden": 0,
+    "CanWrite": true,
+    "CanUndo": false,
+    "CanSend": true,
+    "JumpTo": [
+     "c1"
+    ],
+    "Next": [
+     {
+      "Key": "u1",
+      "Folds": null
+     }
+    ],
+    "Summary": [
+     {
+      "Text": "AI の番",
+      "Tone": "quiet"
+     },
+     {
+      "Text": "反応待ち 1",
+      "Tone": "need"
+     },
+     {
+      "Text": "未送信 6",
+      "Tone": "need"
+     }
+    ],
+    "Comments": [
+     {
+      "N": 20,
+      "Text": "報告から消えた行へのコメント",
+      "Target": "gone",
+      "About": "(報告にもうない行) (書いたときは: 消えた行の題)",
+      "TitleThen": "",
+      "Word": {
+       "Text": "未送信",
+       "Tone": "need"
+      },
+      "Settled": "",
+      "SettledHead": "",
+      "Note": "まだ送っていません (s で送る)",
+      "Finished": false,
+      "Images": null
+     },
+     {
+      "N": 19,
+      "Text": "宛先なしのコメント",
+      "Target": "",
+      "About": "",
+      "TitleThen": "",
+      "Word": {
+       "Text": "未送信",
+       "Tone": "need"
+      },
+      "Settled": "",
+      "SettledHead": "",
+      "Note": "まだ送っていません (s で送る)",
+      "Finished": false,
+      "Images": null
+     },
+     {
+      "N": 18,
+      "Text": "題が変わる前に書いた",
+      "Target": "c7",
+      "About": "題を書き換えた行 (書いたときは: 前の題)",
+      "TitleThen": "前の題",
+      "Word": {
+       "Text": "未送信",
+       "Tone": "need"
+      },
+      "Settled": "",
+      "SettledHead": "",
+      "Note": "まだ送っていません (s で送る)",
+      "Finished": false,
+      "Images": null
+     },
+     {
+      "N": 17,
+      "Text": "同じ行への 2 つ目 [Image #2] [Image #3]",
+      "Target": "c1",
+      "About": "未送信のコメントのある行",
+      "TitleThen": "",
+      "Word": {
+       "Text": "未送信",
+       "Tone": "need"
+      },
+      "Settled": "",
+      "SettledHead": "",
+      "Note": "まだ送っていません (s で送る)",
+      "Finished": false,
+      "Images": [
+       2,
+       3
+      ]
+     },
+     {
+      "N": 16,
+      "Text": "1 行目\n2 行目\n3 行目 [Image #1]",
+      "Target": "c1",
+      "About": "未送信のコメントのある行",
+      "TitleThen": "",
+      "Word": {
+       "Text": "未送信",
+       "Tone": "need"
+      },
+      "Settled": "",
+      "SettledHead": "",
+      "Note": "まだ送っていません (s で送る)",
+      "Finished": false,
+      "Images": [
+       1
+      ]
+     },
+     {
+      "N": 14,
+      "Text": "送ったコメント",
+      "Target": "c2",
+      "About": "送った行",
+      "TitleThen": "",
+      "Word": {
+       "Text": "送信済",
+       "Tone": "quiet"
+      },
+      "Settled": "",
+      "SettledHead": "",
+      "Note": "送りました。AI はまだ読んでいません",
+      "Finished": false,
+      "Images": null
+     },
+     {
+      "N": 4,
+      "Text": "あとでよい",
+      "Target": "c5",
+      "About": "保留の行",
+      "TitleThen": "",
+      "Word": {
+       "Text": "保留",
+       "Tone": "quiet"
+      },
+      "Settled": "次の版で",
+      "SettledHead": "保留: ",
+      "Note": "",
+      "Finished": false,
+      "Images": null
+     },
+     {
+      "N": 3,
+      "Text": "直してほしい",
+      "Target": "c4",
+      "About": "対応中の行",
+      "TitleThen": "",
+      "Word": {
+       "Text": "対応中",
+       "Tone": "move"
+      },
+      "Settled": "直しています",
+      "SettledHead": "対応中: ",
+      "Note": "",
+      "Finished": false,
+      "Images": null
+     },
+     {
+      "N": 2,
+      "Text": "読んでください",
+      "Target": "c3",
+      "About": "AI が読んだ行",
+      "TitleThen": "",
+      "Word": {
+       "Text": "既読",
+       "Tone": "quiet"
+      },
+      "Settled": "",
+      "SettledHead": "",
+      "Note": "AI は読みました。対応はまだです",
+      "Finished": false,
+      "Images": null
+     },
+     {
+      "N": 7,
+      "Text": "折りたたみへのコメント",
+      "Target": "f1",
+      "About": "コメントのある折りたたみ",
+      "TitleThen": "",
+      "Word": {
+       "Text": "対応済",
+       "Tone": "quiet"
+      },
+      "Settled": "対応しました",
+      "SettledHead": "対応: ",
+      "Note": "",
+      "Finished": true,
+      "Images": null
+     },
+     {
+      "N": 6,
+      "Text": "先に直した所",
+      "Target": "c4",
+      "About": "対応中の行",
+      "TitleThen": "",
+      "Word": {
+       "Text": "対応済",
+       "Tone": "quiet"
+      },
+      "Settled": "直しました",
+      "SettledHead": "対応: ",
+      "Note": "",
+      "Finished": true,
+      "Images": null
+     },
+     {
+      "N": 5,
+      "Text": "これで合っている？",
+      "Target": "c6",
+      "About": "対応済の行",
+      "TitleThen": "",
+      "Word": {
+       "Text": "対応済",
+       "Tone": "quiet"
+      },
+      "Settled": "合っています。\n2 行目の返事",
+      "SettledHead": "対応: ",
+      "Note": "",
+      "Finished": true,
+      "Images": null
+     }
+    ],
+    "Session": "gallery1",
+    "Dir": "~/dev/sample",
+    "ImageMax": 20971520,
+    "Words": {
+     "back": "戻る",
+     "go": "行へ",
+     "gone": "この pitboard は見つからなくなりました。そのディレクトリで pitboard serve をもう一度動かすと戻ります",
+     "imageTooLarge": "画像が大きすぎるので貼りませんでした (20 MiB まで)",
+     "jumping": "飛ぶ先の字を押してください (esc やめる)",
+     "linkHidden": "隠した行です。H で表示すると行けます",
+     "noComments": "コメントはまだありません。m で書けます",
+     "noFound": "当たるコメントはありません (esc で解除)",
+     "noMarked": "印のある行はありません",
+     "notSent": "まだ送っていません (s で送る)",
+     "offline": "つながっていません。pitboard serve が出した URL を開き直してください",
+     "signClosed": "▸",
+     "signOpen": "▾"
+    },
+    "More": [
+     {
+      "Do": "next",
+      "Key": "space",
+      "Word": "次へ"
+     },
+     {
+      "Do": "jump",
+      "Key": "g",
+      "Word": "飛ぶ"
+     }
+    ],
+    "Tail": [
+     {
+      "Do": "send",
+      "Key": "s",
+      "Word": "送る"
+     },
+     {
+      "Do": "write",
+      "Key": "m",
+      "Word": "書く"
+     },
+     {
+      "Do": "keys",
+      "Key": "?",
+      "Word": "キー"
+     }
+    ],
+    "Comment": [
+     {
+      "Do": "edit",
+      "Key": "e",
+      "Word": "直す"
+     },
+     {
+      "Do": "retract",
+      "Key": "x",
+      "Word": "取り消す"
+     }
+    ],
+    "Editor": [
+     {
+      "Do": "place",
+      "Key": "enter",
+      "Word": "置く"
+     },
+     {
+      "Do": "stop",
+      "Key": "esc",
+      "Word": "やめる"
+     },
+     {
+      "Do": "newline",
+      "Key": "shift+enter",
+      "Word": "改行"
+     }
+    ],
+    "ToComments": {
+     "Do": "comments",
+     "Key": "l",
+     "Word": "コメント 9"
+    },
+    "ToReport": {
+     "Do": "report",
+     "Key": "l",
+     "Word": "報告へ"
+    },
+    "Find": {
+     "Do": "find",
+     "Key": "/",
+     "Word": "探す"
+    },
+    "FoundKeys": [
+     {
+      "Do": "found",
+      "Key": "/",
+      "Word": ""
+     },
+     {
+      "Do": "unfind",
+      "Key": "esc",
+      "Word": "解除"
+     }
+    ],
+    "Found": {
+     "Query": "直",
+     "N": [
+      3,
+      6
+     ],
+     "Hits": {
+      "3": {
+       "Text": [
+        {
+         "Text": "直",
+         "Hit": true
+        },
+        {
+         "Text": "してほしい"
+        }
+       ],
+       "About": [
+        {
+         "Text": "対応中の行"
+        }
+       ],
+       "Settled": [
+        {
+         "Text": "直",
+         "Hit": true
+        },
+        {
+         "Text": "しています"
+        }
+       ]
+      },
+      "6": {
+       "Text": [
+        {
+         "Text": "先に"
+        },
+        {
+         "Text": "直",
+         "Hit": true
+        },
+        {
+         "Text": "した所"
+        }
+       ],
+       "About": [
+        {
+         "Text": "対応中の行"
+        }
+       ],
+       "Settled": [
+        {
+         "Text": "直",
+         "Hit": true
+        },
+        {
+         "Text": "しました"
+        }
+       ]
+      }
+     }
+    },
+    "Clears": [
+     "editor",
+     "key",
+     "panel",
+     "pointer"
+    ],
+    "Palette": [
+     {
+      "Name": "need",
+      "Label": "黄: あなたの手が要る (人待ちの ●・未送信・断り)"
+     },
+     {
+      "Name": "move",
+      "Label": "緑: 動いている (作業中・対応中)・未読の ●・足した行"
+     },
+     {
+      "Name": "quiet",
+      "Label": "薄い: 済んだ・AI 待ち・添え書き"
+     },
+     {
+      "Name": "structure",
+      "Label": "青: 見出し・リンク・カーソル・g の字"
+     },
+     {
+      "Name": "yours",
+      "Label": "青緑: あなたが入れたもの (答えのキー・選んだ答え)"
+     },
+     {
+      "Name": "bad",
+      "Label": "赤: 誤り・消した行"
+     }
+    ],
+    "Drop": {
+     "answer": 8,
+     "back": 3,
+     "clear": 2,
+     "close": 7,
+     "comment": 9,
+     "comments": 5,
+     "find": 1,
+     "hide": 4,
+     "jump": 6,
+     "keys": 5,
+     "link": 1,
+     "next": 4,
+     "open": 7,
+     "read": 8,
+     "undo": 3,
+     "write": 5
+    }
+   },
+   "Offers": {
+    "c1": {
+     "Closed": {
+      "Hints": [
+       {
+        "Do": "open",
+        "Key": "enter",
+        "Word": "開く"
+       },
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     },
+     "Open": {
+      "Hints": [
+       {
+        "Do": "close",
+        "Key": "enter",
+        "Word": "閉じる"
+       },
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     }
+    },
+    "c1/p1:中身": {
+     "Closed": {
+      "Hints": [
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     },
+     "Open": {
+      "Hints": [
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     }
+    },
+    "c2": {
+     "Closed": {
+      "Hints": [
+       {
+        "Do": "open",
+        "Key": "enter",
+        "Word": "開く"
+       },
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     },
+     "Open": {
+      "Hints": [
+       {
+        "Do": "close",
+        "Key": "enter",
+        "Word": "閉じる"
+       },
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     }
+    },
+    "c3": {
+     "Closed": {
+      "Hints": [
+       {
+        "Do": "open",
+        "Key": "enter",
+        "Word": "開く"
+       },
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     },
+     "Open": {
+      "Hints": [
+       {
+        "Do": "close",
+        "Key": "enter",
+        "Word": "閉じる"
+       },
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     }
+    },
+    "c4": {
+     "Closed": {
+      "Hints": [
+       {
+        "Do": "open",
+        "Key": "enter",
+        "Word": "開く"
+       },
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     },
+     "Open": {
+      "Hints": [
+       {
+        "Do": "close",
+        "Key": "enter",
+        "Word": "閉じる"
+       },
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     }
+    },
+    "c5": {
+     "Closed": {
+      "Hints": [
+       {
+        "Do": "open",
+        "Key": "enter",
+        "Word": "開く"
+       },
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     },
+     "Open": {
+      "Hints": [
+       {
+        "Do": "close",
+        "Key": "enter",
+        "Word": "閉じる"
+       },
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     }
+    },
+    "c6": {
+     "Closed": {
+      "Hints": [
+       {
+        "Do": "open",
+        "Key": "enter",
+        "Word": "開く"
+       },
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     },
+     "Open": {
+      "Hints": [
+       {
+        "Do": "close",
+        "Key": "enter",
+        "Word": "閉じる"
+       },
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     }
+    },
+    "c7": {
+     "Closed": {
+      "Hints": [
+       {
+        "Do": "open",
+        "Key": "enter",
+        "Word": "開く"
+       },
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     },
+     "Open": {
+      "Hints": [
+       {
+        "Do": "close",
+        "Key": "enter",
+        "Word": "閉じる"
+       },
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     }
+    },
+    "c8": {
+     "Closed": {
+      "Hints": [
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     },
+     "Open": {
+      "Hints": [
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     }
+    },
+    "f1": {
+     "Closed": {
+      "Hints": [
+       {
+        "Do": "open",
+        "Key": "enter",
+        "Word": "開く"
+       },
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     },
+     "Open": {
+      "Hints": [
+       {
+        "Do": "close",
+        "Key": "enter",
+        "Word": "閉じる"
+       },
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     }
+    },
+    "h1:行に付いたコメント": {
+     "Closed": {
+      "Hints": [
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     },
+     "Open": {
+      "Hints": [
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     }
+    },
+    "t1:コメント": {
+     "Closed": {
+      "Hints": [
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     },
+     "Open": {
+      "Hints": [
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     }
+    },
+    "u1": {
+     "Closed": {
+      "Hints": [
+       {
+        "Do": "open",
+        "Key": "enter",
+        "Word": "開く"
+       },
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     },
+     "Open": {
+      "Hints": [
+       {
+        "Do": "answer",
+        "Key": "a b",
+        "Word": "答える"
+       },
+       {
+        "Do": "close",
+        "Key": "enter",
+        "Word": "閉じる"
+       },
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
+       }
+      ],
+      "Options": [
+       "a",
+       "b"
+      ],
+      "Recheck": 0,
+      "Locked": false
+     }
+    }
+   },
+   "UndoMore": [
+    {
+     "Do": "undo",
+     "Key": "u",
+     "Word": "元に戻す"
+    },
+    {
+     "Do": "next",
+     "Key": "space",
+     "Word": "次へ"
+    },
+    {
+     "Do": "jump",
+     "Key": "g",
+     "Word": "飛ぶ"
+    }
+   ]
   },
   "hidden": {
    "Note": "hidden lines of every kind, shown (H)",
@@ -7290,6 +9026,7 @@
      "jumping": "飛ぶ先の字を押してください (esc やめる)",
      "linkHidden": "隠した行です。H で表示すると行けます",
      "noComments": "コメントはまだありません。m で書けます",
+     "noFound": "当たるコメントはありません (esc で解除)",
      "noMarked": "印のある行はありません",
      "notSent": "まだ送っていません (s で送る)",
      "offline": "つながっていません。pitboard serve が出した URL を開き直してください",
@@ -7359,6 +9096,23 @@
      "Key": "l",
      "Word": "報告へ"
     },
+    "Find": {
+     "Do": "find",
+     "Key": "/",
+     "Word": "探す"
+    },
+    "FoundKeys": [
+     {
+      "Do": "found",
+      "Key": "/",
+      "Word": ""
+     },
+     {
+      "Do": "unfind",
+      "Key": "esc",
+      "Word": "解除"
+     }
+    ],
     "Clears": [
      "editor",
      "key",
@@ -7398,6 +9152,7 @@
      "close": 7,
      "comment": 9,
      "comments": 5,
+     "find": 1,
      "hide": 4,
      "jump": 6,
      "keys": 5,
@@ -8236,6 +9991,7 @@
      "jumping": "飛ぶ先の字を押してください (esc やめる)",
      "linkHidden": "隠した行です。H で表示すると行けます",
      "noComments": "コメントはまだありません。m で書けます",
+     "noFound": "当たるコメントはありません (esc で解除)",
      "noMarked": "印のある行はありません",
      "notSent": "まだ送っていません (s で送る)",
      "offline": "つながっていません。pitboard serve が出した URL を開き直してください",
@@ -8300,6 +10056,23 @@
      "Key": "l",
      "Word": "報告へ"
     },
+    "Find": {
+     "Do": "find",
+     "Key": "/",
+     "Word": "探す"
+    },
+    "FoundKeys": [
+     {
+      "Do": "found",
+      "Key": "/",
+      "Word": ""
+     },
+     {
+      "Do": "unfind",
+      "Key": "esc",
+      "Word": "解除"
+     }
+    ],
     "Clears": [
      "editor",
      "key",
@@ -8339,6 +10112,7 @@
      "close": 7,
      "comment": 9,
      "comments": 5,
+     "find": 1,
      "hide": 4,
      "jump": 6,
      "keys": 5,
@@ -9225,6 +10999,7 @@
      "jumping": "飛ぶ先の字を押してください (esc やめる)",
      "linkHidden": "隠した行です。H で表示すると行けます",
      "noComments": "コメントはまだありません。m で書けます",
+     "noFound": "当たるコメントはありません (esc で解除)",
      "noMarked": "印のある行はありません",
      "notSent": "まだ送っていません (s で送る)",
      "offline": "つながっていません。pitboard serve が出した URL を開き直してください",
@@ -9299,6 +11074,23 @@
      "Key": "l",
      "Word": "報告へ"
     },
+    "Find": {
+     "Do": "find",
+     "Key": "/",
+     "Word": "探す"
+    },
+    "FoundKeys": [
+     {
+      "Do": "found",
+      "Key": "/",
+      "Word": ""
+     },
+     {
+      "Do": "unfind",
+      "Key": "esc",
+      "Word": "解除"
+     }
+    ],
     "Clears": [
      "editor",
      "key",
@@ -9338,6 +11130,7 @@
      "close": 7,
      "comment": 9,
      "comments": 5,
+     "find": 1,
      "hide": 4,
      "jump": 6,
      "keys": 5,
@@ -9816,6 +11609,7 @@
      "jumping": "飛ぶ先の字を押してください (esc やめる)",
      "linkHidden": "隠した行です。H で表示すると行けます",
      "noComments": "コメントはまだありません。m で書けます",
+     "noFound": "当たるコメントはありません (esc で解除)",
      "noMarked": "印のある行はありません",
      "notSent": "まだ送っていません (s で送る)",
      "offline": "つながっていません。pitboard serve が出した URL を開き直してください",
@@ -9874,6 +11668,23 @@
      "Key": "l",
      "Word": "報告へ"
     },
+    "Find": {
+     "Do": "find",
+     "Key": "/",
+     "Word": "探す"
+    },
+    "FoundKeys": [
+     {
+      "Do": "found",
+      "Key": "/",
+      "Word": ""
+     },
+     {
+      "Do": "unfind",
+      "Key": "esc",
+      "Word": "解除"
+     }
+    ],
     "Clears": [
      "editor",
      "key",
@@ -9913,6 +11724,7 @@
      "close": 7,
      "comment": 9,
      "comments": 5,
+     "find": 1,
      "hide": 4,
      "jump": 6,
      "keys": 5,
@@ -9957,6 +11769,7 @@
      "jumping": "飛ぶ先の字を押してください (esc やめる)",
      "linkHidden": "隠した行です。H で表示すると行けます",
      "noComments": "コメントはまだありません。m で書けます",
+     "noFound": "当たるコメントはありません (esc で解除)",
      "noMarked": "印のある行はありません",
      "notSent": "まだ送っていません (s で送る)",
      "offline": "つながっていません。pitboard serve が出した URL を開き直してください",
@@ -9999,6 +11812,23 @@
      "Key": "l",
      "Word": "報告へ"
     },
+    "Find": {
+     "Do": "find",
+     "Key": "/",
+     "Word": "探す"
+    },
+    "FoundKeys": [
+     {
+      "Do": "found",
+      "Key": "/",
+      "Word": ""
+     },
+     {
+      "Do": "unfind",
+      "Key": "esc",
+      "Word": "解除"
+     }
+    ],
     "Clears": [
      "editor",
      "key",
@@ -10038,6 +11868,7 @@
      "close": 7,
      "comment": 9,
      "comments": 5,
+     "find": 1,
      "hide": 4,
      "jump": 6,
      "keys": 5,
@@ -10049,6 +11880,1625 @@
      "write": 5
     }
    }
+  },
+  "notfound": {
+   "Note": "the comments searched for words none has",
+   "Page": {
+    "Message": "",
+    "Err": "",
+    "ReadErr": "",
+    "Notices": null,
+    "Things": [
+     {
+      "Kind": "title",
+      "Key": "t1:コメント",
+      "Target": "Line|\nコメント",
+      "Title": [
+       {
+        "Text": "コメント",
+        "Style": "plain",
+        "URL": ""
+       }
+      ],
+      "Line": true,
+      "Actions": {
+       "Options": null,
+       "Comment": true,
+       "Hide": false,
+       "Read": false
+      },
+      "Token": "tok-Line|\nコメント"
+     },
+     {
+      "Kind": "section",
+      "Key": "h1:行に付いたコメント",
+      "Target": "Line|\n行に付いたコメント",
+      "Title": [
+       {
+        "Text": "行に付いたコメント",
+        "Style": "plain",
+        "URL": ""
+       }
+      ],
+      "Line": true,
+      "Actions": {
+       "Options": null,
+       "Comment": true,
+       "Hide": false,
+       "Read": false
+      },
+      "Token": "tok-Line|\n行に付いたコメント",
+      "Kids": [
+       {
+        "Kind": "item",
+        "Key": "c1",
+        "Target": "c1",
+        "Title": [
+         {
+          "Text": "未送信のコメントのある行",
+          "Style": "plain",
+          "URL": ""
+         }
+        ],
+        "Stop": true,
+        "CanOpen": true,
+        "Actions": {
+         "Options": null,
+         "Comment": true,
+         "Hide": true,
+         "Read": false
+        },
+        "Sign": "▸",
+        "OpenSign": "▾",
+        "Token": "tok-c1",
+        "Right": {
+         "Reaction": "",
+         "Option": "",
+         "OptionHead": "",
+         "Count": 2,
+         "Input": {
+          "Text": "未送信",
+          "Tone": "need"
+         },
+         "Status": {
+          "Text": "",
+          "Tone": "quiet"
+         },
+         "At": "0001-01-01T00:00:00Z",
+         "AtText": ""
+        },
+        "State": "todo",
+        "Comments": [
+         {
+          "N": 16,
+          "Text": "1 行目\n2 行目\n3 行目 [Image #1]",
+          "Target": "c1",
+          "About": "未送信のコメントのある行",
+          "TitleThen": "",
+          "Word": {
+           "Text": "未送信",
+           "Tone": "need"
+          },
+          "Settled": "",
+          "SettledHead": "",
+          "Note": "まだ送っていません (s で送る)",
+          "Finished": false,
+          "Images": [
+           1
+          ]
+         },
+         {
+          "N": 17,
+          "Text": "同じ行への 2 つ目 [Image #2] [Image #3]",
+          "Target": "c1",
+          "About": "未送信のコメントのある行",
+          "TitleThen": "",
+          "Word": {
+           "Text": "未送信",
+           "Tone": "need"
+          },
+          "Settled": "",
+          "SettledHead": "",
+          "Note": "まだ送っていません (s で送る)",
+          "Finished": false,
+          "Images": [
+           2,
+           3
+          ]
+         }
+        ],
+        "Body": [
+         {
+          "Kind": "para",
+          "Key": "c1/p1:中身",
+          "Target": "Line|c1\n中身",
+          "Title": [
+           {
+            "Text": "中身",
+            "Style": "plain",
+            "URL": ""
+           }
+          ],
+          "Line": true,
+          "Actions": {
+           "Options": null,
+           "Comment": true,
+           "Hide": false,
+           "Read": false
+          },
+          "Token": "tok-Line|c1\n中身"
+         }
+        ]
+       },
+       {
+        "Kind": "item",
+        "Key": "c2",
+        "Target": "c2",
+        "Title": [
+         {
+          "Text": "送った行",
+          "Style": "plain",
+          "URL": ""
+         }
+        ],
+        "Stop": true,
+        "CanOpen": true,
+        "Actions": {
+         "Options": null,
+         "Comment": true,
+         "Hide": true,
+         "Read": false
+        },
+        "Sign": "▸",
+        "OpenSign": "▾",
+        "Token": "tok-c2",
+        "Right": {
+         "Reaction": "",
+         "Option": "",
+         "OptionHead": "",
+         "Count": 0,
+         "Input": {
+          "Text": "送信済",
+          "Tone": "quiet"
+         },
+         "Status": {
+          "Text": "",
+          "Tone": "quiet"
+         },
+         "At": "0001-01-01T00:00:00Z",
+         "AtText": ""
+        },
+        "State": "todo",
+        "Comments": [
+         {
+          "N": 14,
+          "Text": "送ったコメント",
+          "Target": "c2",
+          "About": "送った行",
+          "TitleThen": "",
+          "Word": {
+           "Text": "送信済",
+           "Tone": "quiet"
+          },
+          "Settled": "",
+          "SettledHead": "",
+          "Note": "送りました。AI はまだ読んでいません",
+          "Finished": false,
+          "Images": null
+         }
+        ]
+       },
+       {
+        "Kind": "item",
+        "Key": "c3",
+        "Target": "c3",
+        "Title": [
+         {
+          "Text": "AI が読んだ行",
+          "Style": "plain",
+          "URL": ""
+         }
+        ],
+        "Stop": true,
+        "CanOpen": true,
+        "Actions": {
+         "Options": null,
+         "Comment": true,
+         "Hide": true,
+         "Read": false
+        },
+        "Sign": "▸",
+        "OpenSign": "▾",
+        "Token": "tok-c3",
+        "Right": {
+         "Reaction": "",
+         "Option": "",
+         "OptionHead": "",
+         "Count": 0,
+         "Input": {
+          "Text": "既読",
+          "Tone": "quiet"
+         },
+         "Status": {
+          "Text": "",
+          "Tone": "quiet"
+         },
+         "At": "0001-01-01T00:00:00Z",
+         "AtText": ""
+        },
+        "State": "todo",
+        "Comments": [
+         {
+          "N": 2,
+          "Text": "読んでください",
+          "Target": "c3",
+          "About": "AI が読んだ行",
+          "TitleThen": "",
+          "Word": {
+           "Text": "既読",
+           "Tone": "quiet"
+          },
+          "Settled": "",
+          "SettledHead": "",
+          "Note": "AI は読みました。対応はまだです",
+          "Finished": false,
+          "Images": null
+         }
+        ]
+       },
+       {
+        "Kind": "item",
+        "Key": "c4",
+        "Target": "c4",
+        "Title": [
+         {
+          "Text": "対応中の行",
+          "Style": "plain",
+          "URL": ""
+         }
+        ],
+        "Stop": true,
+        "CanOpen": true,
+        "Actions": {
+         "Options": null,
+         "Comment": true,
+         "Hide": true,
+         "Read": false
+        },
+        "Sign": "▸",
+        "OpenSign": "▾",
+        "Token": "tok-c4",
+        "Right": {
+         "Reaction": "",
+         "Option": "",
+         "OptionHead": "",
+         "Count": 2,
+         "Input": {
+          "Text": "対応済",
+          "Tone": "quiet"
+         },
+         "Status": {
+          "Text": "",
+          "Tone": "quiet"
+         },
+         "At": "0001-01-01T00:00:00Z",
+         "AtText": ""
+        },
+        "State": "todo",
+        "Comments": [
+         {
+          "N": 3,
+          "Text": "直してほしい",
+          "Target": "c4",
+          "About": "対応中の行",
+          "TitleThen": "",
+          "Word": {
+           "Text": "対応中",
+           "Tone": "move"
+          },
+          "Settled": "直しています",
+          "SettledHead": "対応中: ",
+          "Note": "",
+          "Finished": false,
+          "Images": null
+         },
+         {
+          "N": 6,
+          "Text": "先に直した所",
+          "Target": "c4",
+          "About": "対応中の行",
+          "TitleThen": "",
+          "Word": {
+           "Text": "対応済",
+           "Tone": "quiet"
+          },
+          "Settled": "直しました",
+          "SettledHead": "対応: ",
+          "Note": "",
+          "Finished": true,
+          "Images": null
+         }
+        ],
+        "DoneFold": "対応済 1 件"
+       },
+       {
+        "Kind": "item",
+        "Key": "c5",
+        "Target": "c5",
+        "Title": [
+         {
+          "Text": "保留の行",
+          "Style": "plain",
+          "URL": ""
+         }
+        ],
+        "Stop": true,
+        "CanOpen": true,
+        "Actions": {
+         "Options": null,
+         "Comment": true,
+         "Hide": true,
+         "Read": false
+        },
+        "Sign": "▸",
+        "OpenSign": "▾",
+        "Token": "tok-c5",
+        "Right": {
+         "Reaction": "",
+         "Option": "",
+         "OptionHead": "",
+         "Count": 0,
+         "Input": {
+          "Text": "保留",
+          "Tone": "quiet"
+         },
+         "Status": {
+          "Text": "",
+          "Tone": "quiet"
+         },
+         "At": "0001-01-01T00:00:00Z",
+         "AtText": ""
+        },
+        "State": "todo",
+        "Comments": [
+         {
+          "N": 4,
+          "Text": "あとでよい",
+          "Target": "c5",
+          "About": "保留の行",
+          "TitleThen": "",
+          "Word": {
+           "Text": "保留",
+           "Tone": "quiet"
+          },
+          "Settled": "次の版で",
+          "SettledHead": "保留: ",
+          "Note": "",
+          "Finished": false,
+          "Images": null
+         }
+        ]
+       },
+       {
+        "Kind": "item",
+        "Key": "c6",
+        "Target": "c6",
+        "Title": [
+         {
+          "Text": "対応済の行",
+          "Style": "plain",
+          "URL": ""
+         }
+        ],
+        "Stop": true,
+        "CanOpen": true,
+        "Actions": {
+         "Options": null,
+         "Comment": true,
+         "Hide": true,
+         "Read": false
+        },
+        "Sign": "▸",
+        "OpenSign": "▾",
+        "Token": "tok-c6",
+        "Right": {
+         "Reaction": "",
+         "Option": "",
+         "OptionHead": "",
+         "Count": 0,
+         "Input": {
+          "Text": "対応済",
+          "Tone": "quiet"
+         },
+         "Status": {
+          "Text": "",
+          "Tone": "quiet"
+         },
+         "At": "0001-01-01T00:00:00Z",
+         "AtText": ""
+        },
+        "State": "todo",
+        "Comments": [
+         {
+          "N": 5,
+          "Text": "これで合っている？",
+          "Target": "c6",
+          "About": "対応済の行",
+          "TitleThen": "",
+          "Word": {
+           "Text": "対応済",
+           "Tone": "quiet"
+          },
+          "Settled": "合っています。\n2 行目の返事",
+          "SettledHead": "対応: ",
+          "Note": "",
+          "Finished": true,
+          "Images": null
+         }
+        ],
+        "DoneFold": "対応済 1 件"
+       },
+       {
+        "Kind": "item",
+        "Key": "c7",
+        "Target": "c7",
+        "Title": [
+         {
+          "Text": "題を書き換えた行",
+          "Style": "plain",
+          "URL": ""
+         }
+        ],
+        "Stop": true,
+        "CanOpen": true,
+        "Actions": {
+         "Options": null,
+         "Comment": true,
+         "Hide": true,
+         "Read": false
+        },
+        "Sign": "▸",
+        "OpenSign": "▾",
+        "Token": "tok-c7",
+        "Right": {
+         "Reaction": "",
+         "Option": "",
+         "OptionHead": "",
+         "Count": 0,
+         "Input": {
+          "Text": "未送信",
+          "Tone": "need"
+         },
+         "Status": {
+          "Text": "",
+          "Tone": "quiet"
+         },
+         "At": "0001-01-01T00:00:00Z",
+         "AtText": ""
+        },
+        "State": "todo",
+        "Comments": [
+         {
+          "N": 18,
+          "Text": "題が変わる前に書いた",
+          "Target": "c7",
+          "About": "題を書き換えた行 (書いたときは: 前の題)",
+          "TitleThen": "前の題",
+          "Word": {
+           "Text": "未送信",
+           "Tone": "need"
+          },
+          "Settled": "",
+          "SettledHead": "",
+          "Note": "まだ送っていません (s で送る)",
+          "Finished": false,
+          "Images": null
+         }
+        ]
+       },
+       {
+        "Kind": "ask",
+        "Key": "u1",
+        "Target": "u1",
+        "Title": [
+         {
+          "Text": "送った答えを取り消した問い",
+          "Style": "plain",
+          "URL": ""
+         }
+        ],
+        "Stop": true,
+        "CanOpen": true,
+        "Actions": {
+         "Options": [
+          "a",
+          "b"
+         ],
+         "Comment": true,
+         "Hide": true,
+         "Read": false
+        },
+        "Mark": "waiting",
+        "Sign": "?",
+        "OpenSign": "?",
+        "Token": "tok-u1",
+        "Right": {
+         "Reaction": "",
+         "Option": "",
+         "OptionHead": "",
+         "Count": 0,
+         "Input": {
+          "Text": "取り消し 未送信",
+          "Tone": "need"
+         },
+         "Status": {
+          "Text": "",
+          "Tone": "quiet"
+         },
+         "At": "0001-01-01T00:00:00Z",
+         "AtText": ""
+        },
+        "Kids": [
+         {
+          "Kind": "option",
+          "Title": [
+           {
+            "Text": "はい",
+            "Style": "plain",
+            "URL": ""
+           }
+          ],
+          "OptionKey": "a",
+          "Depth": 1
+         },
+         {
+          "Kind": "option",
+          "Title": [
+           {
+            "Text": "いいえ",
+            "Style": "plain",
+            "URL": ""
+           }
+          ],
+          "OptionKey": "b",
+          "Depth": 1
+         }
+        ]
+       },
+       {
+        "Kind": "fold",
+        "Key": "f1",
+        "Target": "f1",
+        "Title": [
+         {
+          "Text": "コメントのある折りたたみ",
+          "Style": "plain",
+          "URL": ""
+         }
+        ],
+        "Stop": true,
+        "CanOpen": true,
+        "Actions": {
+         "Options": null,
+         "Comment": true,
+         "Hide": true,
+         "Read": false
+        },
+        "Sign": "▸",
+        "OpenSign": "▾",
+        "Token": "tok-f1",
+        "Right": {
+         "Reaction": "",
+         "Option": "",
+         "OptionHead": "",
+         "Count": 0,
+         "Input": {
+          "Text": "対応済",
+          "Tone": "quiet"
+         },
+         "Status": {
+          "Text": "",
+          "Tone": "quiet"
+         },
+         "At": "0001-01-01T00:00:00Z",
+         "AtText": ""
+        },
+        "Comments": [
+         {
+          "N": 7,
+          "Text": "折りたたみへのコメント",
+          "Target": "f1",
+          "About": "コメントのある折りたたみ",
+          "TitleThen": "",
+          "Word": {
+           "Text": "対応済",
+           "Tone": "quiet"
+          },
+          "Settled": "対応しました",
+          "SettledHead": "対応: ",
+          "Note": "",
+          "Finished": true,
+          "Images": null
+         }
+        ],
+        "DoneFold": "対応済 1 件",
+        "Kids": [
+         {
+          "Kind": "item",
+          "Key": "c8",
+          "Target": "c8",
+          "Title": [
+           {
+            "Text": "中の行",
+            "Style": "plain",
+            "URL": ""
+           }
+          ],
+          "Stop": true,
+          "Actions": {
+           "Options": null,
+           "Comment": true,
+           "Hide": true,
+           "Read": false
+          },
+          "Sign": "·",
+          "OpenSign": "·",
+          "Token": "tok-c8",
+          "State": "todo",
+          "Depth": 1
+         }
+        ]
+       }
+      ],
+      "Jump": 1,
+      "JumpKey": "a"
+     }
+    ],
+    "Waiting": 1,
+    "Unread": 0,
+    "Unsent": 6,
+    "SentUnread": 1,
+    "AIWaiting": false,
+    "Hidden": 0,
+    "CanWrite": true,
+    "CanUndo": false,
+    "CanSend": true,
+    "JumpTo": [
+     "c1"
+    ],
+    "Next": [
+     {
+      "Key": "u1",
+      "Folds": null
+     }
+    ],
+    "Summary": [
+     {
+      "Text": "AI の番",
+      "Tone": "quiet"
+     },
+     {
+      "Text": "反応待ち 1",
+      "Tone": "need"
+     },
+     {
+      "Text": "未送信 6",
+      "Tone": "need"
+     }
+    ],
+    "Comments": [
+     {
+      "N": 20,
+      "Text": "報告から消えた行へのコメント",
+      "Target": "gone",
+      "About": "(報告にもうない行) (書いたときは: 消えた行の題)",
+      "TitleThen": "",
+      "Word": {
+       "Text": "未送信",
+       "Tone": "need"
+      },
+      "Settled": "",
+      "SettledHead": "",
+      "Note": "まだ送っていません (s で送る)",
+      "Finished": false,
+      "Images": null
+     },
+     {
+      "N": 19,
+      "Text": "宛先なしのコメント",
+      "Target": "",
+      "About": "",
+      "TitleThen": "",
+      "Word": {
+       "Text": "未送信",
+       "Tone": "need"
+      },
+      "Settled": "",
+      "SettledHead": "",
+      "Note": "まだ送っていません (s で送る)",
+      "Finished": false,
+      "Images": null
+     },
+     {
+      "N": 18,
+      "Text": "題が変わる前に書いた",
+      "Target": "c7",
+      "About": "題を書き換えた行 (書いたときは: 前の題)",
+      "TitleThen": "前の題",
+      "Word": {
+       "Text": "未送信",
+       "Tone": "need"
+      },
+      "Settled": "",
+      "SettledHead": "",
+      "Note": "まだ送っていません (s で送る)",
+      "Finished": false,
+      "Images": null
+     },
+     {
+      "N": 17,
+      "Text": "同じ行への 2 つ目 [Image #2] [Image #3]",
+      "Target": "c1",
+      "About": "未送信のコメントのある行",
+      "TitleThen": "",
+      "Word": {
+       "Text": "未送信",
+       "Tone": "need"
+      },
+      "Settled": "",
+      "SettledHead": "",
+      "Note": "まだ送っていません (s で送る)",
+      "Finished": false,
+      "Images": [
+       2,
+       3
+      ]
+     },
+     {
+      "N": 16,
+      "Text": "1 行目\n2 行目\n3 行目 [Image #1]",
+      "Target": "c1",
+      "About": "未送信のコメントのある行",
+      "TitleThen": "",
+      "Word": {
+       "Text": "未送信",
+       "Tone": "need"
+      },
+      "Settled": "",
+      "SettledHead": "",
+      "Note": "まだ送っていません (s で送る)",
+      "Finished": false,
+      "Images": [
+       1
+      ]
+     },
+     {
+      "N": 14,
+      "Text": "送ったコメント",
+      "Target": "c2",
+      "About": "送った行",
+      "TitleThen": "",
+      "Word": {
+       "Text": "送信済",
+       "Tone": "quiet"
+      },
+      "Settled": "",
+      "SettledHead": "",
+      "Note": "送りました。AI はまだ読んでいません",
+      "Finished": false,
+      "Images": null
+     },
+     {
+      "N": 4,
+      "Text": "あとでよい",
+      "Target": "c5",
+      "About": "保留の行",
+      "TitleThen": "",
+      "Word": {
+       "Text": "保留",
+       "Tone": "quiet"
+      },
+      "Settled": "次の版で",
+      "SettledHead": "保留: ",
+      "Note": "",
+      "Finished": false,
+      "Images": null
+     },
+     {
+      "N": 3,
+      "Text": "直してほしい",
+      "Target": "c4",
+      "About": "対応中の行",
+      "TitleThen": "",
+      "Word": {
+       "Text": "対応中",
+       "Tone": "move"
+      },
+      "Settled": "直しています",
+      "SettledHead": "対応中: ",
+      "Note": "",
+      "Finished": false,
+      "Images": null
+     },
+     {
+      "N": 2,
+      "Text": "読んでください",
+      "Target": "c3",
+      "About": "AI が読んだ行",
+      "TitleThen": "",
+      "Word": {
+       "Text": "既読",
+       "Tone": "quiet"
+      },
+      "Settled": "",
+      "SettledHead": "",
+      "Note": "AI は読みました。対応はまだです",
+      "Finished": false,
+      "Images": null
+     },
+     {
+      "N": 7,
+      "Text": "折りたたみへのコメント",
+      "Target": "f1",
+      "About": "コメントのある折りたたみ",
+      "TitleThen": "",
+      "Word": {
+       "Text": "対応済",
+       "Tone": "quiet"
+      },
+      "Settled": "対応しました",
+      "SettledHead": "対応: ",
+      "Note": "",
+      "Finished": true,
+      "Images": null
+     },
+     {
+      "N": 6,
+      "Text": "先に直した所",
+      "Target": "c4",
+      "About": "対応中の行",
+      "TitleThen": "",
+      "Word": {
+       "Text": "対応済",
+       "Tone": "quiet"
+      },
+      "Settled": "直しました",
+      "SettledHead": "対応: ",
+      "Note": "",
+      "Finished": true,
+      "Images": null
+     },
+     {
+      "N": 5,
+      "Text": "これで合っている？",
+      "Target": "c6",
+      "About": "対応済の行",
+      "TitleThen": "",
+      "Word": {
+       "Text": "対応済",
+       "Tone": "quiet"
+      },
+      "Settled": "合っています。\n2 行目の返事",
+      "SettledHead": "対応: ",
+      "Note": "",
+      "Finished": true,
+      "Images": null
+     }
+    ],
+    "Session": "gallery1",
+    "Dir": "~/dev/sample",
+    "ImageMax": 20971520,
+    "Words": {
+     "back": "戻る",
+     "go": "行へ",
+     "gone": "この pitboard は見つからなくなりました。そのディレクトリで pitboard serve をもう一度動かすと戻ります",
+     "imageTooLarge": "画像が大きすぎるので貼りませんでした (20 MiB まで)",
+     "jumping": "飛ぶ先の字を押してください (esc やめる)",
+     "linkHidden": "隠した行です。H で表示すると行けます",
+     "noComments": "コメントはまだありません。m で書けます",
+     "noFound": "当たるコメントはありません (esc で解除)",
+     "noMarked": "印のある行はありません",
+     "notSent": "まだ送っていません (s で送る)",
+     "offline": "つながっていません。pitboard serve が出した URL を開き直してください",
+     "signClosed": "▸",
+     "signOpen": "▾"
+    },
+    "More": [
+     {
+      "Do": "next",
+      "Key": "space",
+      "Word": "次へ"
+     },
+     {
+      "Do": "jump",
+      "Key": "g",
+      "Word": "飛ぶ"
+     }
+    ],
+    "Tail": [
+     {
+      "Do": "send",
+      "Key": "s",
+      "Word": "送る"
+     },
+     {
+      "Do": "write",
+      "Key": "m",
+      "Word": "書く"
+     },
+     {
+      "Do": "keys",
+      "Key": "?",
+      "Word": "キー"
+     }
+    ],
+    "Comment": [
+     {
+      "Do": "edit",
+      "Key": "e",
+      "Word": "直す"
+     },
+     {
+      "Do": "retract",
+      "Key": "x",
+      "Word": "取り消す"
+     }
+    ],
+    "Editor": [
+     {
+      "Do": "place",
+      "Key": "enter",
+      "Word": "置く"
+     },
+     {
+      "Do": "stop",
+      "Key": "esc",
+      "Word": "やめる"
+     },
+     {
+      "Do": "newline",
+      "Key": "shift+enter",
+      "Word": "改行"
+     }
+    ],
+    "ToComments": {
+     "Do": "comments",
+     "Key": "l",
+     "Word": "コメント 9"
+    },
+    "ToReport": {
+     "Do": "report",
+     "Key": "l",
+     "Word": "報告へ"
+    },
+    "Find": {
+     "Do": "find",
+     "Key": "/",
+     "Word": "探す"
+    },
+    "FoundKeys": [
+     {
+      "Do": "found",
+      "Key": "/",
+      "Word": ""
+     },
+     {
+      "Do": "unfind",
+      "Key": "esc",
+      "Word": "解除"
+     }
+    ],
+    "Found": {
+     "Query": "みつからない語",
+     "N": [],
+     "Hits": {}
+    },
+    "Clears": [
+     "editor",
+     "key",
+     "panel",
+     "pointer"
+    ],
+    "Palette": [
+     {
+      "Name": "need",
+      "Label": "黄: あなたの手が要る (人待ちの ●・未送信・断り)"
+     },
+     {
+      "Name": "move",
+      "Label": "緑: 動いている (作業中・対応中)・未読の ●・足した行"
+     },
+     {
+      "Name": "quiet",
+      "Label": "薄い: 済んだ・AI 待ち・添え書き"
+     },
+     {
+      "Name": "structure",
+      "Label": "青: 見出し・リンク・カーソル・g の字"
+     },
+     {
+      "Name": "yours",
+      "Label": "青緑: あなたが入れたもの (答えのキー・選んだ答え)"
+     },
+     {
+      "Name": "bad",
+      "Label": "赤: 誤り・消した行"
+     }
+    ],
+    "Drop": {
+     "answer": 8,
+     "back": 3,
+     "clear": 2,
+     "close": 7,
+     "comment": 9,
+     "comments": 5,
+     "find": 1,
+     "hide": 4,
+     "jump": 6,
+     "keys": 5,
+     "link": 1,
+     "next": 4,
+     "open": 7,
+     "read": 8,
+     "undo": 3,
+     "write": 5
+    }
+   },
+   "Offers": {
+    "c1": {
+     "Closed": {
+      "Hints": [
+       {
+        "Do": "open",
+        "Key": "enter",
+        "Word": "開く"
+       },
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     },
+     "Open": {
+      "Hints": [
+       {
+        "Do": "close",
+        "Key": "enter",
+        "Word": "閉じる"
+       },
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     }
+    },
+    "c1/p1:中身": {
+     "Closed": {
+      "Hints": [
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     },
+     "Open": {
+      "Hints": [
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     }
+    },
+    "c2": {
+     "Closed": {
+      "Hints": [
+       {
+        "Do": "open",
+        "Key": "enter",
+        "Word": "開く"
+       },
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     },
+     "Open": {
+      "Hints": [
+       {
+        "Do": "close",
+        "Key": "enter",
+        "Word": "閉じる"
+       },
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     }
+    },
+    "c3": {
+     "Closed": {
+      "Hints": [
+       {
+        "Do": "open",
+        "Key": "enter",
+        "Word": "開く"
+       },
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     },
+     "Open": {
+      "Hints": [
+       {
+        "Do": "close",
+        "Key": "enter",
+        "Word": "閉じる"
+       },
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     }
+    },
+    "c4": {
+     "Closed": {
+      "Hints": [
+       {
+        "Do": "open",
+        "Key": "enter",
+        "Word": "開く"
+       },
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     },
+     "Open": {
+      "Hints": [
+       {
+        "Do": "close",
+        "Key": "enter",
+        "Word": "閉じる"
+       },
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     }
+    },
+    "c5": {
+     "Closed": {
+      "Hints": [
+       {
+        "Do": "open",
+        "Key": "enter",
+        "Word": "開く"
+       },
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     },
+     "Open": {
+      "Hints": [
+       {
+        "Do": "close",
+        "Key": "enter",
+        "Word": "閉じる"
+       },
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     }
+    },
+    "c6": {
+     "Closed": {
+      "Hints": [
+       {
+        "Do": "open",
+        "Key": "enter",
+        "Word": "開く"
+       },
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     },
+     "Open": {
+      "Hints": [
+       {
+        "Do": "close",
+        "Key": "enter",
+        "Word": "閉じる"
+       },
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     }
+    },
+    "c7": {
+     "Closed": {
+      "Hints": [
+       {
+        "Do": "open",
+        "Key": "enter",
+        "Word": "開く"
+       },
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     },
+     "Open": {
+      "Hints": [
+       {
+        "Do": "close",
+        "Key": "enter",
+        "Word": "閉じる"
+       },
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     }
+    },
+    "c8": {
+     "Closed": {
+      "Hints": [
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     },
+     "Open": {
+      "Hints": [
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     }
+    },
+    "f1": {
+     "Closed": {
+      "Hints": [
+       {
+        "Do": "open",
+        "Key": "enter",
+        "Word": "開く"
+       },
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     },
+     "Open": {
+      "Hints": [
+       {
+        "Do": "close",
+        "Key": "enter",
+        "Word": "閉じる"
+       },
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     }
+    },
+    "h1:行に付いたコメント": {
+     "Closed": {
+      "Hints": [
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     },
+     "Open": {
+      "Hints": [
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     }
+    },
+    "t1:コメント": {
+     "Closed": {
+      "Hints": [
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     },
+     "Open": {
+      "Hints": [
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     }
+    },
+    "u1": {
+     "Closed": {
+      "Hints": [
+       {
+        "Do": "open",
+        "Key": "enter",
+        "Word": "開く"
+       },
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     },
+     "Open": {
+      "Hints": [
+       {
+        "Do": "answer",
+        "Key": "a b",
+        "Word": "答える"
+       },
+       {
+        "Do": "close",
+        "Key": "enter",
+        "Word": "閉じる"
+       },
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
+       }
+      ],
+      "Options": [
+       "a",
+       "b"
+      ],
+      "Recheck": 0,
+      "Locked": false
+     }
+    }
+   },
+   "UndoMore": [
+    {
+     "Do": "undo",
+     "Key": "u",
+     "Word": "元に戻す"
+    },
+    {
+     "Do": "next",
+     "Key": "space",
+     "Word": "次へ"
+    },
+    {
+     "Do": "jump",
+     "Key": "g",
+     "Word": "飛ぶ"
+    }
+   ]
   },
   "problems": {
    "Note": "a report with format errors",
@@ -10195,6 +13645,7 @@
      "jumping": "飛ぶ先の字を押してください (esc やめる)",
      "linkHidden": "隠した行です。H で表示すると行けます",
      "noComments": "コメントはまだありません。m で書けます",
+     "noFound": "当たるコメントはありません (esc で解除)",
      "noMarked": "印のある行はありません",
      "notSent": "まだ送っていません (s で送る)",
      "offline": "つながっていません。pitboard serve が出した URL を開き直してください",
@@ -10259,6 +13710,23 @@
      "Key": "l",
      "Word": "報告へ"
     },
+    "Find": {
+     "Do": "find",
+     "Key": "/",
+     "Word": "探す"
+    },
+    "FoundKeys": [
+     {
+      "Do": "found",
+      "Key": "/",
+      "Word": ""
+     },
+     {
+      "Do": "unfind",
+      "Key": "esc",
+      "Word": "解除"
+     }
+    ],
     "Clears": [
      "editor",
      "key",
@@ -10298,6 +13766,7 @@
      "close": 7,
      "comment": 9,
      "comments": 5,
+     "find": 1,
      "hide": 4,
      "jump": 6,
      "keys": 5,

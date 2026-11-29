@@ -40,8 +40,9 @@ const commentBodyRows = 2
 
 // listed is the comments in the order the screen shows them: those the AI
 // has not finished (newest first), then those finished (most recently
-// settled first), as the browser's panel.
-func (a *app) listed() []*board.Thought { return a.b.Pending() }
+// settled first), as the browser's panel. While the screen is narrowed
+// (/), only those with the words.
+func (a *app) listed() []*board.Thought { return a.b.FoundIn(a.find) }
 
 // headed is a line with a faint head word ("行: ", "対応: ") and the
 // rest in the normal color.
@@ -54,17 +55,19 @@ func headed(head, s string) text {
 func (a *app) thoughtDetails(t *board.Thought, ind int) []row {
 	var rows []row
 	if about := a.b.About(t); about != "" {
-		rows = append(rows, a.para(ind, headed("行: ", about))...)
+		head := len([]rune("行: "))
+		rows = append(rows, a.para(ind, marked(headed("行: ", about), head, a.b.AboutHits(t, a.find)))...)
 	}
 	for _, l := range strings.Split(strings.TrimSpace(t.Text), "\n") {
-		rows = append(rows, a.para(ind, withImages(l, ""))...)
+		rows = append(rows, a.para(ind, a.highlight(withImages(l, ""), 0))...)
 	}
 	if t.SettledState != "" {
 		for i, l := range strings.Split(strings.TrimSpace(t.Settled), "\n") {
 			if i == 0 {
-				rows = append(rows, a.para(ind, headed(settleHead(t.SettledState), l))...)
+				h := settleHead(t.SettledState)
+				rows = append(rows, a.para(ind, a.highlight(headed(h, l), len([]rune(h))))...)
 			} else {
-				rows = append(rows, a.para(ind, plainText(l, ""))...)
+				rows = append(rows, a.para(ind, a.highlight(plainText(l, ""), 0))...)
 			}
 		}
 	} else {
@@ -87,21 +90,36 @@ func (a *app) listCur() *board.Thought {
 	return nil
 }
 
-// aboutLine is the faint line under a comment: the title of the line it is
-// about (← title; (宛先なし) for none, (報告にもうない行) for one gone),
-// and the first line of what the AI wrote on it, if it did.
-func (a *app) aboutLine(t *board.Thought) text {
-	about := "(宛先なし)"
+// aboutLine is the faint line under a comment, in w cells: the title of the
+// line it is about (← title; (宛先なし) for none, (報告にもうない行) for
+// one gone), and the first line of what the AI wrote on it, if it did.
+// While searching, the words found are marked; a word found only further
+// on in what the AI wrote brings the line that holds it in place of the
+// first (its head cut with … when the word would be past the end).
+func (a *app) aboutLine(t *board.Thought, w int) text {
+	about := plainText("(宛先なし)", dim)
 	if s := a.b.About(t); s != "" {
-		about = "← " + s
+		about = marked(plainText("← "+s, dim), 2, a.b.AboutHits(t, a.find))
 	}
-	out := plainText(about, dim)
+	out := about
 	if t.SettledState != "" {
-		first, _, _ := strings.Cut(strings.TrimSpace(t.Settled), "\n")
-		out = append(out, plainText("   "+settleHead(t.SettledState), dim)...)
-		out = append(out, plainText(first, "")...)
+		lines := strings.Split(strings.TrimSpace(t.Settled), "\n")
+		i := a.b.SettledLine(t, a.find)
+		head := plainText("   "+settleHead(t.SettledState), dim)
+		l := a.highlight(plainText(lines[i], ""), 0)
+		if i > 0 {
+			// Where the word is must be seen: past the end of the row, the
+			// line's head gives way.
+			if hs := page.Hits(l.plain(), a.find); len(hs) > 0 {
+				end := about.width() + head.width() + l[:min(hs[0][1], len(l))].width()
+				if cut := min(max(hs[0][0]-4, 1), len(l)); end > w-1 {
+					l = append(plainText("…", ""), l[cut:]...)
+				}
+			}
+		}
+		out = append(append(out, head...), l...)
 	}
-	return out
+	return out.trunc(w)
 }
 
 // listRows is the comments screen: after the top row (where the counts
@@ -113,6 +131,9 @@ func (a *app) aboutLine(t *board.Thought) text {
 func (a *app) listRows() []row {
 	rows := []row{{}}
 	ts := a.listed()
+	if len(ts) == 0 && a.find != "" && len(a.b.Pending()) > 0 {
+		return append(rows, a.para(0, plainText(page.MsgNoFound, dim))...)
+	}
 	if len(ts) == 0 {
 		return append(rows, a.para(0, plainText("コメントはまだありません。m で書けます", dim))...)
 	}
@@ -141,12 +162,12 @@ func (a *app) listRows() []row {
 		if t.Finished() {
 			base = dim
 		}
-		body := withImages(strings.Join(strings.Fields(t.Text), " "), base).capped(4 * a.textWidth())
+		body := a.highlight(withImages(strings.Join(strings.Fields(t.Text), " "), base), 0).capped(4 * a.textWidth())
 		rows = append(rows, a.titled(t == cur, 0, extra, prefix, body, nil, commentBodyRows)...)
 		if a.lopen[t.N] {
 			rows = append(rows, a.thoughtDetails(t, extra)...)
 		} else {
-			rows = append(rows, row{line: a.compose(false, extra, nil, a.aboutLine(t).trunc(a.room(extra, nil)), nil), cont: true})
+			rows = append(rows, row{line: a.compose(false, extra, nil, a.aboutLine(t, a.room(extra, nil)), nil), cont: true})
 		}
 		a.lends[t.N] = len(rows)
 		if a.lopen[t.N] {

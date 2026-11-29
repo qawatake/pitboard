@@ -146,7 +146,8 @@ func TestCommentsScreen(t *testing.T) {
 	if a.lcur != 2 {
 		t.Fatalf("lcur %d", a.lcur)
 	}
-	if s := hintLine(a); s != "      enter 開く  e 直す  x 取り消す  l 報告へ  s 送る  m 書く  ? キー" {
+	// Room for / 探す too (the first to go: it went with g on the line).
+	if s := hintLine(a); s != "      enter 開く  e 直す  x 取り消す  / 探す  l 報告へ  s 送る  m 書く  ? キー" {
 		t.Errorf("no line, no g: %q", s)
 	}
 	a.handle(key{name: "enter"})

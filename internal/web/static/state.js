@@ -26,6 +26,11 @@
 //   reportCur  the report's cursor while the comments page has it
 //   commentsCur  the comments page's cursor while the report has it
 //   going      the line the person's own act is taking away
+//   find       the words the comments page is narrowed to (/; '' none):
+//              kept on either page while the tab lives
+//   finding    the search field has the focus (open, words or not)
+//   findFrom   the comment the cursor was on when / was pressed (esc in
+//              the field goes back to it)
 
 // MODES is web.Modes (a Go test checks): each has a variant in the layer
 // that owns it.
@@ -39,7 +44,7 @@ export function initial() {
     mode: 'normal', panel: false, editor: null, image: 0,
     status: '', statusTone: '', statusSeq: 0, conn: 'live', connMsg: '', showHidden: false,
     offer: null, busy: false, unpinned: {}, reportCur: null, commentsCur: '', going: '',
-    back: [],
+    back: [], find: '', finding: false, findFrom: '',
   };
 }
 
@@ -86,6 +91,29 @@ export function panelOrder(page) {
   return [...cs.filter((c) => !c.Finished), ...cs.filter((c) => c.Finished)];
 }
 
+// searching says whether ui.find has a word to look for (spaces alone do
+// not narrow).
+export const searching = (ui) => !!(ui.find && ui.find.trim());
+
+// found is what the server found for the words the comments page is
+// narrowed to (page.Found: which comments, and where the words are in
+// each), null while it is not narrowed, or while the page for the words
+// typed now has not come yet (its marks would be the last words'). Whether
+// a comment has the words is the server's rule (page.Matches), never the
+// page's.
+export function found(page, ui) {
+  return searching(ui) && page && page.Found && page.Found.Query === ui.find ? page.Found : null;
+}
+
+// shownComments is the comments the comments page lists now: panelOrder,
+// only those found while it is narrowed (until the page for new words
+// comes, those found for the last ones).
+export function shownComments(page, ui) {
+  const cs = panelOrder(page);
+  const f = searching(ui) && page && page.Found ? page.Found : null;
+  return f ? cs.filter((c) => f.N.includes(c.N)) : cs;
+}
+
 // cursorComment is the comment the cursor is on on the comments page
 // (null none).
 export function cursorComment(page, ui) {
@@ -96,7 +124,7 @@ export function cursorComment(page, ui) {
 // every line on screen (the lines of an opened body too, not a notice's),
 // but an Ask's options.
 export function navKeys(page, ui) {
-  if (ui.panel) return panelOrder(page).map((c) => '#l:' + c.N);
+  if (ui.panel) return shownComments(page, ui).map((c) => '#l:' + c.N);
   const out = [];
   const walk = (ts) => {
     for (const t of ts || []) {
@@ -122,6 +150,9 @@ export function placed(ui, page, now) {
   if (!keys.length) return { ...ui, cur: '' };
   if (ui.cur && keys.includes(ui.cur)) return { ...ui, lastIndex: keys.indexOf(ui.cur) };
   const had = ui.cur !== '';
+  // The comments narrowed and the cursor's no longer among them: the
+  // first of those found.
+  if (had && ui.panel && searching(ui) && ui.cur !== going) return { ...ui, cur: keys[0], lastIndex: 0 };
   // The page puts the cursor on its first row (a line of text only when
   // there is none), as the terminal does.
   const rows = index(page).things;
@@ -261,6 +292,17 @@ export const closeEditor = (ui) => ({ ...ui, mode: base(ui), editor: null });
 export const editText = (ui, text) => (ui.editor ? { ...ui, editor: { ...ui.editor, text } } : ui);
 
 export const setConn = (ui, conn, msg) => ({ ...ui, conn, connMsg: msg || '' });
+
+// The comments' search (/): openFind gives the field the focus (with the
+// words it holds, if any); typed sets the words; keepFind (enter) leaves
+// the field, the list narrowed; dropFind (esc in the field) gives it up,
+// the cursor back where it was before /; unfind (esc outside it) shows
+// every comment again, the cursor staying.
+export const openFind = (ui) => (ui.panel ? { ...ui, finding: true, findFrom: ui.cur } : ui);
+export const typed = (ui, find) => ({ ...ui, find });
+export const keepFind = (ui) => ({ ...ui, finding: false, find: searching(ui) ? ui.find : '' });
+export const dropFind = (ui) => ({ ...ui, finding: false, find: '', cur: ui.findFrom || ui.cur });
+export const unfind = (ui) => ({ ...ui, finding: false, find: '' });
 
 // facts is how the cursor came to line t, for the server's guard.
 export function facts(ui, t, now) {

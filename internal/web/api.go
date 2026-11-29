@@ -54,6 +54,15 @@ type PageJSON struct {
 	// bar's last button: l コメント N), ToReport the key back (page's, as
 	// the terminal's screens).
 	ToComments, ToReport page.Hint
+	// Find is the key that opens the comments' search (/ 探す: page's
+	// FindHint); FoundKeys, the keys that head the bar while the comments
+	// are narrowed (page's FoundHints: / with the words, which the page
+	// fills in, and esc 解除).
+	Find      page.Hint
+	FoundKeys []page.Hint
+	// Found is what the search for ?q= found (page's Find: the comments
+	// with the words, and where they are); absent without words.
+	Found *page.Found `json:",omitempty"`
 	// Clears is when the message on the bottom line goes (page.MsgClears):
 	// key, editor, panel, pointer.
 	Clears []string
@@ -72,7 +81,7 @@ var words = map[string]string{
 	"imageTooLarge": board.ErrTooLarge.Error(),
 	"signClosed":    page.SignClosed, "signOpen": page.SignOpen,
 	"gone": MsgGone, "notSent": page.MsgNotSent, "go": page.WordGo, "noComments": MsgNoComments,
-	"linkHidden": page.MsgLinkHidden, "back": page.WordBack,
+	"linkHidden": page.MsgLinkHidden, "back": page.WordBack, "noFound": page.MsgNoFound,
 }
 
 // PaletteWord is a color of the palette, as the keys list says it.
@@ -104,6 +113,8 @@ func (b *hosted) handlePage(w http.ResponseWriter, r *http.Request) {
 	defer t.mu.Unlock()
 	t.fresh()
 	out := t.pageJSON(b.st, r.URL.Query().Get("hidden") == "1")
+	// The comments' search (/): what it found, by page's rule.
+	out.Found = t.b.Find(r.URL.Query().Get("q"))
 	out.Gallery = b.gallery
 	t.say = ""
 	body, err := json.Marshal(out)
@@ -139,6 +150,7 @@ func (t *tab) pageJSON(st *board.Store, showHidden bool) PageJSON {
 	out.Palette = palette
 	out.Comment = page.CommentHints(p.CanWrite)
 	out.ToComments, out.ToReport = page.CommentsHint(t.b.OpenComments()), page.ToReport()
+	out.Find, out.FoundKeys = page.FindHint(), page.FoundHints("")
 	out.Editor = page.EditorHints("shift+enter")
 	out.Session, out.Dir = board.ShortSession(st), st.Base
 	return out
