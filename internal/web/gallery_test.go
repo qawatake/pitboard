@@ -481,6 +481,9 @@ const problemsReport = `<Title>誤りのある報告</Title>
   <Item>id の無い項目</Item>
   <Item id="ok" state="later">知らない状態</Item>
   <Bogus>知らない部品</Bogus>
+  <Link id="js" url="javascript:alert(1)">断る scheme のリンク</Link>
+
+  段落の中の、断る scheme の [文中のリンク](javascript:history.back)
 </Section>
 `
 
@@ -827,5 +830,23 @@ func TestSecretLike(t *testing.T) {
 		if got := secretLike([]byte(s)) != ""; got != want {
 			t.Errorf("%s: %v", s, got)
 		}
+	}
+}
+
+// A report check refuses is still drawn, but its javascript: links (a
+// Link's url, an inline link) are not marked as opening: the page makes
+// an <a href> only from that mark (the gallery checks the DOM for it).
+func TestRefusedSchemesDoNotOpen(t *testing.T) {
+	f := makeFixtures(t)
+	b, err := json.Marshal(f.Situations["problems"].Page)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := string(b)
+	if !strings.Contains(s, "javascript:alert(1)") || !strings.Contains(s, "javascript:history.back") {
+		t.Fatalf("the problems fixture lost its javascript: links: %s", s)
+	}
+	if strings.Contains(s, `"Opens"`) {
+		t.Errorf("a refused link is marked as opening: %s", s)
 	}
 }

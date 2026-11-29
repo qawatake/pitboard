@@ -81,7 +81,7 @@ var words = map[string]string{
 	"imageTooLarge": board.ErrTooLarge.Error(),
 	"signClosed":    page.SignClosed, "signOpen": page.SignOpen,
 	"gone": MsgGone, "notSent": page.MsgNotSent, "go": page.WordGo, "noComments": MsgNoComments,
-	"linkHidden": page.MsgLinkHidden, "back": page.WordBack, "noFound": page.MsgNoFound,
+	"linkHidden": page.MsgLinkHidden, "back": page.WordBack, "top": page.WordTop, "noFound": page.MsgNoFound,
 }
 
 // PaletteWord is a color of the palette, as the keys list says it.

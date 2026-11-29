@@ -425,6 +425,26 @@ function followLink(target) {
   if (r) r.scrollIntoView({ block: 'center' });
 }
 
+// toEdge is g g (d -1) and G (d 1): the cursor on the report's first
+// line or its last (the page moved it: it settles), the page scrolled to
+// that end; a last line taller than the view shows its head. Where it was
+// is remembered for g -. Already there, at that end, nothing happens.
+function toEdge(d) {
+  const key = S.edgeKey(page, ui, d);
+  if (!key) return;
+  const y = () => {
+    const end = Math.max(scroller.scrollHeight - scroller.clientHeight, 0);
+    const r = d > 0 && lineEl(key);
+    if (!r) return d < 0 ? 0 : end;
+    const head = r.getBoundingClientRect().top - view().top + scroller.scrollTop;
+    return Math.max(Math.min(end, Math.round(head)), 0);
+  };
+  if (ui.cur === key && Math.abs(scroller.scrollTop - y()) <= 1) return;
+  ui = S.remember(ui, scroller.scrollTop);
+  setCursor(key, 'app', true);
+  scroller.scrollTop = y();
+}
+
 // goBack returns to where the last jump came from: the cursor and the
 // scroll only (nothing opens or closes).
 function goBack() {
@@ -762,6 +782,7 @@ function doAct(what, key) {
     case 'follow': { const l = S.linkOf(page, ui, key); set(S.endGoto(ui)); if (l) followLink(l.Target); break; }
     case 'link': { const t = S.index(page).things.get(ui.cur); const l = t && (t.Links || [])[0]; if (l) followLink(l.Target); break; }
     case 'back': set(S.endGoto(ui)); goBack(); break;
+    case 'top': set(S.endGoto(ui)); toEdge(-1); break;
     case 'closeHelp': closeHelp(); break;
     case 'closeImage': closeImage(); break;
     default: press(key); // r c x and an option's key
@@ -785,12 +806,14 @@ function run(it, e) {
       const t = S.jumpOf(page, it.key);
       set(S.endGoto(ui));
       if (it.key === '-') goBack();
+      else if (it.key === 'g') toEdge(-1);
       else if (l) followLink(l.Target);
       else if (t) goTo(t);
       else focusCur();
       return;
     }
     case 'move': moveBy(it.d); return;
+    case 'edge': toEdge(it.d); return;
     case 'toggle': toggle(ui.cur); return;
     case 'next': jumpNext(); return;
     case 'help': openHelp(); return;
