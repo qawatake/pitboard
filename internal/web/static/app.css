@@ -342,12 +342,11 @@ button.rowlink:focus-visible { outline: 2px solid var(--structure); outline-offs
 .open > .rowbtn > .title :is(.hw, strong.b) { font-weight: 700; }
 :is(h1, h2, .para.head, .heading > .rowbtn > .title) :is(.hw, strong.b) { font-weight: inherit; }
 .done > .rowbtn > .title { color: var(--quiet); }
-/* A link: its title is a link (structure); where it goes is secondary
-   (quiet), a URL or a path alike, underlined only under the pointer or
-   the focus. */
+/* A Link: one line, its title a link (structure), underlined when its
+   URL opens (a path's is not: it is not opened). Where it goes is on the
+   left of the bar while the cursor is on it (.dest). */
 .k-link > .rowbtn > .title { color: var(--structure); }
-.target a { color: inherit; text-decoration: none; }
-.target a:hover, .target a:focus-visible { text-decoration: underline; }
+.k-link > .rowbtn > .title.out { text-decoration: underline; text-underline-offset: .15em; cursor: pointer; }
 /* A notice's body reads at its title's line height. */
 .k-notice > .body { line-height: 1.4; }
 .heading > .rowbtn > .title, .heading > .rowbtn > .sign { color: var(--structure); font-weight: 700; font-size: 1.1em; }
@@ -369,7 +368,7 @@ button.rowlink:focus-visible { outline: 2px solid var(--structure); outline-offs
 .rights-below .comment > .cstate { grid-column: 2 / -1; grid-row: 2; text-align: right; }
 .rights-below .comment > .cunder { grid-row: 3; }
 
-/* What an opened row holds, and a Link's target: on the row's text edge,
+/* What an opened row holds: on the row's text edge,
    what it holds one step in. */
 .body, .options, .kids { padding-left: var(--step); }
 /* A top-level Fold is a heading: what it holds sits on its text edge, as
@@ -492,6 +491,12 @@ button.rowlink:focus-visible { outline: 2px solid var(--structure); outline-offs
 .bar button:disabled, .bar button.need:disabled { color: var(--quiet); font-weight: 400; cursor: default; }
 .bar kbd, .sheet kbd, .viewer kbd { font-weight: 700; }
 .bar .b-comments { margin-left: auto; }
+/* Where the cursor's Link goes: faint, one line, at most half the bar;
+   too long, its middle gives way (the head is cut, the end kept). */
+.bar .dest { display: inline-flex; min-width: 0; max-width: 50%; color: var(--quiet); white-space: nowrap; }
+.bar a.dest { text-decoration: underline; text-underline-offset: .15em; }
+.bar .dest .dh { overflow: hidden; text-overflow: ellipsis; min-width: 1.5em; }
+.bar .dest .dt { flex: none; }
 .bar.jumps .jtitle { display: inline-block; max-width: var(--jw, 12em); overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; margin-left: .3em; }
 /* Every control shows where the focus is (after the resets above). */
 .app button:focus-visible, .app a:focus-visible, .app .golink:focus-visible { outline: 1px solid var(--structure); outline-offset: 2px; }

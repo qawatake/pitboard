@@ -58,6 +58,42 @@ export function spans(parent, ss, inButton) {
 
 export const plain = (ss) => (ss || []).map((s) => s.Text).join('');
 
+// openOut opens an outside link (a Link's URL: a click on its title, g
+// and its digit) as an anchor to it would (anchor: the server's Opens).
+export function openOut(url, opens) {
+  if (!url || !opens) return;
+  anchor(document.createElement('a'), url, opens).click();
+}
+
+// dest is where the cursor's Link goes, for the left of the bar (the
+// terminal's hint line; a browser's status line): its URL as a link
+// (opening as the title does) or its path as text, faint. Too long, it is
+// cut in the middle: the head gives way (…), the end stays (fitDest drops
+// http(s):// first).
+export function dest(t) {
+  const s = t.URL || t.Path || '';
+  const d = t.Opens ? anchor(el('a', 'dest'), t.URL, t.Opens) : el('span', 'dest');
+  d.dataset.full = s;
+  destText(d, s);
+  return d;
+}
+
+function destText(d, s) {
+  const cut = Math.max(s.length - Math.min(16, Math.floor(s.length / 2)), 0);
+  d.replaceChildren(el('span', 'dh', s.slice(0, cut)), el('span', 'dt', s.slice(cut)));
+}
+
+// fitDest drops http(s):// from a destination that does not fit whole.
+export function fitDest(d) {
+  const s = d.dataset.full;
+  destText(d, s);
+  const h = d.firstChild;
+  if (h.scrollWidth > h.clientWidth) {
+    const short = s.replace(/^https?:\/\//, '');
+    if (short !== s) destText(d, short);
+  }
+}
+
 // word is a word in its tone's color (page.Word); state words never wrap.
 export function word(w, extra) {
   if (!w || !w.Text) return null;

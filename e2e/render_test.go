@@ -241,22 +241,24 @@ func TestRenderParts(t *testing.T) {
 			}
 		}
 	})
-	t.Run("Link shows its path faint and its URL whole", func(t *testing.T) {
+	t.Run("Link is one line: its title, the URL's underlined, the path's not", func(t *testing.T) {
 		v.In(t)
 		r := rowOf(t, v, "パスのリンク")
-		if !strings.Contains(v.Line(r+1), "docs/x.md") {
-			t.Errorf("no path under the Link:\n%s", v.dump())
+		if !strings.Contains(v.Line(r+1), "URLのリンク") {
+			t.Errorf("something under the Link:\n%s", v.dump())
 		}
-		wantColor(t, v, "docs/x.md", "dim")
-		if !strings.Contains(joined(v), "https://example.com/a/very/long/url/that/should/wrap/and/never/be/cut/at/all") {
-			t.Errorf("URL cut:\n%s", v.dump())
+		if strings.Contains(v.Screen(), "example.com") {
+			t.Errorf("the URL is drawn in the report:\n%s", v.dump())
 		}
-		r, c := v.Find("https://")
-		if !v.AttrAt(r, c).ul {
-			t.Errorf("URL not underlined")
+		wantColor(t, v, "パスのリンク", "blue")
+		if r, c := v.Find("パスのリンク"); v.AttrAt(r, c).ul {
+			t.Errorf("a path's title is underlined")
 		}
-		if !strings.Contains(v.Raw(), "\x1b]8;;https://example.com/a/very/long/url") {
-			t.Errorf("URL is not an OSC 8 hyperlink")
+		if r, c := v.Find("URLのリンク"); !v.AttrAt(r, c).ul {
+			t.Errorf("a URL's title is not underlined")
+		}
+		if !strings.Contains(v.Raw(), "\x1b]8;;https://example.com/a/very/long/url/that/should/wrap/and/never/be/cut/at/all\x1b\\") {
+			t.Errorf("the URL's title is not its OSC 8 hyperlink")
 		}
 	})
 	t.Run("top-level Fold in bold blue, starts closed", func(t *testing.T) {

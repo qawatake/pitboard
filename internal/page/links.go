@@ -19,10 +19,14 @@ import (
 // MaxLinks is how many links of a line get a digit.
 const MaxLinks = 9
 
-// Link is a row link of a line, and the digit g follows it with.
+// Link is a row link of a line, and the digit g follows it with. A
+// Link's own URL (an outside link: the title itself) is one too, with URL
+// set and no Target: the digit opens it (SPEC.md: 外へのリンク).
 type Link struct {
 	Text   string
 	Target string
+	URL    string `json:",omitempty"`
+	Opens  Opens  `json:",omitempty"` // how URL opens (OpensOf)
 	Num    int
 }
 
@@ -34,12 +38,16 @@ func (b *Board) Known(target string) bool {
 // LinksOf is n's row links whose target is in the report, in order (its
 // title, then its contents), one per target (a second link to the same
 // row is the same link), the first MaxLinks numbered. A link to n itself
-// is left out.
+// is left out. A Link whose URL opens leads with that URL (its title is
+// the link).
 func (b *Board) LinksOf(n *report.Node) []Link {
 	if n == nil || n.Inner {
 		return nil // a line of a body: its links are its row's
 	}
 	var out []Link
+	if o := OpensOf(n.URL); n.Kind == report.KindLink && o != "" {
+		out = append(out, Link{Text: report.PlainOf(n.Text), URL: n.URL, Opens: o})
+	}
 	seen := map[string]bool{}
 	add := func(text string) {
 		for _, l := range report.RowLinks(text) {
@@ -71,7 +79,7 @@ func (b *Board) LinksOf(n *report.Node) []Link {
 func (b *Board) LinkNums(n *report.Node) map[string]int {
 	out := map[string]int{}
 	for _, l := range b.LinksOf(n) {
-		if l.Num > 0 {
+		if l.Num > 0 && l.Target != "" {
 			out[l.Target] = l.Num
 		}
 	}
@@ -141,16 +149,45 @@ const (
 	MsgGoGone   = "その行は報告にもうありません"
 )
 
+// URLNum is the digit of n's own URL (a Link's), 0 none.
+func (b *Board) URLNum(n *report.Node) int {
+	for _, l := range b.LinksOf(n) {
+		if l.URL != "" {
+			return l.Num
+		}
+	}
+	return 0
+}
+
 // LinkHintWord is the hint for a line with exactly one link: where g 1
-// goes (the target's title, cut to max cells' worth of characters).
+// goes (the target's title, cut to max cells' worth of characters), after
+// → for a row, ↗ for an outside link (a Link's URL).
 func (b *Board) LinkHintWord(l Link, max int) string {
+	arrow := "→ "
+	if l.URL != "" {
+		arrow = "↗ "
+	}
+	return arrow + b.LinkWord(l, max)
+}
+
+// LinkWord is LinkHintWord without the arrow.
+func (b *Board) LinkWord(l Link, max int) string {
 	t := l.Text
-	if n := report.ByID(b.Report.Nodes, l.Target); n != nil {
+	if n := report.ByID(b.Report.Nodes, l.Target); l.Target != "" && n != nil {
 		t = report.PlainOf(n.Title())
 	}
 	r := []rune(strings.Join(strings.Fields(t), " "))
 	if max > 1 && len(r) > max {
 		r = append(r[:max-1], '…')
 	}
-	return "→ " + string(r)
+	return string(r)
 }
+
+// Words of outside links.
+const (
+	// ArrowOut marks an outside link (a Link's URL) where g lists it.
+	ArrowOut = "↗"
+	// MsgOpenFailed is said when the viewer could not start the command
+	// that opens a URL (open, xdg-open).
+	MsgOpenFailed = "開けませんでした: "
+)

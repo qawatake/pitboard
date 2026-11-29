@@ -55,17 +55,11 @@ func TestLinkURL(t *testing.T) {
 
 // A Link's URL is a hyperlink only when it opens (page.OpensOf): an app's
 // own scheme is one, javascript: is not (check refuses it, but the viewer
-// still draws the report). Both are shown, to be copied.
+// still draws the report). Both are shown on the hint line (dest).
 func TestLinkURLOpensOnlyWhenItMay(t *testing.T) {
 	nodes, _, _ := report.Parse("<Link id=\"t\" url=\"myapp://some/place\">tab</Link>\n<Link id=\"j\" url=\"javascript:alert(1)\">js</Link>\n")
 	a := &app{t: &term{w: 80, h: 30, out: io.Discard}, lopen: map[int]bool{}}
-	line := func(id string) string {
-		var b strings.Builder
-		for _, r := range a.linkTarget(report.ByID(nodes, id), 0) {
-			b.WriteString(r.line)
-		}
-		return b.String()
-	}
+	line := func(id string) string { return a.dest(report.ByID(nodes, id)).String() }
 	if s := line("t"); !strings.Contains(s, "\x1b]8;;myapp://some/place\x1b\\") {
 		t.Errorf("app scheme: no hyperlink in %q", s)
 	}

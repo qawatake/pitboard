@@ -3,6 +3,8 @@ package page
 import (
 	"slices"
 	"testing"
+
+	"github.com/qawatake/pitboard/internal/report"
 )
 
 const linksSrc = `<Title>題</Title>
@@ -26,7 +28,7 @@ const linksSrc = `<Title>題</Title>
 func TestRowLinks(t *testing.T) {
 	b := open(t, linksSrc)
 	a := find(b.Page(false).Things, "a")
-	if len(a.Links) != 3 || a.Links[0] != (Link{"作業", "work", 1}) || a.Links[1].Target != "other" || a.Links[2].Num != 3 {
+	if len(a.Links) != 3 || a.Links[0] != (Link{Text: "作業", Target: "work", Num: 1}) || a.Links[1].Target != "other" || a.Links[2].Num != 3 {
 		t.Fatalf("links %+v", a.Links)
 	}
 	var tgt Span
@@ -75,5 +77,45 @@ func TestOpensOf(t *testing.T) {
 	}
 	if want := []Opens{OpensTab, OpensApp, "", ""}; !slices.Equal(got, want) {
 		t.Errorf("span opens %q, want %q", got, want)
+	}
+}
+
+// A Link's URL is its first link (the title itself), told by ↗; a path's
+// Link has none, and a URL that does not open has none either.
+func TestLinkURLIsALink(t *testing.T) {
+	b := open(t, `<Title>題</Title>
+<Section title="s">
+  <Item id="other">もう一つ</Item>
+  <Link id="u" url="myapp://some/place">アプリ [別](#other)</Link>
+  <Link id="p" path="docs/x.md">パス</Link>
+  <Link id="j" url="javascript:alert(1)">js</Link>
+</Section>
+`)
+	u := report.ByID(b.Report.Nodes, "u")
+	ls := b.LinksOf(u)
+	if len(ls) != 2 || ls[0].URL != "myapp://some/place" || ls[0].Opens != OpensApp || ls[0].Num != 1 || ls[1].Target != "other" || ls[1].Num != 2 {
+		t.Fatalf("links %+v", ls)
+	}
+	if b.URLNum(u) != 1 || b.LinkNums(u)["other"] != 2 || len(b.LinkNums(u)) != 1 {
+		t.Errorf("nums %d %v", b.URLNum(u), b.LinkNums(u))
+	}
+	if w := b.LinkHintWord(ls[0], LinkHintMax); w != "↗ アプリ 別" {
+		t.Errorf("hint %q", w)
+	}
+	for _, id := range []string{"p", "j"} {
+		if ls := b.LinksOf(report.ByID(b.Report.Nodes, id)); len(ls) != 0 {
+			t.Errorf("%s: links %+v", id, ls)
+		}
+	}
+	m := open(t, "<Title>題</Title>\n<Link id=\"m\" url=\"https://example.com/\">PR</Link>\n")
+	n := report.ByID(m.Report.Nodes, "m")
+	var hint string
+	for _, h := range m.Offer(n, Touch{}).Hints {
+		if h.Do == "link" {
+			hint = h.Key + " " + h.Word
+		}
+	}
+	if hint != "g 1 ↗ PR" {
+		t.Errorf("offer hint %q", hint)
 	}
 }

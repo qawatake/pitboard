@@ -3,6 +3,7 @@ package viewer
 import (
 	"fmt"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"github.com/qawatake/pitboard/internal/board"
@@ -240,6 +241,9 @@ func (a *app) rows(pv *view) []row {
 				base = bold + cStructure
 			}
 			body, right := a.inline(n.Text, base).capped(titleCap), a.right(pv, n)
+			if n.Kind == report.KindLink {
+				body = a.linkTitle(pv, n, body)
+			}
 			nav := pv.navigable(n)
 			// Titles wrap; nothing is cut, so a line opens only for what it
 			// holds.
@@ -276,9 +280,6 @@ func (a *app) rows(pv *view) []row {
 				lns[0].jump = n
 			}
 			rows = append(rows, lns...)
-			if n.Kind == report.KindLink {
-				rows = append(rows, a.linkTarget(n, ind)...)
-			}
 			if shown {
 				// What it holds, 2 past the title's text (4 past its mark),
 				// and a blank line after it when opened.
@@ -641,21 +642,28 @@ func (a *app) thoughtRow(n *report.Node, t *board.Thought, ind int) []row {
 	return rows
 }
 
-// linkTarget is the line under a Link: its path as written, or its URL
-// (underlined, and a hyperlink where the terminal supports it when it
-// opens: page.OpensOf). It is always shown and wrapped, never cut, so it
-// can be copied.
-func (a *app) linkTarget(n *report.Node, ind int) []row {
-	t := plainText(n.Path, dim)
-	if n.URL != "" {
-		t = plainText(n.URL, dim+ul)
-		if page.OpensOf(n.URL) != "" {
-			t = t.hyperlink(n.URL)
+// linkTitle is a Link's title, its one line: where it goes is not drawn
+// in the report (the hint line shows it while the cursor is on it: dest),
+// so the line is the same wherever the cursor is. A URL that opens makes
+// the title itself the link, underlined and a hyperlink where the
+// terminal supports it (page.OpensOf); while g waits on it, its digit goes
+// before it.
+func (a *app) linkTitle(pv *view, n *report.Node, body text) text {
+	if page.OpensOf(n.URL) == "" {
+		return body
+	}
+	out := make(text, len(body))
+	for i, c := range body {
+		if !strings.Contains(c.st, ul) {
+			c.st += ul
+		}
+		c.link = n.URL
+		out[i] = c
+	}
+	if a.jumping && n.Key == pv.cur {
+		if d := a.b.URLNum(n); d > 0 {
+			out = append(plainText(strconv.Itoa(d), bold+cStructure), out...)
 		}
 	}
-	var rows []row
-	for _, l := range t.wrap(a.room(ind, nil)) {
-		rows = append(rows, row{line: a.compose(false, ind, nil, l, nil)})
-	}
-	return rows
+	return out
 }

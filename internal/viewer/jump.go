@@ -65,6 +65,14 @@ func (pv *view) remember() {
 // cursor on it, scrolled into view. The viewer moved the cursor, so the
 // line waits settleDelay before options and x.
 func (a *app) followLink(pv *view, l page.Link) {
+	if l.URL != "" {
+		// An outside link: handed to the OS. Nothing moves, and it is not
+		// a jump to come back from.
+		if err := a.openURL(l.URL); err != nil {
+			a.msg = page.MsgOpenFailed + err.Error()
+		}
+		return
+	}
 	f, ok := a.b.Follow(l.Target)
 	switch {
 	case !ok:
@@ -138,7 +146,11 @@ func (a *app) jumpLines(ts []*report.Node) []string {
 	// and are never left out.
 	var tail []hint
 	for _, l := range a.jumpLinks {
-		tail = append(tail, hint{k: strconv.Itoa(l.Num), d: a.b.LinkHintWord(l, minJumpTitle*2)[len("→ "):]})
+		d := a.b.LinkWord(l, minJumpTitle*2)
+		if l.URL != "" {
+			d = page.ArrowOut + " " + d // outside: told from a row
+		}
+		tail = append(tail, hint{k: strconv.Itoa(l.Num), d: d})
 	}
 	if pv := a.top(); pv != nil && len(pv.back) > 0 {
 		tail = append(tail, hint{k: "-", d: page.WordBack})
