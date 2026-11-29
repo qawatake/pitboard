@@ -642,12 +642,16 @@ func (a *app) thoughtRow(n *report.Node, t *board.Thought, ind int) []row {
 }
 
 // linkTarget is the line under a Link: its path as written, or its URL
-// (underlined, and a hyperlink where the terminal supports it). It is
-// always shown and wrapped, never cut, so it can be copied.
+// (underlined, and a hyperlink where the terminal supports it when it
+// opens: page.OpensOf). It is always shown and wrapped, never cut, so it
+// can be copied.
 func (a *app) linkTarget(n *report.Node, ind int) []row {
 	t := plainText(n.Path, dim)
 	if n.URL != "" {
-		t = plainText(n.URL, dim+ul).hyperlink(n.URL)
+		t = plainText(n.URL, dim+ul)
+		if page.OpensOf(n.URL) != "" {
+			t = t.hyperlink(n.URL)
+		}
 	}
 	var rows []row
 	for _, l := range t.wrap(a.room(ind, nil)) {

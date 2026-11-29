@@ -1,6 +1,9 @@
 package page
 
-import "testing"
+import (
+	"slices"
+	"testing"
+)
 
 const linksSrc = `<Title>題</Title>
 <Section title="s">
@@ -48,5 +51,29 @@ func TestRowLinks(t *testing.T) {
 	x := find(b2.Page(false).Things, "x")
 	if len(x.Links) != 0 || x.Title[0].Style != StylePlain {
 		t.Errorf("unknown target %+v %+v", x.Links, x.Title)
+	}
+}
+
+// How a link opens is decided here, for every screen (report.Opens):
+// http(s) in a new tab, an app's own scheme handed to the OS, the rest
+// (a row link, a path, javascript:) not at all.
+func TestOpensOf(t *testing.T) {
+	for url, want := range map[string]Opens{
+		"https://e": OpensTab, "HTTP://e": OpensTab, "myapp://some/place": OpensApp,
+		"javascript:x": "", "file:///x": "", "docs/x.md": "", "#a": "",
+	} {
+		if got := OpensOf(url); got != want {
+			t.Errorf("OpensOf(%q) = %q, want %q", url, got, want)
+		}
+	}
+	ss := Spans("a [w](https://e) [t](myapp://x) [j](javascript:x) [r](#r)")
+	var got []Opens
+	for _, s := range ss {
+		if s.Style == StyleLink {
+			got = append(got, s.Opens)
+		}
+	}
+	if want := []Opens{OpensTab, OpensApp, "", ""}; !slices.Equal(got, want) {
+		t.Errorf("span opens %q, want %q", got, want)
 	}
 }

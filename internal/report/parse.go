@@ -140,6 +140,12 @@ func (p *reportParser) errf(line int, format string, args ...any) {
 	p.probs = append(p.probs, Problem{Line: line, Msg: fmt.Sprintf(format, args...)})
 }
 
+// errShut is the error for a link to url, whose scheme cannot be opened
+// (Opens).
+func (p *reportParser) errShut(line int, url string) {
+	p.errf(line, "url %q: scheme %q can't be opened (use http(s) or an app's own scheme)", url, Scheme(url))
+}
+
 // errLost is errf for a problem that leaves something out of the screen.
 func (p *reportParser) errLost(line int, format string, args ...any) {
 	p.probs = append(p.probs, Problem{Line: line, Msg: fmt.Sprintf(format, args...), lost: true})
@@ -239,6 +245,13 @@ func (p *reportParser) line(no int, raw string) {
 
 	for _, l := range RowLinks(trim) {
 		p.links = append(p.links, lineLink{no, l.Target})
+	}
+	// An inline link with no scheme (a relative path) is fine: it does
+	// not open. One with a scheme that cannot be opened is an error.
+	for _, u := range LinkURLs(trim) {
+		if Scheme(u) != "" && !Opens(u) {
+			p.errShut(no, u)
+		}
 	}
 	p.indent = len(raw) - len(strings.TrimLeft(raw, " \t"))
 	p.brk = strings.HasSuffix(raw, "  ") || strings.HasSuffix(trim, "\\")
@@ -368,8 +381,10 @@ func (p *reportParser) open(no int, raw, trim string) {
 		switch {
 		case (n.Path == "") == (n.URL == ""):
 			p.errf(no, "<Link> needs exactly one of path=\"...\" or url=\"...\"")
-		case n.URL != "" && !strings.HasPrefix(n.URL, "http://") && !strings.HasPrefix(n.URL, "https://"):
-			p.errf(no, "url %q: use an http:// or https:// URL", n.URL)
+		case n.URL != "" && Scheme(n.URL) == "":
+			p.errf(no, "url %q: write a URL with its scheme (https://… or an app's own, e.g. myapp://…)", n.URL)
+		case n.URL != "" && !Opens(n.URL):
+			p.errShut(no, n.URL)
 		}
 	case "Code":
 		n.Kind, n.Lang = KindCode, attrs["lang"]

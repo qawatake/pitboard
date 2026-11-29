@@ -116,7 +116,7 @@ Writing report.md:
   at the start of a line, indentation is fine; part names start with a
   capital letter). Every other line is text: paragraphs and "- " list lines
   (2 spaces per level), with inline Markdown (` + "`code`" + `, **bold**,
-  [title](url)); [text](#id) links to the row with that id. Attributes are
+  [title](url), url as on Link); [text](#id) links to the row with that id. Attributes are
   name="value"; write " as &quot;. (Text rules in full: pitboard help format.)
 
     <Notice id="reopen" at="2026-11-23 21:46">Reopen pitboard
@@ -178,8 +178,8 @@ Writing report.md:
   look="y" line (its title, state, status or note) and the lines you
   wrap in <Look>...</Look>, until the person reads them. So: make an Ask
   of exactly what you need answered, put look="y" on a line new as a
-  whole (an answer, a result to check), and wrap in <Look> only what you
-  changed in a line they saw. Never mark progress lines.
+  whole (an answer, a result), and wrap in <Look> only what you changed
+  in a line they saw. Never mark progress lines.
 
 A layout to start from:
   The layout is yours; this is a starting point. From the top:
@@ -231,7 +231,7 @@ Manners:
     says work is queued or in progress, link to that row ([Add the CLI](#cli))
     instead of restating it.
     Revising an answer they saw, keep its title and wrap what changed in
-    <Look> (only that shows them the change).
+    <Look> (only that shows the change).
   - Put a link in the line that needs it (in its contents, or a Link right
     under it); never make a section of links.
   - What arrives from the board is answered in the report; in the chat say
@@ -376,7 +376,9 @@ Parts (anything else is an error):
             the viewer's own keys {viewerKeys}). One line. Keys y and n are
             fine when they read naturally.
   Link      id (required), and exactly one of path (a file, shown as
-            written) or url (http:// or https://). One line: its title.
+            written) or url (a URL with a scheme: https://..., or an app's
+            own, e.g. myapp://...; not javascript: data: vbscript:
+            file: blob: about:). One line: its title.
             The board shows the path or URL under the title; it does not
             open files. Put what must be read in the board in Code.
             look="y" as on Item.

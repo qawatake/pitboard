@@ -9,10 +9,20 @@ export const el = (tag, cls, text) => {
   return e;
 };
 
-export const isWeb = (u) => /^https?:\/\//i.test(u || '');
+// anchor makes a an outside link to url, opening as the server marked it
+// (page.Opens): http(s) in a new tab, with no opener or referrer; another
+// scheme (an app's) in the same tab, handed to the OS, so that no empty tab
+// is left behind.
+export function anchor(a, url, opens) {
+  a.href = url;
+  a.rel = 'noopener noreferrer';
+  if (opens === 'tab') a.target = '_blank';
+  return a;
+}
 
 // spans draws inline text (page.Span): bold, code, links (a link only
-// outside a row's button, and only to http(s)); "\n" breaks the line. A
+// outside a row's button, and only where the server says it opens:
+// s.Opens); "\n" breaks the line. A
 // row link (Target: [text](#id)) goes to that row: a button of its own
 // outside a row's button, inside one a span the click still finds
 // (data-link); its digit (Num) is drawn before it, shown only while g
@@ -29,11 +39,8 @@ export function spans(parent, ss, inButton) {
           if (!inButton) e.type = 'button';
           e.dataset.link = s.Target;
           if (s.Num) parent.appendChild(el('span', 'linknum jumpkey', String(s.Num)));
-        } else if (!inButton && isWeb(s.URL)) {
-          e = el('a', 'link');
-          e.href = s.URL;
-          e.rel = 'noopener noreferrer';
-          e.target = '_blank';
+        } else if (!inButton && s.Opens) {
+          e = anchor(el('a', 'link'), s.URL, s.Opens);
         } else {
           e = el('span', 'link quiet');
         }

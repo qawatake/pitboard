@@ -1,7 +1,6 @@
 package page
 
 import (
-	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -98,6 +97,33 @@ type Span struct {
 	// line's own links (0: none). A link to a row no longer there is plain.
 	Target string `json:",omitempty"`
 	Num    int    `json:",omitempty"`
+	// Opens is how a screen opens URL (OpensOf; "" it does not).
+	Opens Opens `json:",omitempty"`
+}
+
+// Opens is how a link to a URL opens, decided here (report.Opens) so that
+// no screen judges a scheme itself.
+type Opens string
+
+const (
+	OpensTab Opens = "tab" // http(s): the browser opens it in a new tab
+	OpensApp Opens = "app" // another scheme: handed to the OS (in the browser, the same tab)
+)
+
+// opensNames is every Opens (Enums).
+var opensNames = []string{string(OpensTab), string(OpensApp)}
+
+// OpensOf is how a link to url opens ("" it does not: no scheme, or one
+// that cannot be opened).
+func OpensOf(url string) Opens {
+	switch {
+	case !report.Opens(url):
+		return ""
+	case report.IsWeb(url):
+		return OpensTab
+	default:
+		return OpensApp
+	}
 }
 
 // Thing is one line of the page (and what it holds).
@@ -141,6 +167,7 @@ type Thing struct {
 	Note  string    `json:",omitempty"` // an Item's note: why its status (shown when opened)
 	Path  string    `json:",omitempty"` // a Link's file path, as written
 	URL   string    `json:",omitempty"` // a Link's URL
+	Opens Opens     `json:",omitempty"` // how a Link's URL opens (OpensOf)
 	At    time.Time `json:",omitzero"`  // a Notice's: when the AI put it up
 	// Comments are the comments written on it: those the AI is not done
 	// with, oldest first, then those done (Finished), oldest first. Under
@@ -340,7 +367,7 @@ var kinds = map[report.Kind]Kind{
 func (b *Board) thing(n *report.Node, comments map[int]*Comment) *Thing {
 	t := &Thing{
 		Kind: kinds[n.Kind], Node: n, Key: n.Key, Target: report.Target(n),
-		Title: Spans(n.Text), Note: n.Reason, Path: n.Path, URL: n.URL, At: n.At,
+		Title: Spans(n.Text), Note: n.Reason, Path: n.Path, URL: n.URL, Opens: OpensOf(n.URL), At: n.At,
 		OptionKey: n.Label, Num: n.Num, Level: n.Level, Head: n.Head, Gap: n.Gap,
 		Lang: n.Lang, Code: n.Code, Depth: n.Depth, Hidden: b.IsHidden(n),
 	}
@@ -445,8 +472,6 @@ func (b *Board) comment(t *board.Thought) *Comment {
 	return c
 }
 
-var reInline = regexp.MustCompile("`([^`]+)`|\\[([^\\]]+)\\]\\(([^)]*)\\)|\\*\\*([^*]+)\\*\\*")
-
 // rowLinks makes the row links among spans what they are: a link to a
 // row in the report gets its Target (and its digit from nums); one to a
 // row no longer there is plain text.
@@ -478,11 +503,15 @@ func Spans(s string) []Span {
 	var out []Span
 	add := func(text string, st Style, url string) {
 		if text != "" {
-			out = append(out, Span{Text: text, Style: st, URL: url})
+			sp := Span{Text: text, Style: st, URL: url}
+			if st == StyleLink {
+				sp.Opens = OpensOf(url)
+			}
+			out = append(out, sp)
 		}
 	}
 	for {
-		m := reInline.FindStringSubmatchIndex(s)
+		m := report.ReInline.FindStringSubmatchIndex(s)
 		if m == nil {
 			add(s, StylePlain, "")
 			return out

@@ -62,6 +62,10 @@
    "comments",
    "image"
   ],
+  "opens": [
+   "tab",
+   "app"
+  ],
   "refusal": [
    "back",
    "changed",
@@ -1874,7 +1878,8 @@
        {
         "Text": "仕様",
         "Style": "link",
-        "URL": "https://example.com/spec"
+        "URL": "https://example.com/spec",
+        "Opens": "tab"
        },
        {
         "Text": " のとおり。",
@@ -2826,7 +2831,8 @@
         "Sign": "→",
         "OpenSign": "→",
         "Token": "tok-pr",
-        "URL": "https://example.com/pull/1"
+        "URL": "https://example.com/pull/1",
+        "Opens": "tab"
        },
        {
         "Kind": "code",
@@ -9103,7 +9109,32 @@
         "Sign": "→",
         "OpenSign": "→",
         "Token": "tok-longlink",
-        "URL": "https://example.com/a/very/long/path/that/has/no/spaces/at/all/and/keeps/going/for/a/while/until/it/overflows"
+        "URL": "https://example.com/a/very/long/path/that/has/no/spaces/at/all/and/keeps/going/for/a/while/until/it/overflows",
+        "Opens": "tab"
+       },
+       {
+        "Kind": "link",
+        "Key": "app",
+        "Target": "app",
+        "Title": [
+         {
+          "Text": "アプリの画面",
+          "Style": "plain",
+          "URL": ""
+         }
+        ],
+        "Stop": true,
+        "Actions": {
+         "Options": null,
+         "Comment": true,
+         "Hide": true,
+         "Read": false
+        },
+        "Sign": "→",
+        "OpenSign": "→",
+        "Token": "tok-app",
+        "URL": "myapp://some/place",
+        "Opens": "app"
        },
        {
         "Kind": "list",
@@ -9320,6 +9351,42 @@
    },
    "Offers": {
     "-1:ただの行にも長い列 ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZ": {
+     "Closed": {
+      "Hints": [
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     },
+     "Open": {
+      "Hints": [
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     }
+    },
+    "app": {
      "Closed": {
       "Hints": [
        {
