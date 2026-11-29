@@ -205,6 +205,9 @@ type Thing struct {
 	JumpKey string `json:",omitempty"`
 	// Links are a stop's jumps, in order (see LinksOf).
 	Links []Link `json:",omitempty"`
+	// Row is, on a line of a row's contents, that row's Key (LinkRow): g
+	// numbers the row's links with the cursor on the line too.
+	Row string `json:",omitempty"`
 	// Dest is where the line goes, shown at the left of the bar while the
 	// cursor is on it (DestOf; nil none).
 	Dest *Dest `json:",omitempty"`
@@ -403,6 +406,9 @@ func (b *Board) thing(n *report.Node, comments map[int]*Comment) *Thing {
 		t.Right = b.RightOf(n)
 		if t.Links = b.LinksOf(n); len(t.Links) > 0 {
 			b.rowLinks(t.Title, b.LinkNums(n)[n])
+		}
+		if n.Inner {
+			t.Row = LinkRow(n).Key
 		}
 		t.Dest = b.DestOf(n)
 		return t

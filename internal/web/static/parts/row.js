@@ -5,6 +5,7 @@
 // marks, signs and right words are shown by the parts that have them).
 
 import { el, spans, word } from '../dom.js';
+import { index } from '../state.js';
 
 // markOf is the mark column: ● waiting (yellow) or unread (green); on a
 // line of an unread Look after its first (t.Bar), a green │, so one sees
@@ -107,10 +108,14 @@ export function row(cx, t, opts, add) {
   if (cx.collect) cx.collect.push(...(c.lines || []));
   if (c.kids) patch(c.kids, cx.things(t.Kids));
   // While g waits, the links of the cursor's row show their digits, the
-  // cursor on its title or on a line of its contents (whose keys are
-  // the row's key and "/": page.LinkRow).
-  const cur = cx.ui.cur || '';
-  c.box.classList.toggle('nums', cx.ui.mode === 'goto' && (cur === t.Key || cur.startsWith(t.Key + '/')) && !!(t.Links || []).length);
+  // cursor on its title or on a line of its contents (which names its
+  // row: Row, page.LinkRow).
+  let on = false;
+  if (cx.ui.mode === 'goto' && (t.Links || []).length) {
+    const ct = index(cx.page).things.get(cx.ui.cur);
+    on = cx.ui.cur === t.Key || !!(ct && ct.Row === t.Key);
+  }
+  c.box.classList.toggle('nums', on);
   cx.rows.set(t.Key, c.box);
   return c.box;
 }

@@ -63,7 +63,8 @@
 //              myapp://y) opens its URL on a click, and the row neither
 //              opens nor closes; g and its digit open it too; with the
 //              cursor on a line of an open Item's contents, g shows the
-//              Item's digits and the line's digit opens its URL
+//              Item's digits and the line's digit opens its URL; a row
+//              whose text starts another's plus / shows no digit for it
 //   writes     the page's own writes (an answer, a comment) carry the
 //              server's Origin and go through (the server takes a change
 //              only with it), at 127.0.0.1 and at localhost
@@ -206,6 +207,8 @@ ${items(30)}
   - 一つ目
     - 飛ぶ: myapp://tab/x
 </Item>
+- see https://example.com/a
+- see https://example.com/a/b
 </Section>
 `,
 };
@@ -740,6 +743,14 @@ tests.linkclick = async () => {
   check('linkclick: g on a content line shows the Item\'s digits', JSON.stringify(shown) === '["1PR","2myapp://tab/x"]', JSON.stringify(shown));
   await key('2');
   check('linkclick: its digit opens the line\'s URL', (await opened()).at(-1) === 'myapp://tab/x', JSON.stringify(await opened()));
+  // A row whose text is another's plus "/…" is not that row's line.
+  // (the cursor's title is cut at 24 characters: the second "see" row)
+  if (await goTo('see https', 10)) await key('j');
+  check('linkclick: set up (rows alike)', await ev(`const c = document.querySelector('.row.cur > .rowbtn'); return !!c && c.textContent.includes('example.com/a/b')`), 'never reached the row');
+  await key('g');
+  const alike = await ev(`return [...document.querySelectorAll('.linknum')].filter((e) => e.getClientRects().length).map((e) => e.textContent + e.nextSibling.textContent)`);
+  check('linkclick: only the cursor\'s row shows digits', JSON.stringify(alike) === '["1https://example.com/a/b"]', JSON.stringify(alike));
+  await key('Escape');
 };
 
 tests.writes = async () => {

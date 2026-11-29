@@ -264,7 +264,8 @@
            "Hide": false,
            "Read": false
           },
-          "Token": "tok-Line|c1\n中身"
+          "Token": "tok-Line|c1\n中身",
+          "Row": "c1"
          }
         ]
        },
@@ -1799,7 +1800,8 @@
          "Hide": false,
          "Read": false
         },
-        "Token": "tok-Line|restart\n新しい版を入れました。q で閉じて、もう一度 pitboard を動かします。"
+        "Token": "tok-Line|restart\n新しい版を入れました。q で閉じて、もう一度 pitboard を動かします。",
+        "Row": "restart"
        }
       ],
       "Jump": 1,
@@ -2163,7 +2165,8 @@
            "Hide": false,
            "Read": false
           },
-          "Token": "tok-Line|hook\n入れると、書いたことが AI の作業中にも届く。`~/.claude/settings.json` を触る。"
+          "Token": "tok-Line|hook\n入れると、書いたことが AI の作業中にも届く。`~/.claude/settings.json` を触る。",
+          "Row": "hook"
          }
         ]
        },
@@ -2298,7 +2301,8 @@
             "Target": "web",
             "Num": 1
            }
-          ]
+          ],
+          "Row": "reply"
          }
         ],
         "Links": [
@@ -2352,7 +2356,8 @@
            "Hide": false,
            "Read": false
           },
-          "Token": "tok-Line|revised\n変えられない。黄と緑だけにする。"
+          "Token": "tok-Line|revised\n変えられない。黄と緑だけにする。",
+          "Row": "revised"
          },
          {
           "Kind": "para",
@@ -2373,7 +2378,8 @@
            "Read": true
           },
           "Mark": "new",
-          "Token": "tok-Line|revised\nただし、明るい画面では明るい黄と緑にする。濃い色だと沈むので。"
+          "Token": "tok-Line|revised\nただし、明るい画面では明るい黄と緑にする。濃い色だと沈むので。",
+          "Row": "revised"
          },
          {
           "Kind": "list",
@@ -2395,7 +2401,8 @@
           },
           "Mark": "new",
           "Bar": true,
-          "Token": "tok-Line|revised\n黄は琥珀色にしない"
+          "Token": "tok-Line|revised\n黄は琥珀色にしない",
+          "Row": "revised"
          },
          {
           "Kind": "list",
@@ -2417,7 +2424,8 @@
           },
           "Mark": "new",
           "Bar": true,
-          "Token": "tok-Line|revised\n緑はくすませない"
+          "Token": "tok-Line|revised\n緑はくすませない",
+          "Row": "revised"
          }
         ]
        },
@@ -2605,9 +2613,11 @@
              "Read": false
             },
             "Token": "tok-Line|web\n入れ子の行",
-            "Level": 1
+            "Level": 1,
+            "Row": "web"
            }
-          ]
+          ],
+          "Row": "web"
          },
          {
           "Kind": "list",
@@ -2627,7 +2637,8 @@
            "Hide": false,
            "Read": false
           },
-          "Token": "tok-Line|web\nギャラリーを作る"
+          "Token": "tok-Line|web\nギャラリーを作る",
+          "Row": "web"
          },
          {
           "Kind": "list",
@@ -2648,7 +2659,8 @@
            "Read": false
           },
           "Token": "tok-Line|web\nまず描く",
-          "Num": "1."
+          "Num": "1.",
+          "Row": "web"
          },
          {
           "Kind": "list",
@@ -2669,7 +2681,8 @@
            "Read": false
           },
           "Token": "tok-Line|web\n次に測る",
-          "Num": "2."
+          "Num": "2.",
+          "Row": "web"
          },
          {
           "Kind": "para",
@@ -2691,7 +2704,8 @@
           },
           "Token": "tok-Line|web\n**手順**",
           "Head": true,
-          "Gap": true
+          "Gap": true,
+          "Row": "web"
          },
          {
           "Kind": "para",
@@ -2711,7 +2725,8 @@
            "Hide": false,
            "Read": false
           },
-          "Token": "tok-Line|web\n段落の 2 つ目。"
+          "Token": "tok-Line|web\n段落の 2 つ目。",
+          "Row": "web"
          }
         ]
        },
@@ -2804,7 +2819,8 @@
            "@@ -1,3 +1,3 @@",
            "-  .row.cur { outline: 1px solid var(--accent); }",
            "+  .row.cur \u003e .rowbtn \u003e .gut::before { content: \"\u003e\"; }"
-          ]
+          ],
+          "Row": "olddiff"
          }
         ]
        }
@@ -2995,6 +3011,7 @@
             "Num": 3
            }
           ],
+          "Row": "refs",
           "Dest": {
            "Word": "g で 2 つのリンク"
           }
@@ -3085,6 +3102,7 @@
             "Num": 1
            }
           ],
+          "Row": "memo",
           "Dest": {
            "URL": "https://example.com/design/a/long/path/that/keeps/going/until/it/overflows",
            "Opens": "tab"
@@ -3389,7 +3407,8 @@
              "Hide": false,
              "Read": false
             },
-            "Token": "tok-Line|deep\n中身"
+            "Token": "tok-Line|deep\n中身",
+            "Row": "deep"
            }
           ],
           "Depth": 2
@@ -7769,7 +7788,8 @@
            "Hide": false,
            "Read": false
           },
-          "Token": "tok-Line|c1\n中身"
+          "Token": "tok-Line|c1\n中身",
+          "Row": "c1"
          }
         ]
        },
@@ -10347,7 +10367,8 @@
            "Hide": false,
            "Read": false
           },
-          "Token": "tok-Line|tight\nいち"
+          "Token": "tok-Line|tight\nいち",
+          "Row": "tight"
          },
          {
           "Kind": "list",
@@ -10367,7 +10388,8 @@
            "Hide": false,
            "Read": false
           },
-          "Token": "tok-Line|tight\nに"
+          "Token": "tok-Line|tight\nに",
+          "Row": "tight"
          },
          {
           "Kind": "list",
@@ -10387,7 +10409,8 @@
            "Hide": false,
            "Read": false
           },
-          "Token": "tok-Line|tight\nさん"
+          "Token": "tok-Line|tight\nさん",
+          "Row": "tight"
          }
         ]
        },
@@ -10433,7 +10456,8 @@
            "Hide": false,
            "Read": false
           },
-          "Token": "tok-Line|loose\n短い"
+          "Token": "tok-Line|loose\n短い",
+          "Row": "loose"
          },
          {
           "Kind": "list",
@@ -10453,7 +10477,8 @@
            "Hide": false,
            "Read": false
           },
-          "Token": "tok-Line|loose\nこれは長い一行で、狭い幅でも広い幅でも折り返すほど長い文。だから並び全体の行の間を少し空けて、どこで次の行が始まるのかが見えるようにする。もう少し長くしておく"
+          "Token": "tok-Line|loose\nこれは長い一行で、狭い幅でも広い幅でも折り返すほど長い文。だから並び全体の行の間を少し空けて、どこで次の行が始まるのかが見えるようにする。もう少し長くしておく",
+          "Row": "loose"
          },
          {
           "Kind": "list",
@@ -10473,7 +10498,8 @@
            "Hide": false,
            "Read": false
           },
-          "Token": "tok-Line|loose\nおわり"
+          "Token": "tok-Line|loose\nおわり",
+          "Row": "loose"
          }
         ]
        },
@@ -10520,7 +10546,8 @@
            "Read": false
           },
           "Token": "tok-Line|runin\n**頭の語**: 一行に収まる",
-          "HeadWord": "頭の語"
+          "HeadWord": "頭の語",
+          "Row": "runin"
          }
         ]
        },
@@ -10567,7 +10594,8 @@
            "Read": false
           },
           "Token": "tok-Line|def\n**理由**: これは頭の語のある行で、とても長いので、頭の語だけを一行に置き、中身をその下に一段下げて続ける。そうすれば太字の無いフォントでも頭が見える",
-          "HeadWord": "理由"
+          "HeadWord": "理由",
+          "Row": "def"
          },
          {
           "Kind": "list",
@@ -10588,7 +10616,8 @@
            "Read": false
           },
           "Token": "tok-Line|def\n**短い**: 一行",
-          "HeadWord": "短い"
+          "HeadWord": "短い",
+          "Row": "def"
          }
         ]
        }
@@ -11296,6 +11325,7 @@
           "Num": 1
          }
         ],
+        "Row": "long",
         "Dest": {
          "URL": "https://example.com/a/very/long/path/that/has/no/spaces/at/all/and/keeps/going/for/a/while/until/it/overflows/the/box",
          "Opens": "tab"
@@ -11455,6 +11485,7 @@
             "Num": 1
            }
           ],
+          "Row": "url",
           "Dest": {
            "URL": "https://example.com/a/very/long/path/that/has/no/spaces/at/all/and/keeps/going/for/a/while/until/it/overflows/the/box",
            "Opens": "tab"
@@ -11488,7 +11519,8 @@
             "InText": true,
             "Num": 1
            }
-          ]
+          ],
+          "Row": "url"
          },
          {
           "Kind": "code",
@@ -11514,7 +11546,8 @@
             "InText": true,
             "Num": 1
            }
-          ]
+          ],
+          "Row": "url"
          }
         ],
         "Links": [
@@ -12858,7 +12891,8 @@
            "Hide": false,
            "Read": false
           },
-          "Token": "tok-Line|c1\n中身"
+          "Token": "tok-Line|c1\n中身",
+          "Row": "c1"
          }
         ]
        },

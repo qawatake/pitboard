@@ -310,6 +310,9 @@ func TestContentLineHasItsRowsLinks(t *testing.T) {
 	if !slices.Equal(nums, []int{2}) {
 		t.Errorf("span digits %v", nums)
 	}
+	if line.Row != "t" || it.Row != "" {
+		t.Errorf("row: the line's %q, the Item's %q", line.Row, it.Row)
+	}
 	if line.Dest == nil || *line.Dest != (Dest{URL: "myapp://tab/x", Opens: OpensApp}) {
 		t.Errorf("dest %+v", line.Dest)
 	}
