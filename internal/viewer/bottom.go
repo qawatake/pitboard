@@ -269,33 +269,42 @@ func (a *app) bottom() []string {
 	return a.oneLineLead(keys, a.dest(n), nil, right)
 }
 
-// dest is where the cursor's Link goes, at the left of the hint line (a
-// browser's status line): its path as written, or its URL underlined and
-// a hyperlink (all of it, however shortened) when it opens. It takes half
-// the line at most: http(s):// goes first, then the middle (…). nil for
-// any other line.
+// dest is where the cursor's line goes (page.DestOf), at the left of the
+// hint line (a browser's status line): a Link's path as written, or a URL
+// (a Link's, or the one link out of a line) underlined and a hyperlink
+// (all of it, however shortened) when it opens; with more than one link
+// out, only how many. It takes half the line at most: http(s):// goes
+// first, then the middle (…). nil when there is nothing to show.
 func (a *app) dest(n *report.Node) text {
-	if n == nil || n.Kind != report.KindLink {
+	d := a.b.DestOf(n)
+	if d == nil {
 		return nil
 	}
 	room := max(a.room(0, nil)/2, 8)
-	if n.Path != "" {
-		return plainText(midCut(n.Path, room), dim)
+	switch {
+	case d.Word != "":
+		return plainText(midCut(d.Word, room), dim)
+	case d.Path != "":
+		return plainText(midCut(d.Path, room), dim)
 	}
-	s := n.URL
-	if width(s) > room {
-		for _, p := range []string{"https://", "http://"} {
-			if rest, ok := strings.CutPrefix(s, p); ok {
-				s = rest
-				break
-			}
-		}
-	}
-	t := plainText(midCut(s, room), dim+ul)
-	if page.OpensOf(n.URL) != "" {
-		t = t.hyperlink(n.URL)
+	t := plainText(midCut(shortURL(d.URL, room), room), dim+ul)
+	if d.Opens != "" {
+		t = t.hyperlink(d.URL)
 	}
 	return t
+}
+
+// shortURL is url without http(s):// when it is wider than w.
+func shortURL(url string, w int) string {
+	if width(url) <= w {
+		return url
+	}
+	for _, p := range []string{"https://", "http://"} {
+		if rest, ok := strings.CutPrefix(url, p); ok {
+			return rest
+		}
+	}
+	return url
 }
 
 // midCut shortens s to w cells by cutting its middle out for "…" (the

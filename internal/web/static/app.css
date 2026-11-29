@@ -347,6 +347,10 @@ button.rowlink:focus-visible { outline: 2px solid var(--structure); outline-offs
    left of the bar while the cursor is on it (.dest). */
 .k-link > .rowbtn > .title { color: var(--structure); }
 .k-link > .rowbtn > .title.out { text-decoration: underline; text-underline-offset: .15em; cursor: pointer; }
+/* A link out in the text looks as a Link's URL does: structure, always
+   underlined (one that does not open: only colored). */
+.link { color: var(--structure); }
+.link.out { text-decoration: underline; text-underline-offset: .15em; cursor: pointer; }
 /* A notice's body reads at its title's line height. */
 .k-notice > .body { line-height: 1.4; }
 .heading > .rowbtn > .title, .heading > .rowbtn > .sign { color: var(--structure); font-weight: 700; font-size: 1.1em; }
@@ -498,6 +502,9 @@ button.rowlink:focus-visible { outline: 2px solid var(--structure); outline-offs
 .bar .dest .dh { overflow: hidden; text-overflow: ellipsis; min-width: 1.5em; }
 .bar .dest .dt { flex: none; }
 .bar.jumps .jtitle { display: inline-block; max-width: var(--jw, 12em); overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; margin-left: .3em; }
+.bar.jumps .jtitle.jurl { display: inline-flex; }
+.bar.jumps .jurl .dh { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 1.5em; }
+.bar.jumps .jurl .dt { flex: none; white-space: nowrap; }
 /* Every control shows where the focus is (after the resets above). */
 .app button:focus-visible, .app a:focus-visible, .app .golink:focus-visible { outline: 1px solid var(--structure); outline-offset: 2px; }
 .app .rowbtn:focus-visible { outline: none; }

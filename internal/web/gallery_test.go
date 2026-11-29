@@ -361,6 +361,12 @@ inbox を広げた pitboard を作る。いまは **報告の書き方** を決�
 <Section title="見せたいもの">
   <Link id="spec" path="docs/spec/SPEC.md">最小版の仕様</Link>
   <Link id="pr" url="https://example.com/pull/1">プルリクエスト</Link>
+  <Item id="refs">[設計メモ](https://example.com/design) を読む
+    差分は [プルリクエスト 2](https://example.com/pull/2)、画面は [アプリ](myapp://some/place) で。
+  </Item>
+  <Item id="memo">メモを読む
+    [設計メモ](https://example.com/design/a/long/path/that/keeps/going/until/it/overflows)
+  </Item>
   <Code>
   go test ./...
   </Code>

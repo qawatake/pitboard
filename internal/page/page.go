@@ -205,6 +205,9 @@ type Thing struct {
 	JumpKey string `json:",omitempty"`
 	// Links are a stop's row links, in order (see LinksOf).
 	Links []Link `json:",omitempty"`
+	// Dest is where the line goes, shown at the left of the bar while the
+	// cursor is on it (DestOf; nil none).
+	Dest *Dest `json:",omitempty"`
 }
 
 // firstStop is the key of the line going to t goes to: t's, or the first
@@ -401,6 +404,7 @@ func (b *Board) thing(n *report.Node, comments map[int]*Comment) *Thing {
 		if t.Links = b.LinksOf(n); len(t.Links) > 0 {
 			b.rowLinks(t.Title, b.LinkNums(n))
 		}
+		t.Dest = b.DestOf(n)
 		return t
 	}
 	if !Stops(n) {
@@ -408,6 +412,7 @@ func (b *Board) thing(n *report.Node, comments map[int]*Comment) *Thing {
 	}
 	t.Stop = true
 	t.Links = b.LinksOf(n)
+	t.Dest = b.DestOf(n)
 	if len(t.Links) > 0 {
 		nums := b.LinkNums(n)
 		b.rowLinks(t.Title, nums)
@@ -474,7 +479,8 @@ func (b *Board) comment(t *board.Thought) *Comment {
 
 // rowLinks makes the row links among spans what they are: a link to a
 // row in the report gets its Target (and its digit from nums); one to a
-// row no longer there is plain text.
+// row no longer there is plain text. A link out that opens gets its
+// digit (nums by URL).
 func (b *Board) rowLinks(spans []Span, nums map[string]int) {
 	for i := range spans {
 		s := &spans[i]
@@ -487,6 +493,9 @@ func (b *Board) rowLinks(spans []Span, nums map[string]int) {
 		}
 		id, ok := strings.CutPrefix(s.URL, "#")
 		if !ok {
+			if s.Opens != "" {
+				s.Num = nums[s.URL] // a link out: by its URL
+			}
 			continue
 		}
 		if !b.Known(id) {

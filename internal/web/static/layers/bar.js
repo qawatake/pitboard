@@ -68,9 +68,9 @@ export function items(cx) {
   if (ui.panel && !searching(ui) && page.Find && panelOrder(page).length >= 2) out.push(key(cx, page.Find));
   // The way back to the report, as the terminal's (after the comment's keys).
   if (ui.panel && page.ToReport) out.push(key(cx, page.ToReport));
-  // On a Link: where it goes leads the bar (never left out: it is cut in
-  // the middle instead).
-  if (t && !ui.panel && t.Kind === 'link') out.push(dest(t));
+  // On a Link, or a line with links out: where it goes leads the bar
+  // (never left out: it is cut in the middle instead).
+  if (t && !ui.panel && t.Dest) out.push(dest(t.Dest));
   if (t && !ui.panel) {
     const o = offerOf(ui);
     for (const h of (o && o.Hints) || []) {
@@ -229,4 +229,6 @@ export const variants = [
   { name: 'refusal: tooLong', ui: at('hook'), refusal: 'tooLong' },
   { name: 'a Link: where it goes on the left, g 1 ↗', ui: at('pr'), responsive: true },
   { name: 'a Link to a path: where it goes on the left', ui: at('spec') },
+  { name: 'one link out in the text: its URL on the left', ui: at('memo'), responsive: true },
+  { name: 'links out in the text: how many on the left', ui: at('refs') },
 ];

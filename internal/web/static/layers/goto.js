@@ -3,7 +3,7 @@
 // cursor goes (nothing moves), and the bar lists the places, as the
 // terminal's does.
 
-import { el, keyLabel, plain } from '../dom.js';
+import { destText, el, keyLabel, plain } from '../dom.js';
 import { index } from '../state.js';
 
 // items is the bar while g waits: esc, then each place's letter and
@@ -29,10 +29,18 @@ export function items(cx, key) {
     if (!l.Num) continue;
     const to = i.things.get(i.byTarget.get(l.Target));
     const b = key(cx, { Do: 'follow', Key: String(l.Num), Word: '' });
-    // An outside link (a Link's URL) is told from a row by ↗, as the
-    // terminal's list does.
-    const w = l.URL ? '↗ ' + l.Text : to ? plain(to.Title) : l.Text;
-    b.replaceChildren(keyLabel(String(l.Num), ''), el('span', 'jtitle', w));
+    // An outside link is told from a row by ↗, as the terminal's list
+    // does; one in the text shows its URL (nothing else shows it while g
+    // waits), cut in the middle as the bar's destination is.
+    let w;
+    if (l.InText) {
+      w = el('span', 'jtitle jurl');
+      destText(w, l.URL.replace(/^https?:\/\//, ''));
+      w.prepend(el('span', '', '↗\u00a0'));
+    } else {
+      w = el('span', 'jtitle', l.URL ? '↗ ' + l.Text : to ? plain(to.Title) : l.Text);
+    }
+    b.replaceChildren(keyLabel(String(l.Num), ''), w);
     out.push(b);
   }
   if ((cx.ui.back || []).length) out.push(key(cx, { Do: 'back', Key: '-', Word: cx.words('back') }));
@@ -47,4 +55,5 @@ export const differences = {"link-digits": ["g on a line with links: their digit
 export const variants = [
   { name: 'g: letters in the gutter, the places in the bar', ui: { mode: 'goto' }, responsive: true },
   { name: 'g on a line with links: their digits, and - back', ui: { mode: 'goto', cur: 'reply', open: { reply: true }, back: [{ cur: 'hook', y: 0 }] }, responsive: true },
+  { name: 'g on a line with links out: their URLs', ui: { mode: 'goto', cur: 'refs', open: { refs: true } }, responsive: true },
 ];

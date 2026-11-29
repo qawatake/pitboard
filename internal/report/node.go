@@ -545,6 +545,22 @@ func LinkURLs(text string) []string {
 	return out
 }
 
+// InlineLink is an inline link of text: [Text](URL), a row link (#id) or
+// a link out.
+type InlineLink struct{ Text, URL string }
+
+// InlineLinks is the inline links in text, in order, read as the screens
+// draw them (ReInline: none inside a code span or **bold**).
+func InlineLinks(text string) []InlineLink {
+	var out []InlineLink
+	for _, m := range ReInline.FindAllStringSubmatch(text, -1) {
+		if m[2] != "" {
+			out = append(out, InlineLink{Text: m[2], URL: m[3]})
+		}
+	}
+	return out
+}
+
 // reScheme is a URL's scheme (RFC 3986), and the ":" after it.
 var reScheme = regexp.MustCompile(`^([A-Za-z][A-Za-z0-9+.-]*):`)
 

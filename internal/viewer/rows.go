@@ -654,9 +654,10 @@ func (a *app) linkTitle(pv *view, n *report.Node, body text) text {
 	}
 	out := make(text, len(body))
 	for i, c := range body {
-		if !c.row {
-			// A row link in the title stays the row's: a click on it is
-			// not the URL's (as in the browser).
+		if !c.row && c.link == "" {
+			// A row link in the title stays the row's, a link out its
+			// own URL's: a click on it is not the Link's (as in the
+			// browser).
 			if !strings.Contains(c.st, ul) {
 				c.st += ul
 			}

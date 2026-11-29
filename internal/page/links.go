@@ -1,6 +1,7 @@
 package page
 
 import (
+	"fmt"
 	"strings"
 
 	"github.com/qawatake/pitboard/internal/report"
@@ -19,14 +20,16 @@ import (
 // MaxLinks is how many links of a line get a digit.
 const MaxLinks = 9
 
-// Link is a row link of a line, and the digit g follows it with. A
-// Link's own URL (an outside link: the title itself) is one too, with URL
-// set and no Target: the digit opens it (SPEC.md: 外へのリンク).
+// Link is a link of a line, and the digit g follows it with: a row link
+// (Target), or an outside link (URL, no Target: the digit opens it,
+// SPEC.md: 外へのリンク). An outside link is a Link's own URL (its title)
+// or one written in the text, [title](url) (InText).
 type Link struct {
 	Text   string
 	Target string
 	URL    string `json:",omitempty"`
 	Opens  Opens  `json:",omitempty"` // how URL opens (OpensOf)
+	InText bool   `json:",omitempty"`
 	Num    int
 }
 
@@ -35,25 +38,34 @@ func (b *Board) Known(target string) bool {
 	return target != "" && report.ByID(b.Report.Nodes, target) != nil
 }
 
-// LinksOf is n's row links whose target is in the report, in order (its
-// title, then its contents), one per target (a second link to the same
-// row is the same link), the first MaxLinks numbered. A link to n itself
-// is left out. A Link whose URL opens leads with that URL (its title is
-// the link).
+// LinksOf is n's links, in order (its title, then its contents): row
+// links whose target is in the report, one per target (a link to n
+// itself is left out), and links out that open, one per URL; the first
+// MaxLinks numbered. A Link whose URL opens leads with that URL (its
+// title is the link).
 func (b *Board) LinksOf(n *report.Node) []Link {
 	if n == nil || n.Inner {
 		return nil // a line of a body: its links are its row's
 	}
 	var out []Link
+	seen := map[string]bool{}
 	if o := OpensOf(n.URL); n.Kind == report.KindLink && o != "" {
 		out = append(out, Link{Text: report.PlainOf(n.Text), URL: n.URL, Opens: o})
+		seen[n.URL] = true
 	}
-	seen := map[string]bool{}
 	add := func(text string) {
-		for _, l := range report.RowLinks(text) {
-			if b.Known(l.Target) && l.Target != n.ID && !seen[l.Target] {
-				seen[l.Target] = true
-				out = append(out, Link{Text: report.PlainOf(l.Text), Target: l.Target})
+		for _, l := range report.InlineLinks(text) {
+			if seen[l.URL] {
+				continue
+			}
+			if id, row := strings.CutPrefix(l.URL, "#"); row {
+				if b.Known(id) && id != n.ID {
+					seen[l.URL] = true
+					out = append(out, Link{Text: report.PlainOf(l.Text), Target: id})
+				}
+			} else if o := OpensOf(l.URL); o != "" {
+				seen[l.URL] = true
+				out = append(out, Link{Text: report.PlainOf(l.Text), URL: l.URL, Opens: o, InText: true})
 			}
 		}
 	}
@@ -74,13 +86,18 @@ func (b *Board) LinksOf(n *report.Node) []Link {
 	return out
 }
 
-// LinkNums is, by target, the digit of each of n's links (for drawing it
-// before the link while g waits).
+// LinkNums is the digit of each of n's links (for drawing it before the
+// link while g waits), by target for a row link and by URL for a link
+// out (an id has no ":", a URL that opens has one: they never meet).
 func (b *Board) LinkNums(n *report.Node) map[string]int {
 	out := map[string]int{}
 	for _, l := range b.LinksOf(n) {
-		if l.Num > 0 && l.Target != "" {
+		switch {
+		case l.Num == 0:
+		case l.Target != "":
 			out[l.Target] = l.Num
+		default:
+			out[l.URL] = l.Num
 		}
 	}
 	return out
@@ -152,7 +169,7 @@ const (
 // URLNum is the digit of n's own URL (a Link's), 0 none.
 func (b *Board) URLNum(n *report.Node) int {
 	for _, l := range b.LinksOf(n) {
-		if l.URL != "" {
+		if l.URL != "" && !l.InText {
 			return l.Num
 		}
 	}
@@ -183,6 +200,44 @@ func (b *Board) LinkWord(l Link, max int) string {
 	return string(r)
 }
 
+// Dest is where a line goes, for the left of the hint line (a browser's
+// status line; SPEC.md: 行き先): a Link's path or URL, or the one link
+// out written in the line; with more than one, only how many (Word: the
+// g list shows each).
+type Dest struct {
+	Path  string `json:",omitempty"`
+	URL   string `json:",omitempty"`
+	Opens Opens  `json:",omitempty"` // how URL opens (OpensOf; "" it does not)
+	Word  string `json:",omitempty"`
+}
+
+// DestOf is where n goes (nil: nowhere to show). A Link's is its own path
+// or URL, whatever its title holds.
+func (b *Board) DestOf(n *report.Node) *Dest {
+	if n == nil {
+		return nil
+	}
+	if n.Kind == report.KindLink {
+		if n.Path == "" && n.URL == "" {
+			return nil
+		}
+		return &Dest{Path: n.Path, URL: n.URL, Opens: OpensOf(n.URL)}
+	}
+	var out []Link
+	for _, l := range b.LinksOf(n) {
+		if l.InText {
+			out = append(out, l)
+		}
+	}
+	switch len(out) {
+	case 0:
+		return nil
+	case 1:
+		return &Dest{URL: out[0].URL, Opens: out[0].Opens}
+	}
+	return &Dest{Word: fmt.Sprintf(WordLinksOut, len(out))}
+}
+
 // Words of outside links.
 const (
 	// ArrowOut marks an outside link (a Link's URL) where g lists it.
@@ -190,4 +245,7 @@ const (
 	// MsgOpenFailed is said when the viewer could not start the command
 	// that opens a URL (open, xdg-open).
 	MsgOpenFailed = "開けませんでした: "
+	// WordLinksOut is where a line with more than one link out goes, at
+	// the left of the hint line (Dest).
+	WordLinksOut = "g で %d つのリンク"
 )

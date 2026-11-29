@@ -147,6 +147,12 @@ func (a *app) jumpLines(ts []*report.Node) []string {
 	var tail []hint
 	for _, l := range a.jumpLinks {
 		d := a.b.LinkWord(l, minJumpTitle*2)
+		if l.InText {
+			// A link out in the text: its URL, as nothing else shows it
+			// while g waits (or at all, with more than one).
+			w := minJumpTitle * 4
+			d = midCut(shortURL(l.URL, w), w)
+		}
 		if l.URL != "" {
 			d = page.ArrowOut + " " + d // outside: told from a row
 		}
