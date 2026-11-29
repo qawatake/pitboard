@@ -33,7 +33,7 @@ func jumpLetter(i int) string { return page.JumpLetter(i) }
 func jumpIndex(r rune, n int) int { return page.JumpIndex(r, n) }
 
 // startJump enters goto mode with the letters given now, the digits of
-// the cursor line's row links, and - when a jump can be gone back. It is
+// the cursor line's jumps, and - when a jump can be gone back. It is
 // entered whenever the page has a stop, for g g (the top) to work.
 func (a *app) startJump(pv *view) {
 	ts := a.jumpTargets(pv)

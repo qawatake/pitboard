@@ -71,7 +71,7 @@ type Event struct {
 }
 
 // Legacy says whether e is a y / n reaction of an older viewer (y / n on
-// an Item, Link, Notice or Fold, before an Ask was the one way to
+// an Item, Door, Notice or Fold, before an Ask was the one way to
 // answer). It is not shown, not counted and not told; an answer with
 // option key y or n records the option's text, so it is not one.
 func (e Event) Legacy() bool {

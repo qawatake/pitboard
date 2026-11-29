@@ -25,7 +25,7 @@ const linksSrc = `<Title>題</Title>
 
 // LinksOf: in order, one per target, not to itself; Follow opens every
 // Fold around the target; Thing spans carry Target and the digit.
-func TestRowLinks(t *testing.T) {
+func TestJumps(t *testing.T) {
 	b := open(t, linksSrc)
 	a := find(b.Page(false).Things, "a")
 	if len(a.Links) != 3 || a.Links[0] != (Link{Text: "作業", Target: "work", Num: 1}) || a.Links[1].Target != "other" || a.Links[2].Num != 3 {
@@ -58,7 +58,7 @@ func TestRowLinks(t *testing.T) {
 
 // How a link opens is decided here, for every screen (report.Opens):
 // http(s) in a new tab, an app's own scheme handed to the OS, the rest
-// (a row link, a path, javascript:) not at all.
+// (a jump, a path, javascript:) not at all.
 func TestOpensOf(t *testing.T) {
 	for url, want := range map[string]Opens{
 		"https://e": OpensTab, "HTTP://e": OpensTab, "myapp://some/place": OpensApp,
@@ -80,15 +80,15 @@ func TestOpensOf(t *testing.T) {
 	}
 }
 
-// A Link's URL is its first link (the title itself), told by ↗; a path's
-// Link has none, and a URL that does not open has none either.
-func TestLinkURLIsALink(t *testing.T) {
+// A Door's URL is its first link (the title itself), told by ↗; a path's
+// Door has none, and a URL that does not open has none either.
+func TestDoorURLIsALink(t *testing.T) {
 	b := open(t, `<Title>題</Title>
 <Section title="s">
   <Item id="other">もう一つ</Item>
-  <Link id="u" url="myapp://some/place">アプリ [別](#other)</Link>
-  <Link id="p" path="docs/x.md">パス</Link>
-  <Link id="j" url="javascript:alert(1)">js</Link>
+  <Door id="u" url="myapp://some/place">アプリ [別](#other)</Door>
+  <Door id="p" path="docs/x.md">パス</Door>
+  <Door id="j" url="javascript:alert(1)">js</Door>
 </Section>
 `)
 	u := report.ByID(b.Report.Nodes, "u")
@@ -107,7 +107,7 @@ func TestLinkURLIsALink(t *testing.T) {
 			t.Errorf("%s: links %+v", id, ls)
 		}
 	}
-	m := open(t, "<Title>題</Title>\n<Link id=\"m\" url=\"https://example.com/\">PR</Link>\n")
+	m := open(t, "<Title>題</Title>\n<Door id=\"m\" url=\"https://example.com/\">PR</Door>\n")
 	n := report.ByID(m.Report.Nodes, "m")
 	var hint string
 	for _, h := range m.Offer(n, Touch{}).Hints {
@@ -121,7 +121,7 @@ func TestLinkURLIsALink(t *testing.T) {
 }
 
 // A link out in the text is one of the line's links, in the order they
-// appear (title, then contents) among the row links, one per URL; one
+// appear (title, then contents) among the jumps, one per URL; one
 // with no scheme or a refused one is not. With one, the line goes where
 // it does (Dest); with more, only how many.
 func TestInlineLinksOut(t *testing.T) {
@@ -134,8 +134,8 @@ func TestInlineLinksOut(t *testing.T) {
   <Item id="one">ひとつ
     [PR](https://example.com/pull/1)
   </Item>
-  <Link id="l" url="https://example.com/l">題 [外](myapp://x)</Link>
-  <Link id="p" path="docs/x.md">パス</Link>
+  <Door id="l" url="https://example.com/l">題 [外](myapp://x)</Door>
+  <Door id="p" path="docs/x.md">パス</Door>
 </Section>
 `)
 	a := report.ByID(b.Report.Nodes, "a")
@@ -177,7 +177,7 @@ func TestInlineLinksOut(t *testing.T) {
 	if d := b.DestOf(report.ByID(b.Report.Nodes, "other")); d != nil {
 		t.Errorf("other: dest %+v", d)
 	}
-	// A Link goes where its own url / path does, whatever its title holds.
+	// A Door goes where its own url / path does, whatever its title holds.
 	l := report.ByID(b.Report.Nodes, "l")
 	if d := b.DestOf(l); d == nil || *d != (Dest{URL: "https://example.com/l", Opens: OpensTab}) {
 		t.Errorf("l: dest %+v", d)

@@ -17,7 +17,7 @@ import (
 // changed on disk, and the comments' images.
 
 var (
-	kindNames  = []string{"notice", "title", "section", "item", "ask", "option", "link", "fold", "para", "list", "code"}
+	kindNames  = []string{"notice", "title", "section", "item", "ask", "option", "door", "fold", "para", "list", "code"}
 	styleNames = []string{"plain", "bold", "code", "link"}
 	toneNames  = []string{"quiet", "need", "move", "normal"}
 	markNames  = []string{"none", "new", "waiting"}

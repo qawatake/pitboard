@@ -281,7 +281,7 @@ func (b *Board) Offer(n *report.Node, t Touch) Offer {
 			hide = []Hint{{"hide", "x", "隠す"}}
 		}
 	}
-	// A line with one row link says where g 1 goes (the person learns
+	// A line with one jump says where g 1 goes (the person learns
 	// links can be followed); with more, g lists them.
 	var link []Hint
 	if ls := b.LinksOf(n); !t.Locked && len(ls) == 1 {

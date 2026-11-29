@@ -15,11 +15,11 @@ import (
 func Stops(n *report.Node) bool { return report.Row(n) || report.Line(n) }
 
 // CanOpen says whether n opens to show more: a Fold, an Ask (its options),
-// or a line with contents, a note or comments on it. A Link never opens,
+// or a line with contents, a note or comments on it. A Door never opens,
 // nor does a list line or a line of text (what is written on them shows
 // at their right end).
 func (b *Board) CanOpen(n *report.Node) bool {
-	if n.Kind == report.KindLink || n.Kind == report.KindChoice || n.Kind == report.KindPlain || report.Line(n) {
+	if n.Kind == report.KindDoor || n.Kind == report.KindChoice || n.Kind == report.KindPlain || report.Line(n) {
 		return false
 	}
 	if n.Kind == report.KindDetails || n.Kind == report.KindQuestion || len(n.Body) > 0 || n.Reason != "" {

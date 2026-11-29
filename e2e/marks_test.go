@@ -27,7 +27,7 @@ func TestMarksAndCounts(t *testing.T) {
     <Option key="y">よし</Option>
     <Option key="n">だめ</Option>
   </Ask>
-  <Link id="lk" path="x">ただのリンク</Link>
+  <Door id="lk" path="x">ただの Door</Door>
   <Item id="look" look="y">読んでほしい</Item>
   <Ask id="both" look="y">両方
     <Option key="a">A</Option>
@@ -54,7 +54,7 @@ func TestMarksAndCounts(t *testing.T) {
 	for _, x := range []struct{ title, mark, color string }{
 		{"問い", "●", "yellow"},
 		{"よしだめを聞く", "●", "yellow"},
-		{"ただのリンク", " ", ""}, // ask="y" is gone: a Link asks nothing
+		{"ただの Door", " ", ""}, // ask="y" is gone: a Door asks nothing
 		{"読んでほしい", "●", "green"},
 		{"両方", "●", "yellow"}, // yellow wins
 		{"あなた待ち項目", " ", ""},  // wait="you" is not counted as waiting

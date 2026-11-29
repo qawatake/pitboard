@@ -7,7 +7,7 @@ import (
 	"github.com/qawatake/pitboard/internal/report"
 )
 
-// Row links: the AI may write [text](#id) in a line's title or contents to
+// Jumps: the AI may write [text](#id) in a line's title or contents to
 // point at another row of the report (an answer that says the work is
 // queued links to that work). check refuses a target no row has; one that
 // went since is drawn as plain text.
@@ -20,9 +20,9 @@ import (
 // MaxLinks is how many links of a line get a digit.
 const MaxLinks = 9
 
-// Link is a link of a line, and the digit g follows it with: a row link
+// Link is a link of a line, and the digit g follows it with: a jump
 // (Target), or an outside link (URL, no Target: the digit opens it,
-// SPEC.md: 外へのリンク). An outside link is a Link's own URL (its title)
+// SPEC.md: Door の url). An outside link is a Door's own URL (its title)
 // or one written in the text, [title](url) (InText).
 type Link struct {
 	Text   string
@@ -41,7 +41,7 @@ func (b *Board) Known(target string) bool {
 // LinksOf is n's links, in order (its title, then its contents): row
 // links whose target is in the report, one per target (a link to n
 // itself is left out), and links out that open, one per URL; the first
-// MaxLinks numbered. A Link whose URL opens leads with that URL (its
+// MaxLinks numbered. A Door whose URL opens leads with that URL (its
 // title is the link).
 func (b *Board) LinksOf(n *report.Node) []Link {
 	if n == nil || n.Inner {
@@ -49,7 +49,7 @@ func (b *Board) LinksOf(n *report.Node) []Link {
 	}
 	var out []Link
 	seen := map[string]bool{}
-	if o := OpensOf(n.URL); n.Kind == report.KindLink && o != "" {
+	if o := OpensOf(n.URL); n.Kind == report.KindDoor && o != "" {
 		out = append(out, Link{Text: report.PlainOf(n.Text), URL: n.URL, Opens: o})
 		seen[n.URL] = true
 	}
@@ -87,7 +87,7 @@ func (b *Board) LinksOf(n *report.Node) []Link {
 }
 
 // LinkNums is the digit of each of n's links (for drawing it before the
-// link while g waits), by target for a row link and by URL for a link
+// link while g waits), by target for a jump and by URL for a link
 // out (an id has no ":", a URL that opens has one: they never meet).
 func (b *Board) LinkNums(n *report.Node) map[string]int {
 	out := map[string]int{}
@@ -154,7 +154,7 @@ func (b *Board) Follow(target string) (Follow, bool) {
 // keeps.
 const LinkHintMax = 16
 
-// Words of row links.
+// Words of jumps.
 const (
 	MsgLinkHidden = "隠した行です。H で表示すると行けます"
 	WordBack      = "戻る"
@@ -166,7 +166,7 @@ const (
 	MsgGoGone   = "その行は報告にもうありません"
 )
 
-// URLNum is the digit of n's own URL (a Link's), 0 none.
+// URLNum is the digit of n's own URL (a Door's), 0 none.
 func (b *Board) URLNum(n *report.Node) int {
 	for _, l := range b.LinksOf(n) {
 		if l.URL != "" && !l.InText {
@@ -178,7 +178,7 @@ func (b *Board) URLNum(n *report.Node) int {
 
 // LinkHintWord is the hint for a line with exactly one link: where g 1
 // goes (the target's title, cut to max cells' worth of characters), after
-// → for a row, ↗ for an outside link (a Link's URL).
+// → for a row, ↗ for an outside link (a Door's URL).
 func (b *Board) LinkHintWord(l Link, max int) string {
 	arrow := "→ "
 	if l.URL != "" {
@@ -201,7 +201,7 @@ func (b *Board) LinkWord(l Link, max int) string {
 }
 
 // Dest is where a line goes, for the left of the hint line (a browser's
-// status line; SPEC.md: 行き先): a Link's path or URL, or the one link
+// status line; SPEC.md: 行き先): a Door's path or URL, or the one link
 // out written in the line; with more than one, only how many (Word: the
 // g list shows each).
 type Dest struct {
@@ -211,13 +211,13 @@ type Dest struct {
 	Word  string `json:",omitempty"`
 }
 
-// DestOf is where n goes (nil: nowhere to show). A Link's is its own path
+// DestOf is where n goes (nil: nowhere to show). A Door's is its own path
 // or URL, whatever its title holds.
 func (b *Board) DestOf(n *report.Node) *Dest {
 	if n == nil {
 		return nil
 	}
-	if n.Kind == report.KindLink {
+	if n.Kind == report.KindDoor {
 		if n.Path == "" && n.URL == "" {
 			return nil
 		}
@@ -240,7 +240,7 @@ func (b *Board) DestOf(n *report.Node) *Dest {
 
 // Words of outside links.
 const (
-	// ArrowOut marks an outside link (a Link's URL) where g lists it.
+	// ArrowOut marks an outside link (a Door's URL) where g lists it.
 	ArrowOut = "↗"
 	// MsgOpenFailed is said when the viewer could not start the command
 	// that opens a URL (open, xdg-open).
