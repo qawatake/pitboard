@@ -28,6 +28,10 @@ func TestMain(m *testing.M) {
 }
 
 func run(m *testing.M) int {
+	// The sandboxes build their environment from scratch, but drop the
+	// person's $PITBOARD_IME_OFF (it presses real keys) for anything that
+	// inherits this process's environment.
+	os.Unsetenv("PITBOARD_IME_OFF")
 	dir, err := os.MkdirTemp("", "pitboard-e2e-")
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)

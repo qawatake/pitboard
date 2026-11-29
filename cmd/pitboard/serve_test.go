@@ -41,8 +41,11 @@ func TestServeArgs(t *testing.T) {
 }
 
 // TestMain lets the test binary be pitboard itself: the background server
-// is this binary started again.
+// is this binary started again. The person's $PITBOARD_IME_OFF is dropped
+// first: it presses real keys, and anything here that reaches the viewer
+// (or a child started with os.Environ) would run it.
 func TestMain(m *testing.M) {
+	os.Unsetenv("PITBOARD_IME_OFF")
 	if os.Getenv("PITBOARD_TEST_AS_MAIN") == "1" {
 		main()
 		os.Exit(0)
