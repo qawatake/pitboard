@@ -151,3 +151,34 @@ func TestHelpNamesTheBarsButton(t *testing.T) {
 		t.Error("help.js does not name the bar's l コメント N")
 	}
 }
+
+// G goes to the report's last line (never the server's guard), g g to
+// its first: the pinned notices are not among them. g waits even with no
+// place, link or back (for g g); on the comments page neither works.
+func TestEdgeKeys(t *testing.T) {
+	out := keysScript(t, `
+import { intentOf } from './keys.js';
+import { canGoto, edgeKey } from './state.js';
+const page = {
+  Notices: [{ Key: 'n', Kind: 'notice', Stop: true }],
+  Things: [{ Key: 't', Kind: 'title', Stop: true }, { Key: 'a', Kind: 'item', Stop: true }, { Key: 'b', Kind: 'item', Stop: true }],
+  Comments: [],
+};
+const ui = (o) => ({ mode: 'normal', panel: false, cur: 'a', conn: 'live', back: [], ...o });
+const of = (k, u) => JSON.stringify(intentOf({ key: k, target: {} }, u, page));
+console.log([
+  of('G', ui({})),
+  of('g', ui({ mode: 'goto' })),
+  of('G', ui({ panel: true, mode: 'comments', cur: '#l:1' })),
+  String(canGoto(ui({}), page)),
+  String(canGoto(ui({}), { Things: [] })),
+  edgeKey(page, ui({}), -1),
+  edgeKey(page, ui({}), 1),
+  JSON.stringify(edgeKey(page, ui({ panel: true }), 1)),
+].join('\n'));
+`)
+	want := strings.Join([]string{`{"do":"edge","d":1}`, `{"do":"goto","key":"g"}`, `null`, `true`, `false`, `t`, `b`, `""`}, "\n")
+	if out != want {
+		t.Errorf("intents:\n%s\nwant:\n%s", out, want)
+	}
+}

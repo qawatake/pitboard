@@ -56,6 +56,10 @@ export function intentOf(e, ui, page) {
     case 'm': return { do: 'write' };
     case 'H': return ui.panel ? null : { do: 'showHidden' };
     case 'A': return ui.panel ? null : { do: 'readAll' };
+    // G goes to the report's last line (g g to its first: goto). Never
+    // the server's guard (no option has an upper-case key); nothing on
+    // the comments page.
+    case 'G': return ui.panel ? null : { do: 'edge', d: 1 };
     // On the comments page, g goes to the comment's line (as the
     // terminal's comments screen; enter does too: the page shows each
     // whole).

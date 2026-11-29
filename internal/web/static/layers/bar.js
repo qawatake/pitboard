@@ -132,7 +132,8 @@ export function draw(cx, foot) {
 
 // fit leaves keys out, lowest rank first (the last of a rank first), until
 // the bar takes one line (900px wide and more) or two. g's list keeps to
-// the same: its titles are cut shorter first, then the last places go,
+// the same: g 先頭 goes first, then its titles are cut shorter, then the
+// last places go,
 // counted in a "… +N" at its end. It needs the bar laid out (a step after
 // drawing).
 export function fit(foot) {
@@ -146,6 +147,8 @@ export function fit(foot) {
   if (bar.classList.contains('jumps')) {
     const places = [...hints.querySelectorAll('[data-act="jumpTo"]')];
     for (const p of places) { p.hidden = false; p.style.removeProperty('--jw'); }
+    const top = hints.querySelector('[data-act="top"]');
+    if (top) { top.hidden = false; if (lines() > most) top.hidden = true; }
     for (const w of ['12em', '8em', '5em', '3em']) {
       if (lines() <= most) return;
       for (const p of places) p.style.setProperty('--jw', w);

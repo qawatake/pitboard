@@ -1039,7 +1039,8 @@
      "notSent": "まだ送っていません (s で送る)",
      "offline": "つながっていません。pitboard serve が出した URL を開き直してください",
      "signClosed": "▸",
-     "signOpen": "▾"
+     "signOpen": "▾",
+     "top": "先頭"
     },
     "More": [
      {
@@ -3077,7 +3078,8 @@
      "notSent": "まだ送っていません (s で送る)",
      "offline": "つながっていません。pitboard serve が出した URL を開き直してください",
      "signClosed": "▸",
-     "signOpen": "▾"
+     "signOpen": "▾",
+     "top": "先頭"
     },
     "More": [
      {
@@ -6150,7 +6152,8 @@
      "notSent": "まだ送っていません (s で送る)",
      "offline": "つながっていません。pitboard serve が出した URL を開き直してください",
      "signClosed": "▸",
-     "signOpen": "▾"
+     "signOpen": "▾",
+     "top": "先頭"
     },
     "More": null,
     "Tail": [
@@ -7193,7 +7196,8 @@
      "notSent": "まだ送っていません (s で送る)",
      "offline": "つながっていません。pitboard serve が出した URL を開き直してください",
      "signClosed": "▸",
-     "signOpen": "▾"
+     "signOpen": "▾",
+     "top": "先頭"
     },
     "More": [
      {
@@ -8312,7 +8316,8 @@
      "notSent": "まだ送っていません (s で送る)",
      "offline": "つながっていません。pitboard serve が出した URL を開き直してください",
      "signClosed": "▸",
-     "signOpen": "▾"
+     "signOpen": "▾",
+     "top": "先頭"
     },
     "More": [
      {
@@ -9277,7 +9282,8 @@
      "notSent": "まだ送っていません (s で送る)",
      "offline": "つながっていません。pitboard serve が出した URL を開き直してください",
      "signClosed": "▸",
-     "signOpen": "▾"
+     "signOpen": "▾",
+     "top": "先頭"
     },
     "More": [
      {
@@ -10285,7 +10291,8 @@
      "notSent": "まだ送っていません (s で送る)",
      "offline": "つながっていません。pitboard serve が出した URL を開き直してください",
      "signClosed": "▸",
-     "signOpen": "▾"
+     "signOpen": "▾",
+     "top": "先頭"
     },
     "More": [
      {
@@ -10895,7 +10902,8 @@
      "notSent": "まだ送っていません (s で送る)",
      "offline": "つながっていません。pitboard serve が出した URL を開き直してください",
      "signClosed": "▸",
-     "signOpen": "▾"
+     "signOpen": "▾",
+     "top": "先頭"
     },
     "More": null,
     "Tail": [
@@ -11055,7 +11063,8 @@
      "notSent": "まだ送っていません (s で送る)",
      "offline": "つながっていません。pitboard serve が出した URL を開き直してください",
      "signClosed": "▸",
-     "signOpen": "▾"
+     "signOpen": "▾",
+     "top": "先頭"
     },
     "More": null,
     "Tail": [
@@ -12082,7 +12091,8 @@
      "notSent": "まだ送っていません (s で送る)",
      "offline": "つながっていません。pitboard serve が出した URL を開き直してください",
      "signClosed": "▸",
-     "signOpen": "▾"
+     "signOpen": "▾",
+     "top": "先頭"
     },
     "More": [
      {
@@ -12931,7 +12941,8 @@
      "notSent": "まだ送っていません (s で送る)",
      "offline": "つながっていません。pitboard serve が出した URL を開き直してください",
      "signClosed": "▸",
-     "signOpen": "▾"
+     "signOpen": "▾",
+     "top": "先頭"
     },
     "More": [
      {

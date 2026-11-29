@@ -64,6 +64,8 @@ func (a *app) handle(k key) (quit bool) {
 		return true
 	case k.r == 'g':
 		a.startJump(pv)
+	case k.r == 'G':
+		a.toEdge(pv, 1)
 	case k.r == 'k' && pv.offScreen() < 0 && a.inCurBlock(pv):
 		// Reading down through the cursor's line's contents went past its
 		// title: k reads back up through them, half a screen at a time, as

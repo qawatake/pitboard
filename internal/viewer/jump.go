@@ -33,7 +33,8 @@ func jumpLetter(i int) string { return page.JumpLetter(i) }
 func jumpIndex(r rune, n int) int { return page.JumpIndex(r, n) }
 
 // startJump enters goto mode with the letters given now, the digits of
-// the cursor line's row links, and - when a jump can be gone back.
+// the cursor line's row links, and - when a jump can be gone back. It is
+// entered whenever the page has a stop, for g g (the top) to work.
 func (a *app) startJump(pv *view) {
 	ts := a.jumpTargets(pv)
 	var links []page.Link
@@ -44,7 +45,7 @@ func (a *app) startJump(pv *view) {
 			}
 		}
 	}
-	if len(ts) > 0 || len(links) > 0 || (pv != nil && len(pv.back) > 0) {
+	if len(ts) > 0 || len(links) > 0 || (pv != nil && (len(pv.back) > 0 || len(pv.navKeys()) > 0)) {
 		a.jumping, a.jumpTo, a.jumpLinks = true, ts, links
 	}
 }
@@ -142,7 +143,10 @@ func (a *app) jumpLines(ts []*report.Node) []string {
 	if pv := a.top(); pv != nil && len(pv.back) > 0 {
 		tail = append(tail, hint{k: "-", d: page.WordBack})
 	}
-	lay := func(k, cut int) [][]hint {
+	// g g (the top) comes last, and is the first left out when the list
+	// does not fit whole (it still works).
+	top := hint{k: "g", d: page.WordTop}
+	lay := func(k, cut int, withTop bool) [][]hint {
 		hs := []hint{{k: "esc", d: "やめる"}}
 		for i := range k {
 			t := titles[i]
@@ -155,6 +159,9 @@ func (a *app) jumpLines(ts []*report.Node) []string {
 			hs = append(hs, hint{k: "…", d: fmt.Sprintf("+%d", len(ts)-k)})
 		}
 		hs = append(hs, tail...)
+		if withTop {
+			hs = append(hs, top)
+		}
 		var out [][]hint
 		var line []hint
 		for _, h := range hs {
@@ -172,28 +179,31 @@ func (a *app) jumpLines(ts []*report.Node) []string {
 		}
 		return out
 	}
-	if ls := lay(len(ts), 0); len(ls) <= most {
+	if ls := lay(len(ts), 0, true); len(ls) <= most {
+		return draw(ls)
+	}
+	if ls := lay(len(ts), 0, false); len(ls) <= most {
 		return draw(ls)
 	}
 	for cut := long - 1; cut >= minJumpTitle; cut-- {
-		if ls := lay(len(ts), cut); len(ls) <= most {
+		if ls := lay(len(ts), cut, false); len(ls) <= most {
 			return draw(ls)
 		}
 	}
 	for k := len(ts) - 1; k > 0; k-- {
-		if ls := lay(k, minJumpTitle); len(ls) <= most {
+		if ls := lay(k, minJumpTitle, false); len(ls) <= most {
 			return draw(ls)
 		}
 	}
 	// Too narrow for even one place: esc and how many there are.
-	ls := lay(0, minJumpTitle)
+	ls := lay(0, minJumpTitle, false)
 	return draw(ls[:min(most, len(ls))])
 }
 
 // handleJump takes the key after g: a letter goes to its place, a digit
 // follows that link of the cursor's line, - goes back where the last jump
-// came from; anything else (g, esc, a key nothing has) leaves without
-// doing anything.
+// came from, g goes to the top of the report; anything else (esc, a key
+// nothing has) leaves without doing anything.
 func (a *app) handleJump(k key) {
 	ts, links := a.jumpTo, a.jumpLinks
 	a.stopJump()
@@ -203,6 +213,10 @@ func (a *app) handleJump(k key) {
 	pv := a.top()
 	if k.r == '-' {
 		a.goBack(pv)
+		return
+	}
+	if k.r == 'g' {
+		a.toEdge(pv, -1)
 		return
 	}
 	if i := page.LinkIndex(k.r, links); i >= 0 {
@@ -249,6 +263,50 @@ func (a *app) goTo(pv *view, n *report.Node) {
 			break
 		}
 	}
+}
+
+// toEdge is g g (d -1) and G (d 1): the cursor to the report's first stop
+// (its title) or its last, the page scrolled to that end; when the last
+// line is taller than the screen, its head is on screen. The notices are
+// not among them (pinned above the page). Where it was is remembered for
+// g -, and the line waits settleDelay before reactions, as after g.
+// Already there, at that end, nothing happens.
+func (a *app) toEdge(pv *view, d int) {
+	if pv == nil {
+		return
+	}
+	notice := map[string]bool{}
+	report.WalkDeep(pv.notices(), func(n *report.Node) { notice[n.Key] = true })
+	rows := a.rows(pv)
+	key, at := "", -1
+	for i, r := range rows {
+		if r.key == "" || notice[r.key] || pv.nodeAt(r.key) == nil {
+			continue
+		}
+		if key == "" || d > 0 {
+			key, at = r.key, i
+		}
+		if d < 0 {
+			break
+		}
+	}
+	if key == "" {
+		return
+	}
+	top := 0
+	if d > 0 {
+		top = min(max(len(rows)-max(pv.viewH, 1), 0), at)
+	}
+	at0 := pv.top == top
+	if d < 0 && pv.top == 1 && len(a.sendMark()) > 0 {
+		at0 = true // the line of what is not sent takes the blank first row
+	}
+	if pv.cur == key && at0 {
+		return
+	}
+	pv.remember()
+	pv.cur, pv.top, pv.lock, pv.placed, pv.follow = key, top, false, false, false
+	pv.auto, pv.autoAt = key, time.Time{}
 }
 
 // ---- reading what is taller than the screen ----
