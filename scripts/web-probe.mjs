@@ -67,6 +67,9 @@
 //              whose text starts another's plus / shows no digit for it
 //              too; on a line nested under a "- " row, g numbers the
 //              row's links, that line's included
+//   digits     on every line the cursor stops at (every kind of part,
+//              everything open), g shows the digit of each link of the
+//              cursor's row before it, once, and no other digit
 //   writes     the page's own writes (an answer, a comment) carry the
 //              server's Origin and go through (the server takes a change
 //              only with it), at 127.0.0.1 and at localhost
@@ -213,6 +216,39 @@ ${items(30)}
 - see https://example.com/a/b
 - 親 https://example.com/p
   - 下 https://example.com/p/q [j](#t)
+</Section>
+`,
+  // The board of internal/viewer/linknums_test.go (keep the two alike).
+  mixed: `<Notice id="n1">お知らせ [N跳](#ask)</Notice>
+<Title>題 [T跳](#ask)</Title>
+
+<Section title="節">
+段落 [P跳](#it) と https://e.com/para
+
+> 引用 https://e.com/quote
+
+- 行 https://e.com/r1
+  - 子 https://e.com/r2 [R跳](#ask)
+    - 孫 https://e.com/r3
+1. 番号 https://e.com/na
+   - 番号の子 https://e.com/nb [Jn](#ask)
+<Item id="it">項目 [I1](https://e.com/i1)
+  中身の段落 https://e.com/i2
+
+  - 中身の箇条 [I3](#ask)
+  1. 中身の番号 https://e.com/i4
+</Item>
+<Ask id="ask">問い [A1](https://e.com/a1)
+  <Option key="a">はい</Option>
+  <Option key="b">いいえ</Option>
+</Ask>
+<Door id="door" url="https://e.com/door">ドア</Door>
+<Fold id="fo" title="折り">
+  <Item id="fi">中の項目 https://e.com/f1
+    中の中身 [F2](#door)
+  </Item>
+  - 中の行 https://e.com/f3
+</Fold>
 </Section>
 `,
 };
@@ -797,6 +833,51 @@ tests.writes = async () => {
     await key('u', 600);
   }
   host = '127.0.0.1';
+};
+
+tests.digits = async () => {
+  await open('mixed', 1280, 1400);
+  const curKey = `const c = document.querySelector('.notices .cur, .board .cur'); return c ? (c.dataset.key || c.dataset.nav || '') : ''`;
+  // Up to the pinned notice, then down through every line, opening what
+  // opens.
+  for (let i = 0; i < 30; i++) await key('k', 120);
+  let last = '';
+  for (let i = 0; i < 80; i++) {
+    if (await ev(`const c = document.querySelector('.notices .row.cur, .board .row.cur'); return !!c && !c.classList.contains('open') && !!c.querySelector(':scope > .rowbtn .tri.is-closed')`)) await key('Enter', 350);
+    await key('j', 150);
+    const k = await ev(curKey);
+    if (k === last) break;
+    last = k;
+  }
+  await ev(`window.__page = null; fetch('api/page').then((r) => r.json()).then((p) => { window.__page = p; }); return 1`);
+  for (let i = 0; i < 30 && !(await ev(`return !!window.__page`)); i++) await sleep(100);
+  for (let i = 0; i < 30; i++) await key('k', 120);
+  const seen = new Set();
+  let stops = 0;
+  for (let i = 0; i < 80; i++) {
+    const k = await ev(curKey);
+    if (seen.has(k)) break;
+    seen.add(k);
+    stops++;
+    await key('g', 300);
+    const r = await ev(`
+      const find = (ts) => { for (const t of ts || []) { if (t.Key === ${JSON.stringify(k)}) return t; const x = find(t.Body) || find(t.Subs) || find(t.Kids); if (x) return x; } return null; };
+      const t = find(window.__page.Notices) || find(window.__page.Things);
+      const want = ((t && t.Links) || []).filter((l) => l.Num).map((l) => [String(l.Num), l.Text]);
+      const shown = [...document.querySelectorAll('.linknum')].filter((e) => e.getClientRects().length).map((e) => [e.textContent, e.nextSibling ? e.nextSibling.textContent : '']);
+      const bad = [];
+      if (shown.length !== want.length) bad.push('shown ' + JSON.stringify(shown) + ', want ' + JSON.stringify(want));
+      for (const [n, text] of want) {
+        const m = shown.filter(([d, after]) => d === n && after.startsWith(text));
+        if (m.length !== 1) bad.push(n + text + ' shown ' + m.length + ' times');
+      }
+      return bad;`);
+    for (const b of r) check(`digits ${k}`, false, b);
+    await key('Escape', 200);
+    await key('j', 150);
+  }
+  check('digits: walked the board', stops >= 20, `${stops} stops`);
+  log(`digits: ${stops} stops: ${[...seen].join(' / ')}`);
 };
 
 for (const [name, run] of Object.entries(tests)) {

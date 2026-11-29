@@ -163,6 +163,7 @@ func (a *app) rows(pv *view) []row {
 		sel := n.Key != "" && n.Key == pv.cur
 		ind := indentOf(n)
 		open := pv.open[n.Key]
+		defer a.rowNums(pv, n)()
 		switch n.Kind {
 		case report.KindNotice:
 			// Pinned above the page (pinned), unless opened too tall to
@@ -226,12 +227,6 @@ func (a *app) rows(pv *view) []row {
 				base = dim
 			case report.KindDoor:
 				base = cStructure
-			}
-			// While g waits, the links of the cursor's row (its title's or
-			// a line of its contents') carry their digits.
-			if a.jumping && page.LinkRow(pv.nodeAt(pv.cur)) == n && len(a.jumpLinks) > 0 {
-				a.linkNums = a.b.LinkNums(n)
-				defer func() { a.linkNums = nil }()
 			}
 			hidden := pv.isHidden(n) // drawn only while H shows hidden lines
 			heading := outer[n] && !hidden
@@ -305,6 +300,19 @@ func (a *app) rows(pv *view) []row {
 		}
 	})
 	return rows
+}
+
+// rowNums makes the links of n's lines carry their digits while they are
+// drawn (page.LinkNums), when g waits on n's row: the cursor on n or on a
+// line of its contents (page.LinkRow; any line of text is a row of its
+// own). What it returns puts it back, once n is drawn.
+func (a *app) rowNums(pv *view, n *report.Node) func() {
+	if !a.jumping || len(a.jumpLinks) == 0 || page.LinkRow(pv.nodeAt(pv.cur)) != n {
+		return func() {}
+	}
+	prev := a.linkNums
+	a.linkNums = a.b.LinkNums(n)
+	return func() { a.linkNums = prev }
 }
 
 // paraText is a paragraph as drawn: a small heading is bold in the color of
