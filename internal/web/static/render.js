@@ -15,7 +15,7 @@
 
 import { el } from './dom.js';
 import { markOf, patch, rightOf } from './parts/row.js';
-import { isOpen, words } from './state.js';
+import { index, isOpen, words } from './state.js';
 import * as notice from './parts/notice.js';
 import * as section from './parts/section.js';
 import * as item from './parts/item.js';
@@ -252,6 +252,7 @@ export function render(app, page, ui, memo, env, only) {
   if (only === 'cursor') {
     cx.rows = memo.rows;
     cursor(cx);
+    lineNums(cx);
     bar.draw(cx, q(app, '.foot'));
     return;
   }
@@ -282,6 +283,7 @@ export function render(app, page, ui, memo, env, only) {
   comments.draw(cx, q(app, '.cpage'));
   memo.rows = cx.rows;
   cursor(cx);
+  lineNums(cx);
   marks(app);
   editor.place(cx, app);
   help.draw(cx, q(app, '.help'));
@@ -304,7 +306,24 @@ export function renderPart(app, page, ui, memo, env, ts) {
   patch(q(app, '.board'), top ? things(cx, rest, true) : things(cx, rest, false));
   memo.rows = cx.rows;
   cursor(cx);
+  lineNums(cx);
   marks(app);
+}
+
+// lineNums shows, while g waits, the digits of the links of a line of
+// text outside any row (the title, a paragraph, a numbered line and the
+// lines under it) when it is in the cursor's row (page.LinkRow: a line
+// names its row in Row). A row does this for itself and what it holds
+// (row.js).
+function lineNums(cx) {
+  const i = cx.ui.mode === 'goto' ? index(cx.page) : null;
+  const ct = i && i.things.get(cx.ui.cur);
+  const cur = ct && (ct.Links || []).length ? ct.Row || ct.Key : null;
+  for (const [k, box] of cx.rows) {
+    if (!box.classList.contains('line') || box.closest('.row')) continue;
+    const t = cur && i.things.get(k);
+    box.classList.toggle('nums', !!(t && (t.Row || t.Key) === cur));
+  }
 }
 
 // lines is how many lines box e takes (its line height from CSS).

@@ -284,3 +284,42 @@ func TestSameURLTwiceGetsTwoDigits(t *testing.T) {
 	v.Keys("1")
 	v.Until("1 opened the URL", func() bool { return read() == "1\nmyapp://x\n1\nmyapp://x\n" })
 }
+
+// With the cursor on a nested line of an open Item's contents
+// ("- 飛ぶ: myapp://tab/x"), g numbers the Item's links there too, and the
+// digit hands that URL to the OS's open command.
+func TestGOnAContentLineOpensItsLink(t *testing.T) {
+	t.Parallel()
+	s := newSandbox(t)
+	bin := filepath.Join(s.home, "fakebin")
+	if err := os.Mkdir(bin, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	opened := filepath.Join(s.home, "opened")
+	for _, name := range []string{"open", "xdg-open"} {
+		writeFile(t, filepath.Join(bin, name), "#!/bin/sh\nprintf '%s\\n' \"$#\" \"$@\" >> "+opened+"\n")
+		if err := os.Chmod(filepath.Join(bin, name), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	s.env["PATH"] = bin + ":" + s.env["PATH"]
+	ss := s.session("abcdef12345")
+	ss.write("<Title>題</Title>\n<Section title=\"s\">\n  <Item id=\"t\" state=\"doing\" look=\"y\">作業 [PR](https://example.com/pr)\n    - 一つ目\n      - 飛ぶ: myapp://tab/x\n  </Item>\n</Section>\n")
+	v := ss.view(80, 20)
+	v.WaitFor("作業")
+	read := func() string {
+		b, _ := os.ReadFile(opened)
+		return string(b)
+	}
+	v.MoveTo("作業")
+	v.Keys("enter")
+	v.WaitFor("飛ぶ")
+	v.MoveTo("飛ぶ")
+	v.WaitBottom("myapp://tab/x")
+	v.Keys("g")
+	v.WaitFor("2myapp://tab/x")
+	v.WaitFor("1PR")
+	v.Keys("2")
+	v.Until("the URL opened", func() bool { return read() == "1\nmyapp://tab/x\n" })
+	v.WaitCursorOn("飛ぶ")
+}

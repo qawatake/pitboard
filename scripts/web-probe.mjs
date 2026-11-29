@@ -61,7 +61,15 @@
 //              shrinks
 //   linkclick  a link out in a row's title ([text](myapp://x) or a bare
 //              myapp://y) opens its URL on a click, and the row neither
-//              opens nor closes; g and its digit open it too
+//              opens nor closes; g and its digit open it too; with the
+//              cursor on a line of an open Item's contents, g shows the
+//              Item's digits and the line's digit opens its URL; a row
+//              whose text starts another's plus / shows no digit for it
+//              too; on a line nested under a "- " row, g numbers the
+//              row's links, that line's included
+//   digits     on every line the cursor stops at (every kind of part,
+//              everything open), g shows the digit of each link of the
+//              cursor's row before it, once, and no other digit
 //   writes     the page's own writes (an answer, a comment) carry the
 //              server's Origin and go through (the server takes a change
 //              only with it), at 127.0.0.1 and at localhost
@@ -200,6 +208,47 @@ ${items(30)}
 <Item id="t">[アプリで開く](myapp://some/place) と myapp://bare/place.
   中身
 </Item>
+<Item id="c" state="doing" look="y">作業 [PR](https://example.com/pr)
+  - 一つ目
+    - 飛ぶ: myapp://tab/x
+</Item>
+- see https://example.com/a
+- see https://example.com/a/b
+- 親 https://example.com/p
+  - 下 https://example.com/p/q [j](#t)
+</Section>
+`,
+  // The board of internal/viewer/linknums_test.go (keep the two alike).
+  mixed: `<Notice id="n1">お知らせ [N跳](#ask)</Notice>
+<Title>題 [T跳](#ask)</Title>
+
+<Section title="節">
+段落 [P跳](#it) と https://e.com/para
+
+> 引用 https://e.com/quote
+
+- 行 https://e.com/r1
+  - 子 https://e.com/r2 [R跳](#ask)
+    - 孫 https://e.com/r3
+1. 番号 https://e.com/na
+   - 番号の子 https://e.com/nb [Jn](#ask)
+<Item id="it">項目 [I1](https://e.com/i1)
+  中身の段落 https://e.com/i2
+
+  - 中身の箇条 [I3](#ask)
+  1. 中身の番号 https://e.com/i4
+</Item>
+<Ask id="ask">問い [A1](https://e.com/a1)
+  <Option key="a">はい</Option>
+  <Option key="b">いいえ</Option>
+</Ask>
+<Door id="door" url="https://e.com/door">ドア</Door>
+<Fold id="fo" title="折り">
+  <Item id="fi">中の項目 https://e.com/f1
+    中の中身 [F2](#door)
+  </Item>
+  - 中の行 https://e.com/f3
+</Fold>
 </Section>
 `,
 };
@@ -725,6 +774,31 @@ tests.linkclick = async () => {
   check('linkclick: g 2 opens the bare URL', (await opened()).at(-1) === 'myapp://bare/place', JSON.stringify(await opened()));
   await key('Enter', 350);
   check('linkclick: enter opens the row (the check above sees an open row)', await isOpen(), 'no open row after enter');
+  // The cursor on a nested line of an open Item's contents.
+  check('linkclick: set up (content line)', await goTo('作業', 10), 'never reached the Item');
+  await key('Enter', 350);
+  check('linkclick: set up (content line)', await goTo('飛ぶ', 10), 'never reached the content line');
+  await key('g');
+  const shown = await ev(`return [...document.querySelectorAll('.linknum')].filter((e) => e.getClientRects().length).map((e) => e.textContent + e.nextSibling.textContent)`);
+  check('linkclick: g on a content line shows the Item\'s digits', JSON.stringify(shown) === '["1PR","2myapp://tab/x"]', JSON.stringify(shown));
+  await key('2');
+  check('linkclick: its digit opens the line\'s URL', (await opened()).at(-1) === 'myapp://tab/x', JSON.stringify(await opened()));
+  // A row whose text is another's plus "/…" is not that row's line.
+  // (the cursor's title is cut at 24 characters: the second "see" row)
+  // (the hidden digit sits inside the title's text: match a word alone)
+  if (await goTo('see', 10)) await key('j');
+  check('linkclick: set up (rows alike)', await ev(`const c = document.querySelector('.row.cur > .rowbtn'); return !!c && c.textContent.includes('example.com/a/b')`), 'never reached the row');
+  await key('g');
+  const alike = await ev(`return [...document.querySelectorAll('.linknum')].filter((e) => e.getClientRects().length).map((e) => e.textContent + e.nextSibling.textContent)`);
+  check('linkclick: only the cursor\'s row shows digits', JSON.stringify(alike) === '["1https://example.com/a/b"]', JSON.stringify(alike));
+  await key('Escape');
+  // A line nested under a "- " row: the row's digits, that line's too.
+  check('linkclick: set up (nested line)', await goTo('下', 10), 'never reached the nested line');
+  await key('g');
+  const nested = await ev(`return [...document.querySelectorAll('.linknum')].filter((e) => e.getClientRects().length).map((e) => e.textContent + e.nextSibling.textContent)`);
+  check('linkclick: g on a nested line numbers the row\'s links', JSON.stringify(nested) === '["1https://example.com/p","2https://example.com/p/q","3j"]', JSON.stringify(nested));
+  await key('2');
+  check('linkclick: 2 opens the nested line\'s URL', (await opened()).at(-1) === 'https://example.com/p/q', JSON.stringify(await opened()));
 };
 
 tests.writes = async () => {
@@ -759,6 +833,51 @@ tests.writes = async () => {
     await key('u', 600);
   }
   host = '127.0.0.1';
+};
+
+tests.digits = async () => {
+  await open('mixed', 1280, 1400);
+  const curKey = `const c = document.querySelector('.notices .cur, .board .cur'); return c ? (c.dataset.key || c.dataset.nav || '') : ''`;
+  // Up to the pinned notice, then down through every line, opening what
+  // opens.
+  for (let i = 0; i < 30; i++) await key('k', 120);
+  let last = '';
+  for (let i = 0; i < 80; i++) {
+    if (await ev(`const c = document.querySelector('.notices .row.cur, .board .row.cur'); return !!c && !c.classList.contains('open') && !!c.querySelector(':scope > .rowbtn .tri.is-closed')`)) await key('Enter', 350);
+    await key('j', 150);
+    const k = await ev(curKey);
+    if (k === last) break;
+    last = k;
+  }
+  await ev(`window.__page = null; fetch('api/page').then((r) => r.json()).then((p) => { window.__page = p; }); return 1`);
+  for (let i = 0; i < 30 && !(await ev(`return !!window.__page`)); i++) await sleep(100);
+  for (let i = 0; i < 30; i++) await key('k', 120);
+  const seen = new Set();
+  let stops = 0;
+  for (let i = 0; i < 80; i++) {
+    const k = await ev(curKey);
+    if (seen.has(k)) break;
+    seen.add(k);
+    stops++;
+    await key('g', 300);
+    const r = await ev(`
+      const find = (ts) => { for (const t of ts || []) { if (t.Key === ${JSON.stringify(k)}) return t; const x = find(t.Body) || find(t.Subs) || find(t.Kids); if (x) return x; } return null; };
+      const t = find(window.__page.Notices) || find(window.__page.Things);
+      const want = ((t && t.Links) || []).filter((l) => l.Num).map((l) => [String(l.Num), l.Text]);
+      const shown = [...document.querySelectorAll('.linknum')].filter((e) => e.getClientRects().length).map((e) => [e.textContent, e.nextSibling ? e.nextSibling.textContent : '']);
+      const bad = [];
+      if (shown.length !== want.length) bad.push('shown ' + JSON.stringify(shown) + ', want ' + JSON.stringify(want));
+      for (const [n, text] of want) {
+        const m = shown.filter(([d, after]) => d === n && after.startsWith(text));
+        if (m.length !== 1) bad.push(n + text + ' shown ' + m.length + ' times');
+      }
+      return bad;`);
+    for (const b of r) check(`digits ${k}`, false, b);
+    await key('Escape', 200);
+    await key('j', 150);
+  }
+  check('digits: walked the board', stops >= 20, `${stops} stops`);
+  log(`digits: ${stops} stops: ${[...seen].join(' / ')}`);
 };
 
 for (const [name, run] of Object.entries(tests)) {

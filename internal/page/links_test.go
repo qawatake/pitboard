@@ -277,3 +277,97 @@ func TestSameTextLinesGetTheirOwnDigits(t *testing.T) {
 		t.Errorf("span digits %v", nums)
 	}
 }
+
+// A line of a row's contents has the row's links (the same digits as on
+// the title, for the browser's g list and digit), its spans its own
+// digits, and goes where its own link out does.
+func TestContentLineHasItsRowsLinks(t *testing.T) {
+	b := open(t, "<Title>題</Title>\n<Section title=\"s\">\n<Item id=\"t\" state=\"doing\" look=\"y\">作業 [PR](https://example.com/pr)\n  - 一つ目\n    - 飛ぶ: myapp://tab/x\n</Item>\n</Section>\n")
+	it := find(b.Page(false).Things, "t")
+	var line *Thing
+	var walk func(ts []*Thing)
+	walk = func(ts []*Thing) {
+		for _, c := range ts {
+			if c.Node != nil && c.Node.Text == "飛ぶ: myapp://tab/x" {
+				line = c
+			}
+			walk(c.Subs)
+		}
+	}
+	walk(it.Body)
+	if line == nil {
+		t.Fatal("no content line")
+	}
+	if !slices.Equal(line.Links, it.Links) || len(line.Links) != 2 || line.Links[1].URL != "myapp://tab/x" || line.Links[1].Num != 2 {
+		t.Errorf("links %+v, the row's %+v", line.Links, it.Links)
+	}
+	var nums []int
+	for _, s := range line.Title {
+		if s.Style == StyleLink {
+			nums = append(nums, s.Num)
+		}
+	}
+	if !slices.Equal(nums, []int{2}) {
+		t.Errorf("span digits %v", nums)
+	}
+	if line.Row != "t" || it.Row != "" {
+		t.Errorf("row: the line's %q, the Item's %q", line.Row, it.Row)
+	}
+	if line.Dest == nil || *line.Dest != (Dest{URL: "myapp://tab/x", Opens: OpensApp}) {
+		t.Errorf("dest %+v", line.Dest)
+	}
+	if it.Dest == nil || it.Dest.Word != "g で 2 つのリンク" {
+		t.Errorf("the row's dest %+v", it.Dest)
+	}
+	if d := b.DestOf(report.ByID(b.Report.Nodes, "t").Body[0]); d != nil {
+		t.Errorf("a content line with no link: dest %+v", d)
+	}
+}
+
+// The nested lines of a top-level "- " row are its contents: the row's
+// links number theirs too, wherever the cursor is in it.
+func TestNestedListLinesAreTheRowsLinks(t *testing.T) {
+	b := open(t, "<Title>題</Title>\n<Section title=\"s\">\n<Item id=\"a\">前</Item>\n- 親 https://example.com/p\n  - 下 https://example.com/p/q [j](#a)\n</Section>\n")
+	var row, sub *report.Node
+	report.WalkDeep(b.Report.Nodes, func(n *report.Node) {
+		switch n.Text {
+		case "親 https://example.com/p":
+			row = n
+		case "下 https://example.com/p/q [j](#a)":
+			sub = n
+		}
+	})
+	if row == nil || sub == nil || LinkRow(sub) != row {
+		t.Fatalf("row %v sub %v", row, sub)
+	}
+	ls := b.LinksOf(sub)
+	if len(ls) != 3 || ls[0].URL != "https://example.com/p" || ls[1].URL != "https://example.com/p/q" || ls[1].Num != 2 || ls[2].Target != "a" || ls[2].Num != 3 {
+		t.Fatalf("links %+v", ls)
+	}
+	if !slices.Equal(b.LinkNums(sub)[sub], []int{2, 3}) {
+		t.Errorf("nums %v", b.LinkNums(sub)[sub])
+	}
+	if d := b.DestOf(sub); d == nil || d.URL != "https://example.com/p/q" {
+		t.Errorf("dest %+v", d)
+	}
+	// The spans the browser draws: the row's 1, the nested line's 2 and 3.
+	var nums []int
+	var walk func(ts []*Thing)
+	walk = func(ts []*Thing) {
+		for _, t := range ts {
+			if t.Node == row || t.Node == sub {
+				for _, s := range t.Title {
+					if s.Style == StyleLink {
+						nums = append(nums, s.Num)
+					}
+				}
+			}
+			walk(t.Kids)
+			walk(t.Subs)
+		}
+	}
+	walk(b.Page(false).Things)
+	if !slices.Equal(nums, []int{1, 2, 3}) {
+		t.Errorf("span digits %v", nums)
+	}
+}
