@@ -67,7 +67,8 @@
 //   stops      j / k stop at the very lines the terminal's do (nested and
 //              numbered list lines, an opened body, a Fold), closed and
 //              all opened (go test ./internal/viewer -run TestStopsOf
-//              gives the terminal's)
+//              gives the terminal's); $PROBE_STOPS=a.md,b.md compares
+//              on those reports too
 //   linkclick  a link out in a row's title ([text](myapp://x) or a bare
 //              myapp://y) opens its URL on a click, and the row neither
 //              opens nor closes; g and its digit open it too; with the
