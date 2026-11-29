@@ -40,7 +40,7 @@ type Node struct {
 	// Not part of what the line is: it never shows a hidden notice again.
 	At    time.Time
 	Path  string // Link: a file path, as written
-	URL   string // Link: an http(s) URL
+	URL   string // Link: its URL (check refuses one that does not open: Opens)
 	Lang  string // Code language ("diff" is colored)
 	Code  []string
 	Body  []*Node // shown when an item is opened: paragraphs, list lines, code
@@ -449,4 +449,55 @@ func RowLinks(text string) []RowLink {
 		}
 	}
 	return out
+}
+
+// ReInline finds inline Markdown in text: a code span (group 1), a link
+// (title 2, URL 3) or **bold** (4), the first that starts there. The
+// screens draw by it (page.Spans) and check reads links by it, so both see
+// the same links.
+var ReInline = regexp.MustCompile("`([^`]+)`|\\[([^\\]]+)\\]\\(([^)]*)\\)|\\*\\*([^*]+)\\*\\*")
+
+// LinkURLs is the URLs of the inline links in text ([title](url)), in
+// order; row links (#id) too.
+func LinkURLs(text string) []string {
+	var out []string
+	for _, m := range ReInline.FindAllStringSubmatch(text, -1) {
+		if m[2] != "" {
+			out = append(out, m[3])
+		}
+	}
+	return out
+}
+
+// reScheme is a URL's scheme (RFC 3986), and the ":" after it.
+var reScheme = regexp.MustCompile(`^([A-Za-z][A-Za-z0-9+.-]*):`)
+
+// shutSchemes are the schemes a link may not open: they run code in the
+// page (javascript, vbscript, data, blob), read the person's files (file)
+// or open the browser's own pages (about). Every other scheme may: http(s)
+// in the browser, an app's own (ghostty-tab://…) by the app it names.
+var shutSchemes = map[string]bool{"javascript": true, "data": true, "vbscript": true, "file": true, "blob": true, "about": true}
+
+// Scheme is url's scheme in lower case ("" when it has none).
+func Scheme(url string) string {
+	m := reScheme.FindStringSubmatch(url)
+	if m == nil {
+		return ""
+	}
+	return strings.ToLower(m[1])
+}
+
+// Opens says whether a link to url may be opened (SPEC-format.md: 開ける
+// リンク): it has a scheme, and not one of shutSchemes. The one rule the
+// terminal, the browser and check go by.
+func Opens(url string) bool {
+	s := Scheme(url)
+	return s != "" && !shutSchemes[s]
+}
+
+// IsWeb says whether url is an http(s) URL (one the browser opens in a
+// new tab).
+func IsWeb(url string) bool {
+	s := Scheme(url)
+	return s == "http" || s == "https"
 }

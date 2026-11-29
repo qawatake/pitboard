@@ -131,6 +131,7 @@ func Enums() map[string][]string {
 		"tone":    append([]string(nil), toneNames...),
 		"mark":    append([]string(nil), markNames...),
 		"state":   {"todo", "doing", "done"},
+		"opens":   append([]string(nil), opensNames...),
 		"status":  status,
 		"settle":  {"doing", "hold", "done"},
 		"action":  actions,

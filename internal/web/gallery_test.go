@@ -435,6 +435,7 @@ const longReport = `<Notice id="long">とても長いお知らせの題がここ
     <Option key="b">短い</Option>
   </Ask>
   <Link id="longlink" url="https://example.com/a/very/long/path/that/has/no/spaces/at/all/and/keeps/going/for/a/while/until/it/overflows">長いリンク</Link>
+  <Link id="app" url="ghostty-tab://dependabot">ターミナルのタブ</Link>
   - ただの行にも長い列 ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZ
 </Section>
 `
