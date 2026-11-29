@@ -214,11 +214,12 @@ func TestCheck(t *testing.T) {
 		{"bad look", `<Item id="a" look="n">x</Item>`, 1, "look"},
 		// re was dropped (FIX13): now an unknown attribute.
 		{"re is unknown", `<Item id="a" re="1">x</Item>`, 1, `no attribute "re"`},
-		{"Link with both", `<Link id="l" path="a" url="https://x">l</Link>`, 1, "exactly one"},
-		{"Link with neither", `<Link id="l">l</Link>`, 1, "exactly one"},
-		{"Link url without a scheme", `<Link id="l" url="example.com/x">l</Link>`, 1, "scheme"},
-		{"Link javascript url", `<Link id="l" url="javascript:alert(1)">l</Link>`, 1, `url "javascript:alert(1)": scheme "javascript" can't be opened (use http(s) or an app's own scheme)`},
-		{"Link data url, any case", `<Link id="l" url="DATA:text/html,x">l</Link>`, 1, `scheme "data" can't be opened`},
+		{"Link is now Door", `<Link id="l" url="https://x">l</Link>`, 1, "<Link> is now <Door> (same attributes)"},
+		{"Door with both", `<Door id="l" path="a" url="https://x">l</Door>`, 1, "exactly one"},
+		{"Door with neither", `<Door id="l">l</Door>`, 1, "exactly one"},
+		{"Door url without a scheme", `<Door id="l" url="example.com/x">l</Door>`, 1, "scheme"},
+		{"Door javascript url", `<Door id="l" url="javascript:alert(1)">l</Door>`, 1, `url "javascript:alert(1)": scheme "javascript" can't be opened (use http(s) or an app's own scheme)`},
+		{"Door data url, any case", `<Door id="l" url="DATA:text/html,x">l</Door>`, 1, `scheme "data" can't be opened`},
 		{"inline javascript link", "a [x](javascript:history.back) b", 1, `scheme "javascript" can't be opened`},
 		{"inline file link in an Item's contents", "<Item id=\"a\">t\n  see [x](file:///etc/passwd)\n</Item>", 2, `scheme "file" can't be opened`},
 		{"bad at", `<Notice id="n" at="yesterday">x</Notice>`, 1, "YYYY-MM-DD HH:MM"},
@@ -263,7 +264,7 @@ func TestCheck(t *testing.T) {
 	t.Run("app schemes, relative paths and code spans are fine", func(t *testing.T) {
 		s := newSandbox(t)
 		ss := s.session("abcdef12345")
-		ss.write("<Link id=\"t\" url=\"MyApp://some/place\">tab</Link>\n<Link id=\"o\" url=\"other-app://some/place\">other</Link>\n\n[a](obsidian://open?vault=x) [b](docs/x.md) `[c](javascript:x)` **[d](data:x)**\n")
+		ss.write("<Door id=\"t\" url=\"MyApp://some/place\">tab</Door>\n<Door id=\"o\" url=\"other-app://some/place\">other</Door>\n\n[a](obsidian://open?vault=x) [b](docs/x.md) `[c](javascript:x)` **[d](data:x)**\n")
 		if r := ss.run("check"); r.code != 0 {
 			t.Errorf("exit %d: %s", r.code, r.stdout+r.stderr)
 		}
@@ -305,9 +306,9 @@ var fullReport = dedent(`
 	</Section>
 
 	<Section title="見せたいもの">
-	  <Link id="spec" path="docs/spec/SPEC.md">最小版の仕様</Link>
-	  <Link id="pr" url="https://example.com/pull/1">プルリクエスト</Link>
-	  <Link id="tab" url="myapp://some/place">アプリの画面</Link>
+	  <Door id="spec" path="docs/spec/SPEC.md">最小版の仕様</Door>
+	  <Door id="pr" url="https://example.com/pull/1">プルリクエスト</Door>
+	  <Door id="tab" url="myapp://some/place">アプリの画面</Door>
 	  <Code lang="diff">
 	  -old
 	  +new

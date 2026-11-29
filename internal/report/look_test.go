@@ -191,7 +191,7 @@ func TestLookInsideALine(t *testing.T) {
 		{"<Item id=\"a\">t\n<Look>x</Look> trailing\n</Item>", "wraps whole lines", "x trailing"},
 		{"<Item id=\"a\"><Look>title</Look>\nbody\n</Item>", "not its title", ""},
 		{"<Item id=\"a\"><Look>title\nbody\n</Look>\n</Item>", "not its title", ""},
-		{"<Link id=\"l\" path=\"x\"><Look>t</Look></Link>", "not the text of a <Link>", ""},
+		{"<Door id=\"l\" path=\"x\"><Look>t</Look></Door>", "not the text of a <Door>", ""},
 		{"<Section title=\"s\">\n<Look>\n<Item id=\"a\">x</Item>\n</Look>\n</Section>", "wraps lines of text only", ""},
 	} {
 		nodes, probs, _ := Parse(c.src)

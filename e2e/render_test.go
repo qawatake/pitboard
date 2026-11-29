@@ -180,8 +180,8 @@ const partsReport = `<Title>題</Title>
   <Item id="d" state="doing">動いている</Item>
   <Item id="d2" state="doing" status="半分">動いている2</Item>
   <Item id="q" status="queued">並んでいる</Item>
-  <Link id="p" path="docs/x.md">パスのリンク</Link>
-  <Link id="u" url="https://example.com/a/very/long/url/that/should/wrap/and/never/be/cut/at/all">URLのリンク</Link>
+  <Door id="p" path="docs/x.md">パスのリンク</Door>
+  <Door id="u" url="https://example.com/a/very/long/url/that/should/wrap/and/never/be/cut/at/all">URLのリンク</Door>
 </Section>
 <Fold title="外">
   <Item id="in1">中の項目</Item>

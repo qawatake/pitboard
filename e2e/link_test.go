@@ -11,9 +11,9 @@ import (
 const linkReport = `<Title>リンク</Title>
 <Section title="読むもの">
   <Item id="a" state="todo">前の項目</Item>
-  <Link id="p" path="docs/spec/SPEC.md">仕様</Link>
-  <Link id="u" url="https://example.com/owner/repo/pull/12345/files/and/more">プルリクエスト</Link>
-  <Link id="m" url="myapp://some/place">アプリの場所</Link>
+  <Door id="p" path="docs/spec/SPEC.md">仕様</Door>
+  <Door id="u" url="https://example.com/owner/repo/pull/12345/files/and/more">プルリクエスト</Door>
+  <Door id="m" url="myapp://some/place">アプリの場所</Door>
   <Item id="b" state="todo">後の項目</Item>
 </Section>
 `
@@ -32,7 +32,7 @@ func body(v *viewer) []string {
 	return out
 }
 
-// SPEC.md "行き先": a Link is one line wherever the cursor is; where it goes
+// SPEC.md "行き先": a Door is one line wherever the cursor is; where it goes
 // leads the hint line (the path as written; the URL shortened in the
 // middle, underlined, and a hyperlink to all of it).
 func TestLinkDestinationOnTheHintLine(t *testing.T) {
@@ -75,8 +75,8 @@ func TestLinkDestinationOnTheHintLine(t *testing.T) {
 	v.Until("no destination", func() bool { return !strings.Contains(v.Bottom(), "example.com") })
 }
 
-// SPEC.md "外へのリンク": g and the digit hand a Link's URL to the OS's open
-// command (one argument, no shell); a path's Link has no digit; enter
+// SPEC.md "Door の url": g and the digit hand a Door's URL to the OS's open
+// command (one argument, no shell); a path's Door has no digit; enter
 // opens nothing.
 func TestLinkOpensWithGAndItsDigit(t *testing.T) {
 	t.Parallel()
@@ -132,7 +132,7 @@ const inlineLinkReport = `<Title>文中のリンク</Title>
 </Section>
 `
 
-// SPEC.md "文中の外へのリンク": [title](url) is drawn as a Link's URL
+// SPEC.md "リンク": [title](url) is drawn as a Door's URL
 // (underlined, a hyperlink); one on the line puts its URL at the left of
 // the hint line, two or more only how many, and g lists their URLs; the
 // digit hands the URL to the OS's open command, nothing moving.

@@ -13,7 +13,7 @@ func TestWaitAttribute(t *testing.T) {
 		{`<Item id="a" wait="you">x</Item>`, ""},
 		{`<Item id="a" wait="me">x</Item>`, `wait "me"`},
 		{`<Item id="a" state="done" wait="you">x</Item>`, "waits for nobody"},
-		{`<Link id="a" path="p" wait="you">x</Link>`, "no attribute"},
+		{`<Door id="a" path="p" wait="you">x</Door>`, "no attribute"},
 	} {
 		_, probs, _ := Parse(c.src)
 		got := ""
@@ -76,7 +76,7 @@ func TestAskAttributeCheck(t *testing.T) {
 		// ask="y" (y / n on a line) was removed: the error says what to
 		// write instead.
 		{`<Item id="a" ask="y">x</Item>`, `ask="y" was removed: write an <Ask> with <Option>s instead`},
-		{`<Link id="a" ask="y" path="p">x</Link>`, `ask="y" was removed`},
+		{`<Door id="a" ask="y" path="p">x</Door>`, `ask="y" was removed`},
 		{`<Item id="a" ask="n">x</Item>`, `ask="y" was removed`},
 		{`<Item id="a" look="y">x</Item>`, ""},
 		{`<Fold title="f" look="y">x</Fold>`, ""},
@@ -256,7 +256,7 @@ inbox を広げた板を作る。いまは報告の書き方を
 </Section>
 
 <Section title="見せたいもの">
-  <Link id="spec" path="pitboard/SPEC.md">最小版の仕様</Link>
+  <Door id="spec" path="pitboard/SPEC.md">最小版の仕様</Door>
   <Code lang="diff">
   -old
     +new indented
@@ -309,7 +309,7 @@ func TestParseReport(t *testing.T) {
 	}
 
 	link := ByID(nodes, "spec")
-	if link.Kind != KindLink || link.Path != "pitboard/SPEC.md" || link.Text != "最小版の仕様" {
+	if link.Kind != KindDoor || link.Path != "pitboard/SPEC.md" || link.Text != "最小版の仕様" {
 		t.Errorf("link = %+v", link)
 	}
 	var code *Node
@@ -355,7 +355,7 @@ func TestCheck(t *testing.T) {
 		{"missing id", "<Item>x</Item>", `1: <Item> needs id="..."`},
 		{"missing title", "<Section>\n</Section>", `1: <Section> needs title="..."`},
 		{"bad id", `<Item id="Hook!">x</Item>`, `1: id "Hook!"`},
-		{"duplicate id", "<Item id=\"a\">x</Item>\n<Link id=\"a\" path=\"p\">y</Link>", `2: duplicate id "a" (first on line 1)`},
+		{"duplicate id", "<Item id=\"a\">x</Item>\n<Door id=\"a\" path=\"p\">y</Door>", `2: duplicate id "a" (first on line 1)`},
 		{"not closed", "<Section title=\"s\">\n<Item id=\"a\">x", "2: <Item> is not closed"},
 		{"stray close", "</Fold>", "1: </Fold> without an open <Fold>"},
 		{"section in section", "<Section title=\"a\">\n<Section title=\"b\">\n</Section>\n</Section>", "2: <Section> cannot be inside <Section>"},
@@ -365,9 +365,9 @@ func TestCheck(t *testing.T) {
 		{"same option key", "<Ask id=\"a\">q\n<Option key=\"a\">x</Option>\n<Option key=\"a\">y</Option>\n</Ask>", `3: Option key "a" used twice`},
 		{"state", `<Item id="a" state="wip">x</Item>`, `1: state "wip"`},
 		{"code not closed", "<Code>\nx", "1: <Code> is not closed"},
-		{"link with both", `<Link id="a" path="p" url="https://x">t</Link>`, "1: <Link> needs exactly one of"},
-		{"link with neither", `<Link id="a">t</Link>`, "1: <Link> needs exactly one of"},
-		{"link url scheme", `<Link id="a" url="javascript:alert(1)">t</Link>`, `1: url "javascript:alert(1)"`},
+		{"link with both", `<Door id="a" path="p" url="https://x">t</Door>`, "1: <Door> needs exactly one of"},
+		{"link with neither", `<Door id="a">t</Door>`, "1: <Door> needs exactly one of"},
+		{"link url scheme", `<Door id="a" url="javascript:alert(1)">t</Door>`, `1: url "javascript:alert(1)"`},
 		{"text in ask", "<Ask id=\"a\">q\nmore\n<Option key=\"a\">x</Option>\n<Option key=\"b\">y</Option>\n</Ask>", "2: <Ask> holds its question"},
 	}
 	for _, c := range cases {
@@ -493,21 +493,21 @@ func TestReAttributeGone(t *testing.T) {
 	}
 }
 
-// A row link [text](#id) must go to a row of the report (FEAT26); one in a
-// code span is not a link, and a target inside a Fold is fine.
-func TestRowLinkTargets(t *testing.T) {
+// A jump [text](#id) must go to a row of the report (FEAT26); one in a
+// code span is not a jump, and a target inside a Fold is fine.
+func TestJumpTargets(t *testing.T) {
 	src := "<Section title=\"s\">\n<Item id=\"a\">see [b](#b) and `[c](#nope)`</Item>\n<Fold title=\"f\">\n<Item id=\"b\">b</Item>\n</Fold>\n- [gone](#zz)\n</Section>\n"
 	_, probs, _ := Parse(src)
-	if len(probs) != 1 || probs[0].Line != 6 || !strings.Contains(probs[0].Msg, `link to #zz: no row has id "zz"`) {
+	if len(probs) != 1 || probs[0].Line != 6 || !strings.Contains(probs[0].Msg, `jump to #zz: no row has id "zz"`) {
 		t.Errorf("problems %v", probs)
 	}
-	if got := RowLinks("x [a](#a) [u](https://e) `[c](#c)` [b](#b)"); len(got) != 2 || got[0] != (RowLink{"a", "a"}) || got[1] != (RowLink{"b", "b"}) {
-		t.Errorf("RowLinks %v", got)
+	if got := Jumps("x [a](#a) [u](https://e) `[c](#c)` [b](#b)"); len(got) != 2 || got[0] != (Jump{"a", "a"}) || got[1] != (Jump{"b", "b"}) {
+		t.Errorf("Jumps %v", got)
 	}
 }
 
-// SPEC-format.md 開けるリンク: a scheme, and not one that cannot be opened
-// (any case); the same rule for a Link's url and an inline link, whose
+// SPEC-format.md 開ける URL: a scheme, and not one that cannot be opened
+// (any case); the same rule for a Door's url and an inline link, whose
 // code spans and **bold** are no links.
 func TestOpens(t *testing.T) {
 	for url, want := range map[string]bool{
@@ -522,7 +522,7 @@ func TestOpens(t *testing.T) {
 		}
 	}
 	src := "a [x](javascript:history.back) `[c](javascript:x)` **[d](data:x)** [p](docs/x.md) [t](myapp://x)\n" +
-		"<Link id=\"l\" url=\"myapp://x\">t</Link>\n<Link id=\"m\" url=\"x.md\">t</Link>\n"
+		"<Door id=\"l\" url=\"myapp://x\">t</Door>\n<Door id=\"m\" url=\"x.md\">t</Door>\n"
 	_, probs, _ := Parse(src)
 	var got []string
 	for _, p := range probs {
@@ -537,11 +537,11 @@ func TestOpens(t *testing.T) {
 	}
 }
 
-// A URL with a space or a control character is refused, in a Link's url
+// A URL with a space or a control character is refused, in a Door's url
 // and in an inline link with a scheme (a relative path is not a URL).
 func TestUncleanURL(t *testing.T) {
-	src := "<Link id=\"l\" url=\"https://e/a b\">t</Link>\n" +
-		"<Link id=\"m\" url=\"myapp://x\ty\">t</Link>\n" +
+	src := "<Door id=\"l\" url=\"https://e/a b\">t</Door>\n" +
+		"<Door id=\"m\" url=\"myapp://x\ty\">t</Door>\n" +
 		"a [x](https://e/a b) [p](docs/a b.md) [ok](https://e/a%20b)\n"
 	_, probs, _ := Parse(src)
 	var got []string
@@ -602,5 +602,26 @@ func TestBareURLs(t *testing.T) {
 	}
 	if got := LinkURLs("x https://e/a [t](https://e/b)"); !slices.Equal(got, []string{"https://e/b"}) {
 		t.Errorf("LinkURLs %q", got)
+	}
+}
+
+// Link is now Door, with no compatibility: <Link> is an error naming
+// <Door>, and a <Door> reads as a Link did.
+func TestLinkIsNowDoor(t *testing.T) {
+	nodes, probs, _ := Parse("<Section title=\"s\">\n<Link id=\"pr\" url=\"https://example.com/pull/1\">PR</Link>\n</Section>\n")
+	if len(probs) != 1 || probs[0].Line != 2 || !strings.Contains(probs[0].Msg, "<Link> is now <Door>") {
+		t.Errorf("problems %v", probs)
+	}
+	WalkDeep(nodes, func(n *Node) {
+		if n.Kind == KindDoor {
+			t.Errorf("a <Link> was read as a Door: %+v", n)
+		}
+	})
+	nodes, probs, _ = Parse("<Section title=\"s\">\n<Door id=\"pr\" url=\"https://example.com/pull/1\">PR</Door>\n</Section>\n")
+	if len(probs) != 0 || len(nodes) != 1 || len(nodes[0].Kids) != 1 {
+		t.Fatalf("problems %v, nodes %+v", probs, nodes)
+	}
+	if d := nodes[0].Kids[0]; d.Kind != KindDoor || d.URL != "https://example.com/pull/1" || d.ID != "pr" || d.Part() != "Door" {
+		t.Errorf("door %+v", d)
 	}
 }

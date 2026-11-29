@@ -45,7 +45,7 @@ var parts = map[string]partSpec{
 	"Item":    {attrs: map[string]bool{"id": true, "state": false, "status": false, "note": false, "ask": false, "wait": false, "look": false}, parents: []string{"", "Section", "Fold"}},
 	"Ask":     {attrs: map[string]bool{"id": true, "look": false}, parents: []string{"", "Section", "Fold"}},
 	"Option":  {attrs: map[string]bool{"key": true}, parents: []string{"Ask"}, oneLine: true},
-	"Link":    {attrs: map[string]bool{"id": true, "path": false, "url": false, "ask": false, "look": false}, parents: []string{"", "Section", "Fold"}, oneLine: true},
+	"Door":    {attrs: map[string]bool{"id": true, "path": false, "url": false, "ask": false, "look": false}, parents: []string{"", "Section", "Fold"}, oneLine: true},
 	"Fold":    {attrs: map[string]bool{"title": true, "id": false, "look": false}, parents: []string{"", "Section", "Fold"}, holdsAny: true},
 	"Notice":  {attrs: map[string]bool{"id": true, "at": false}, parents: []string{""}},
 	"Code":    {attrs: map[string]bool{"lang": false}, parents: []string{"", "Section", "Fold", "Item", "Notice"}},
@@ -59,7 +59,7 @@ const AtLayout = "2006-01-02 15:04"
 
 // partNames is every part, in the order the format introduces them, for
 // messages (TestPartNamesListEveryPart keeps it in step with parts).
-var partNames = []string{"Title", "Section", "Item", "Ask", "Option", "Link", "Fold", "Notice", "Code", "Look"}
+var partNames = []string{"Title", "Section", "Item", "Ask", "Option", "Door", "Fold", "Notice", "Code", "Look"}
 
 var (
 	reOpen     = regexp.MustCompile(`^<([A-Z][A-Za-z0-9]*)((?:\s+[A-Za-z_][A-Za-z0-9_-]*="[^"]*")*)\s*>(.*)$`)
@@ -132,12 +132,12 @@ type reportParser struct {
 	ids     map[string]int
 	notices int // how many Notice parts so far
 	nodes   []*Node
-	// links is every row link ([text](#id)) read, with its line: checked
+	// jumps is every jump ([text](#id)) read, with its line: checked
 	// against the ids once the whole report is read.
-	links []lineLink
+	jumps []lineJump
 }
 
-type lineLink struct {
+type lineJump struct {
 	line   int
 	target string
 }
@@ -222,9 +222,9 @@ func parseReportUnsafe(src string) ([]*Node, []Problem) {
 		}
 		p.pop()
 	}
-	for _, l := range p.links {
+	for _, l := range p.jumps {
 		if p.ids[l.target] == 0 {
-			p.errf(l.line, "link to #%s: no row has id %q (a row link [text](#id) goes to an Item, Ask, Link, Notice or Fold of this report)", l.target, l.target)
+			p.errf(l.line, "jump to #%s: no row has id %q (a jump [text](#id) goes to an Item, Ask, Door, Notice or Fold of this report)", l.target, l.target)
 		}
 	}
 	assignKeys(p.nodes)
@@ -257,8 +257,8 @@ func (p *reportParser) line(no int, raw string) {
 		}
 	}
 
-	for _, l := range RowLinks(trim) {
-		p.links = append(p.links, lineLink{no, l.Target})
+	for _, l := range Jumps(trim) {
+		p.jumps = append(p.jumps, lineJump{no, l.Target})
 	}
 	// An inline link with no scheme (a relative path) is fine: it does
 	// not open. One with a scheme that cannot be opened is an error.
@@ -332,7 +332,12 @@ func (p *reportParser) open(no int, raw, trim string) {
 	name, attrText, rest := m[1], m[2], m[3]
 	spec, known := parts[name]
 	if !known {
-		p.errLost(no, "unknown part <%s> (parts: %s)", name, strings.Join(partNames, " "))
+		if name == "Link" {
+			// The old name of Door: no compatibility, only the way on.
+			p.errLost(no, "<Link> is now <Door> (same attributes): write <Door id=\"...\" url=\"...\">title</Door>")
+		} else {
+			p.errLost(no, "unknown part <%s> (parts: %s)", name, strings.Join(partNames, " "))
+		}
 		p.stack = append(p.stack, &frame{name: name, line: no})
 		p.rest(no, name, rest)
 		return
@@ -394,11 +399,11 @@ func (p *reportParser) open(no int, raw, trim string) {
 		}
 	case "Option":
 		n.Kind, n.Label = KindChoice, attrs["key"]
-	case "Link":
-		n.Kind, n.Path, n.URL = KindLink, attrs["path"], attrs["url"]
+	case "Door":
+		n.Kind, n.Path, n.URL = KindDoor, attrs["path"], attrs["url"]
 		switch {
 		case (n.Path == "") == (n.URL == ""):
-			p.errf(no, "<Link> needs exactly one of path=\"...\" or url=\"...\"")
+			p.errf(no, "<Door> needs exactly one of path=\"...\" or url=\"...\"")
 		case n.URL != "" && Scheme(n.URL) == "":
 			p.errf(no, "url %q: write a URL with its scheme (https://… or an app's own, e.g. myapp://…)", n.URL)
 		case n.URL != "" && !Opens(n.URL):
@@ -592,7 +597,7 @@ func (p *reportParser) pop() {
 		return
 	}
 	switch f.name {
-	case "Title", "Item", "Ask", "Option", "Link":
+	case "Title", "Item", "Ask", "Option", "Door":
 		if strings.TrimSpace(n.Text) == "" {
 			p.errf(f.line, "<%s> has no text", f.name)
 		}

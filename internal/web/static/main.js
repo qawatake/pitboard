@@ -425,8 +425,8 @@ function followLink(target) {
   if (r) r.scrollIntoView({ block: 'center' });
 }
 
-// goLink follows a link of the cursor's line: a row link to its row, an
-// outside one (a Link's URL) opened, nothing moving (not remembered for
+// goLink follows a link of the cursor's line: a jump to its row, an
+// outside one (a Door's URL) opened, nothing moving (not remembered for
 // g -: it leaves the page).
 function goLink(l) {
   if (l.URL) openOut(l.URL, l.Opens);

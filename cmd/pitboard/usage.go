@@ -110,7 +110,7 @@ Writing report.md:
   A line starting with <Name ...> opens a part and </Name> closes it.
   Every other line is text: paragraphs and "- " list lines (2 spaces per
   level), with inline Markdown (` + "`code`" + `, **bold**, [title](url));
-  [text](#id) links to the row with that id. Attributes are name="value";
+  [text](#id) is a jump to the row with that id. Attributes are name="value";
   write " as &quot;. (Tags and text in full: pitboard help format.)
 
     <Title>Build the minimal pitboard</Title>
@@ -128,7 +128,7 @@ Writing report.md:
 
     <Section title="In progress">
       <Item id="impl" state="doing">Implement the viewer</Item>
-      <Link id="pr" url="https://example.com/pull/1">The pull request</Link>
+      <Door id="pr" url="https://example.com/pull/1">The pull request</Door>
       <Item id="cli" status="queued">Add the CLI
         <Look>
           Moved after the hook: it needs the hook.
@@ -143,7 +143,7 @@ Writing report.md:
 
   Parts (anything else is an error; every attribute and rule: pitboard help format):
     Title     the page title, one line
-    Section   title (required); top level only. Holds Item Ask Link Code
+    Section   title (required); top level only. Holds Item Ask Door Code
               Fold Look and text.
     Fold      title (required), id (optional). Like a Section, anywhere;
               starts closed.
@@ -153,7 +153,8 @@ Writing report.md:
     Ask       id (required). First line: the question, clear without the
               options. Then 2+ Option.
     Option    key (required, one letter a-z, unique in its Ask). One line.
-    Link      id (required), path or url. One line: its title.
+    Door      id (required), path or url. One line: its title (a way out
+              of the board, to a file or URL).
     Notice    id (required), at="YYYY-MM-DD HH:MM". Top level, 3 at most.
     Code      lang (optional; "diff" is colored). Raw until </Code>.
     Look      wraps whole lines of text and Code; tag at their depth.
@@ -208,9 +209,9 @@ Manners:
     contents is your conclusion in one sentence; details follow.
     One answer Item may cover several thoughts asking the same thing.
     Settle the thought with "answered (in For you)". You may drop an
-    answer the person replied to once you judge it settled. Link to the
+    answer the person replied to once you judge it settled. Jump to the
     row of work an answer mentions ([Add the CLI](#cli)), not restate it.
-  - Put a link in the line that needs it (in its contents, or a Link right
+  - Put a link in the line that needs it (in its contents, or a Door right
     under it); never make a section of links.
   - What arrives from the board is answered in the report; in the chat say
     only a line or two ("Answered in the report; now doing X"). What the
@@ -299,22 +300,22 @@ Text (paragraphs, an Item's contents, text in a Section or Fold):
     **...** alone on a line       a small heading (a blank line above it)
     two spaces or \ at the end    a line break (the next line is not joined)
     ` + "`code`" + `, **bold**              inline Markdown
-    [text](#id)                   a link to the row with that id (an Item,
-                                  Ask, Link, Notice or Fold of this report;
+    [text](#id)                   a jump: to the row with that id (an Item,
+                                  Ask, Door, Notice or Fold of this report;
                                   check refuses one no row has). In a title
                                   or contents. The person follows it with g
-                                  and its digit (1-9, the line's links in
-                                  order), and comes back with g -
-    [title](url)                  a link out: a URL as on Link (check
-                                  refuses the schemes Link refuses, and
-                                  spaces), or a relative path (fine, but
-                                  not opened). Drawn as a Link's title
-                                  (underlined; a click, or g and its digit,
-                                  opens it). The URL shows on the key line
-                                  while the cursor is on the line; with 2
-                                  or more, the g list shows them
+                                  and its digit (1-9: the line's jumps and
+                                  links in order), and comes back with g -
+    [title](url)                  a link: out of the board, to a URL as on
+                                  Door (check refuses the schemes Door
+                                  refuses, and spaces), or a relative path
+                                  (fine, but not opened). Drawn as a Door's
+                                  title (underlined; a click, or g and its
+                                  digit, opens it). The URL shows on the key
+                                  line while the cursor is on the line; with
+                                  2 or more, the g list shows them
     https://... myapp://...       a bare URL (scheme://, no []) is a link
-                                  out too, its title the URL; it ends
+                                  too, its title the URL; it ends
                                   before a space, non-ASCII text, **, a
                                   [title](url), and a final . , : ; ! ?
                                   ' * or unopened ) ].
@@ -340,7 +341,7 @@ Parts (anything else is an error):
             a new at alone does not show a Notice the person hid again:
             change its title too.
   Title     the page title, one line
-  Section   title="..." (required). Holds Item Ask Link Code Fold Look and text.
+  Section   title="..." (required). Holds Item Ask Door Code Fold Look and text.
             Not inside another Section or a Fold.
   Item      id (required), state = todo (default) | doing | done,
             status (a short word shown at the right end),
@@ -366,10 +367,12 @@ Parts (anything else is an error):
   Option    key (required, one letter a-z, unique in its Ask; not one of
             the viewer's own keys {viewerKeys}). One line. Keys y and n are
             fine when they read naturally.
-  Link      id (required), and exactly one of path (a file, shown as
+  Door      id (required), and exactly one of path (a file, shown as
             written) or url (a URL with a scheme: https://..., or an app's
             own, e.g. myapp://...; not javascript: data: vbscript:
             file: blob: filesystem: about:). One line: its title.
+            A way out of the board, nothing more (no button). It was
+            called Link: <Link> is now an error.
             The board draws one line, the title (a URL's underlined: a
             click, or g and its digit, opens it); the path or URL shows
             on the key line while the cursor is on it. Files are not
@@ -398,7 +401,7 @@ Parts (anything else is an error):
             (the first) and a green │ (the others), and the Item or Fold
             holding them a green ●, until the person reads them.
   id: 1-16 of a-z 0-9 -, unique in the page. The person acts on Item, Ask,
-  Link and Notice through their id: an Option key on an Ask (the one way to
+  Door and Notice through their id: an Option key on an Ask (the one way to
   answer), and thoughts written on any of them; they may also hide a line
   or say it is read. They may write thoughts on a Fold too: through its id,
   or by its title if it has none.

@@ -27,7 +27,7 @@ func TestMarksAndCounts(t *testing.T) {
     <Option key="y">よし</Option>
     <Option key="n">だめ</Option>
   </Ask>
-  <Link id="lk" path="x">ただのリンク</Link>
+  <Door id="lk" path="x">ただのリンク</Door>
   <Item id="look" look="y">読んでほしい</Item>
   <Ask id="both" look="y">両方
     <Option key="a">A</Option>

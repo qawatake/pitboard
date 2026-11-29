@@ -46,7 +46,7 @@
    "item",
    "ask",
    "option",
-   "link",
+   "door",
    "fold",
    "para",
    "list",
@@ -1148,7 +1148,7 @@
      },
      {
       "Name": "structure",
-      "Label": "青: 見出し・リンク・カーソル・g の字"
+      "Label": "青: 見出し・リンク・ジャンプ・カーソル・g の字"
      },
      {
       "Name": "yours",
@@ -2826,7 +2826,7 @@
       "Token": "tok-Line|\n見せたいもの",
       "Kids": [
        {
-        "Kind": "link",
+        "Kind": "door",
         "Key": "spec",
         "Target": "spec",
         "Title": [
@@ -2852,7 +2852,7 @@
         }
        },
        {
-        "Kind": "link",
+        "Kind": "door",
         "Key": "pr",
         "Target": "pr",
         "Title": [
@@ -3555,7 +3555,7 @@
      },
      {
       "Name": "structure",
-      "Label": "青: 見出し・リンク・カーソル・g の字"
+      "Label": "青: 見出し・リンク・ジャンプ・カーソル・g の字"
      },
      {
       "Name": "yours",
@@ -7503,7 +7503,7 @@
      },
      {
       "Name": "structure",
-      "Label": "青: 見出し・リンク・カーソル・g の字"
+      "Label": "青: 見出し・リンク・ジャンプ・カーソル・g の字"
      },
      {
       "Name": "yours",
@@ -8625,7 +8625,7 @@
      },
      {
       "Name": "structure",
-      "Label": "青: 見出し・リンク・カーソル・g の字"
+      "Label": "青: 見出し・リンク・ジャンプ・カーソル・g の字"
      },
      {
       "Name": "yours",
@@ -9357,7 +9357,7 @@
         "State": "todo"
        },
        {
-        "Kind": "link",
+        "Kind": "door",
         "Key": "h2",
         "Target": "h2",
         "Title": [
@@ -9681,7 +9681,7 @@
      },
      {
       "Name": "structure",
-      "Label": "青: 見出し・リンク・カーソル・g の字"
+      "Label": "青: 見出し・リンク・ジャンプ・カーソル・g の字"
      },
      {
       "Name": "yours",
@@ -10642,7 +10642,7 @@
      },
      {
       "Name": "structure",
-      "Label": "青: 見出し・リンク・カーソル・g の字"
+      "Label": "青: 見出し・リンク・ジャンプ・カーソル・g の字"
      },
      {
       "Name": "yours",
@@ -11448,7 +11448,7 @@
         ]
        },
        {
-        "Kind": "link",
+        "Kind": "door",
         "Key": "longlink",
         "Target": "longlink",
         "Title": [
@@ -11485,7 +11485,7 @@
         }
        },
        {
-        "Kind": "link",
+        "Kind": "door",
         "Key": "app",
         "Target": "app",
         "Title": [
@@ -11724,7 +11724,7 @@
      },
      {
       "Name": "structure",
-      "Label": "青: 見出し・リンク・カーソル・g の字"
+      "Label": "青: 見出し・リンク・ジャンプ・カーソル・g の字"
      },
      {
       "Name": "yours",
@@ -12359,7 +12359,7 @@
      },
      {
       "Name": "structure",
-      "Label": "青: 見出し・リンク・カーソル・g の字"
+      "Label": "青: 見出し・リンク・ジャンプ・カーソル・g の字"
      },
      {
       "Name": "yours",
@@ -12504,7 +12504,7 @@
      },
      {
       "Name": "structure",
-      "Label": "青: 見出し・リンク・カーソル・g の字"
+      "Label": "青: 見出し・リンク・ジャンプ・カーソル・g の字"
      },
      {
       "Name": "yours",
@@ -13569,7 +13569,7 @@
      },
      {
       "Name": "structure",
-      "Label": "青: 見出し・リンク・カーソル・g の字"
+      "Label": "青: 見出し・リンク・ジャンプ・カーソル・g の字"
      },
      {
       "Name": "yours",
@@ -14164,7 +14164,7 @@
     "Problems": [
      "4 行目: \u003cItem\u003e needs id=\"...\"",
      "5 行目: state \"later\": use todo, doing or done",
-     "6 行目: unknown part \u003cBogus\u003e (parts: Title Section Item Ask Option Link Fold Notice Code Look)",
+     "6 行目: unknown part \u003cBogus\u003e (parts: Title Section Item Ask Option Door Fold Notice Code Look)",
      "7 行目: url \"javascript:alert(1)\": scheme \"javascript\" can't be opened (use http(s) or an app's own scheme)",
      "9 行目: url \"javascript:history.back\": scheme \"javascript\" can't be opened (use http(s) or an app's own scheme)"
     ],
@@ -14267,7 +14267,7 @@
         "Token": "tok-Line|\n知らない部品"
        },
        {
-        "Kind": "link",
+        "Kind": "door",
         "Key": "js",
         "Target": "js",
         "Title": [
@@ -14458,7 +14458,7 @@
      },
      {
       "Name": "structure",
-      "Label": "青: 見出し・リンク・カーソル・g の字"
+      "Label": "青: 見出し・リンク・ジャンプ・カーソル・g の字"
      },
      {
       "Name": "yours",

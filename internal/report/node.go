@@ -21,7 +21,7 @@ const (
 	KindQuestion             // Ask
 	KindChoice               // Option
 	KindPlain                // "- " list line (text)
-	KindLink                 // Link
+	KindDoor                 // Door
 	KindDetails              // Fold / <details>
 	KindPara                 // paragraph
 	KindCode                 // Code / ```
@@ -78,7 +78,7 @@ type Look struct {
 	// Lines is the lines it wraps, in the order of the report (list lines
 	// nested under one of them too, when they are in it).
 	Lines []*Node
-	// Row is the part whose row the Look is in (an Item, a Fold, a Link:
+	// Row is the part whose row the Look is in (an Item, a Fold, a Door:
 	// as Anchor), nil when none.
 	Row *Node
 	// Key is what it says, for "unread": the target of its row, and all
@@ -146,8 +146,8 @@ func (n *Node) Part() string {
 		return "Item"
 	case n.Kind == KindQuestion:
 		return "Ask"
-	case n.Kind == KindLink:
-		return "Link"
+	case n.Kind == KindDoor:
+		return "Door"
 	case n.Kind == KindDetails:
 		return "Fold"
 	case n.Kind == KindNotice:
@@ -199,7 +199,7 @@ func Line(n *Node) bool {
 }
 
 // Sig is the line as the person saw it when reacting. If the AI rewrites the
-// line (its text, state, status or note, a Link's target, or the options of
+// line (its text, state, status or note, a Door's target, or the options of
 // an Ask), an
 // earlier reaction no longer applies and is not shown.
 func (n *Node) Sig() string {
@@ -308,7 +308,7 @@ func lineKey(n *Node) string {
 // "" for lines that cannot be hidden.
 //
 //	plain line      its text (two lines with the same text hide together)
-//	Item Ask Link   kind, id, title, state, status (and re, when given)
+//	Item Ask Door   kind, id, title, state, status (and re, when given)
 //	Notice          kind, id, text
 //	Fold            kind, and its id or title
 func HideKey(n *Node) string {
@@ -317,7 +317,7 @@ func HideKey(n *Node) string {
 		return "-|" + n.Text + subsText(n.Subs)
 	case n.Kind == KindPlain:
 		return "" // numbered, nested or in a body: not hidden on its own
-	case n.item() || n.Kind == KindQuestion || n.Kind == KindLink || n.Kind == KindNotice:
+	case n.item() || n.Kind == KindQuestion || n.Kind == KindDoor || n.Kind == KindNotice:
 		if n.ID == "" {
 			return ""
 		}
@@ -418,7 +418,7 @@ func Target(n *Node) string {
 const lineTarget = "Line|"
 
 // Anchor is the target of the nearest row around n that is a part (an
-// Item, Ask, Notice, Link or Fold; "" for none).
+// Item, Ask, Notice, Door or Fold; "" for none).
 func Anchor(n *Node) string {
 	if u := anchorRow(n); u != nil {
 		return Target(u)
@@ -509,19 +509,19 @@ func setDepth(ns []*Node, depth int) {
 	}
 }
 
-// RowLink is an inline link to a row of the report: [Text](#Target).
-type RowLink struct{ Text, Target string }
+// Jump is an inline jump to a row of the report: [Text](#Target).
+type Jump struct{ Text, Target string }
 
-// reRowLink finds inline links whose target is "#…"; a code span is
-// matched first so that a link inside one is not taken.
-var reRowLink = regexp.MustCompile("`[^`]+`|\\[([^\\]]+)\\]\\(#([^)]*)\\)")
+// reJump finds inline jumps (a target "#…"); a code span is
+// matched first so that a jump inside one is not taken.
+var reJump = regexp.MustCompile("`[^`]+`|\\[([^\\]]+)\\]\\(#([^)]*)\\)")
 
-// RowLinks is the row links in text (inline Markdown), in order.
-func RowLinks(text string) []RowLink {
-	var out []RowLink
-	for _, m := range reRowLink.FindAllStringSubmatch(text, -1) {
+// Jumps is the jumps in text (inline Markdown), in order.
+func Jumps(text string) []Jump {
+	var out []Jump
+	for _, m := range reJump.FindAllStringSubmatch(text, -1) {
 		if m[1] != "" || m[2] != "" {
-			out = append(out, RowLink{Text: m[1], Target: m[2]})
+			out = append(out, Jump{Text: m[1], Target: m[2]})
 		}
 	}
 	return out
@@ -642,7 +642,7 @@ func BareURL(u string) string {
 }
 
 // LinkURLs is the URLs of the inline links in text ([title](url)), in
-// order; row links (#id) too. Bare URLs are not: check does not look at
+// order; jumps (#id) too. Bare URLs are not: check does not look at
 // them.
 func LinkURLs(text string) []string {
 	var out []string
@@ -654,7 +654,7 @@ func LinkURLs(text string) []string {
 	return out
 }
 
-// InlineLink is an inline link of text: [Text](URL), a row link (#id) or
+// InlineLink is an inline link of text: [Text](URL), a jump (#id) or
 // a link out (a bare URL is one too, its URL its text).
 type InlineLink struct{ Text, URL string }
 

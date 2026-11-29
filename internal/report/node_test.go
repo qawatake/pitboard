@@ -14,7 +14,7 @@ func TestHideKey(t *testing.T) {
 <Option key="a">x</Option>
 <Option key="b">y</Option>
 </Ask>
-<Link id="l" path="p">リンク</Link>
+<Door id="l" path="p">リンク</Door>
 <Fold title="済んだこと (2)">x</Fold>
 <Fold id="f" title="t">x</Fold>
 段落
@@ -27,7 +27,7 @@ func TestHideKey(t *testing.T) {
 		"-|板はセッションごと",
 		"Item|a|題|doing|作業中",
 		"Ask|q|問い||", "", "",
-		"Link|l|リンク||",
+		"Door|l|リンク||",
 		"Fold|title=済んだこと (2)", "",
 		"Fold|id=f", "",
 		"", // paragraph

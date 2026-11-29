@@ -103,7 +103,7 @@ const reactReport = `<Title>題</Title>
     <Option key="a">A案</Option>
     <Option key="b">B案</Option>
   </Ask>
-  <Link id="lnk" path="docs/x.md">リンクの題</Link>
+  <Door id="lnk" path="docs/x.md">リンクの題</Door>
   <Item id="read" look="y">読んでほしい</Item>
   <Item id="last">最後の項目</Item>
 </Section>
