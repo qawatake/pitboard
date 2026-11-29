@@ -121,3 +121,124 @@ func TestLinkOpensWithGAndItsDigit(t *testing.T) {
 		t.Errorf("a path's Link offers g 1: %q", v.Bottom())
 	}
 }
+
+const inlineLinkReport = `<Title>文中のリンク</Title>
+<Section title="読むもの">
+  <Item id="a" state="todo">前の項目</Item>
+  <Item id="one" state="todo">[プルリクエスト](https://example.com/owner/repo/pull/12345/files/and/more) を見る</Item>
+  <Item id="two" state="todo">二つ
+    [設計](https://example.com/design) と [アプリ](myapp://some/place)
+  </Item>
+</Section>
+`
+
+// SPEC.md "文中の外へのリンク": [title](url) is drawn as a Link's URL
+// (underlined, a hyperlink); one on the line puts its URL at the left of
+// the hint line, two or more only how many, and g lists their URLs; the
+// digit hands the URL to the OS's open command, nothing moving.
+func TestInlineLinkOpensWithGAndItsDigit(t *testing.T) {
+	t.Parallel()
+	s := newSandbox(t)
+	bin := filepath.Join(s.home, "fakebin")
+	if err := os.Mkdir(bin, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	opened := filepath.Join(s.home, "opened")
+	for _, name := range []string{"open", "xdg-open"} {
+		writeFile(t, filepath.Join(bin, name), "#!/bin/sh\nprintf '%s\\n' \"$#\" \"$@\" >> "+opened+"\n")
+		if err := os.Chmod(filepath.Join(bin, name), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	s.env["PATH"] = bin + ":" + s.env["PATH"]
+	ss := s.session("abcdef12345")
+	ss.write(inlineLinkReport)
+	v := ss.view(80, 20)
+	v.WaitFor("二つ")
+	read := func() string {
+		b, _ := os.ReadFile(opened)
+		return string(b)
+	}
+	v.MoveTo("前の項目")
+	before := body(v)
+
+	if r, c := v.Find("プルリクエスト"); r < 0 || !v.AttrAt(r, c).ul {
+		t.Errorf("the link is not underlined (row %d)", r)
+	}
+	if !strings.Contains(v.Raw(), "\x1b]8;;https://example.com/owner/repo/pull/12345/files/and/more\x1b\\") {
+		t.Errorf("the link is not a hyperlink")
+	}
+	v.MoveTo("を見る")
+	v.WaitBottom("example.com/")
+	if b := strings.TrimSpace(v.Bottom()); !strings.HasPrefix(b, "example.com/") {
+		t.Errorf("the URL does not lead the hint line: %q", b)
+	}
+	if got := body(v); strings.Join(got, "\n") != strings.Join(before, "\n") {
+		t.Errorf("the report moved with the cursor:\n%s\nwas\n%s", strings.Join(got, "\n"), strings.Join(before, "\n"))
+	}
+	v.Keys("g")
+	v.WaitFor("1 ↗ example.com")
+	v.Keys("1")
+	v.Until("the URL opened", func() bool {
+		return read() == "1\nhttps://example.com/owner/repo/pull/12345/files/and/more\n"
+	})
+	v.WaitCursorOn("を見る")
+
+	v.MoveTo("二つ")
+	v.WaitBottom("g で 2 つのリンク")
+	v.Keys("g")
+	v.WaitFor("2 ↗ myapp://some/place")
+	v.Keys("2")
+	v.Until("the app's URL opened", func() bool {
+		return strings.HasSuffix(read(), "1\nmyapp://some/place\n")
+	})
+	v.WaitCursorOn("二つ")
+}
+
+// The form people meet: an Item whose title holds an app's link, as
+// [text](myapp://…) and bare. g numbers both, each digit hands its URL to
+// the OS's open command, and both are OSC 8 hyperlinks.
+func TestAppLinkInAnItemTitleOpens(t *testing.T) {
+	t.Parallel()
+	s := newSandbox(t)
+	bin := filepath.Join(s.home, "fakebin")
+	if err := os.Mkdir(bin, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	opened := filepath.Join(s.home, "opened")
+	for _, name := range []string{"open", "xdg-open"} {
+		writeFile(t, filepath.Join(bin, name), "#!/bin/sh\nprintf '%s\\n' \"$#\" \"$@\" >> "+opened+"\n")
+		if err := os.Chmod(filepath.Join(bin, name), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	s.env["PATH"] = bin + ":" + s.env["PATH"]
+	ss := s.session("abcdef12345")
+	ss.write("<Title>題</Title>\n<Section title=\"s\">\n  <Item id=\"t\">[アプリで開く](myapp://some/place) か myapp://bare/place\n    中身\n  </Item>\n</Section>\n")
+	v := ss.view(80, 20)
+	v.WaitFor("アプリで開く")
+	read := func() string {
+		b, _ := os.ReadFile(opened)
+		return string(b)
+	}
+	for _, u := range []string{"myapp://some/place", "myapp://bare/place"} {
+		if !strings.Contains(v.Raw(), "\x1b]8;;"+u+"\x1b\\") {
+			t.Errorf("no OSC 8 to %s", u)
+		}
+	}
+	if r, c := v.Find("アプリで開く"); r < 0 || !v.AttrAt(r, c).ul {
+		t.Errorf("the link is not underlined (row %d)", r)
+	}
+	v.MoveTo("アプリで開く")
+	v.WaitBottom("g で 2 つのリンク")
+	v.Keys("g")
+	v.WaitFor("1アプリで開く")
+	v.WaitFor("2myapp://bare/place")
+	v.Keys("1")
+	v.Until("the [text](url) opened", func() bool { return read() == "1\nmyapp://some/place\n" })
+	v.Keys("g")
+	v.WaitFor("2 ↗ myapp://bare/place")
+	v.Keys("2")
+	v.Until("the bare URL opened", func() bool { return read() == "1\nmyapp://some/place\n1\nmyapp://bare/place\n" })
+	v.WaitCursorOn("アプリで開く")
+}

@@ -20,13 +20,14 @@ export function anchor(a, url, opens) {
   return a;
 }
 
-// spans draws inline text (page.Span): bold, code, links (a link only
-// outside a row's button, and only where the server says it opens:
-// s.Opens); "\n" breaks the line. A
-// row link (Target: [text](#id)) goes to that row: a button of its own
-// outside a row's button, inside one a span the click still finds
-// (data-link); its digit (Num) is drawn before it, shown only while g
-// waits on its line (CSS: .row.nums).
+// spans draws inline text (page.Span): bold, code, links; "\n" breaks
+// the line. A row link (Target: [text](#id)) goes to that row: a button
+// of its own outside a row's button, inside one a span the click still
+// finds (data-link). A link out opens only where the server says it may
+// (s.Opens), as a Link's URL does: an <a> outside a row's button, inside
+// one a span the click still finds (data-href); one that does not open
+// is only colored. A link's digit (Num) is drawn before it, shown only
+// while g waits on its line (CSS: .row.nums).
 export function spans(parent, ss, inButton) {
   for (const s of ss || []) {
     let e;
@@ -39,10 +40,17 @@ export function spans(parent, ss, inButton) {
           if (!inButton) e.type = 'button';
           e.dataset.link = s.Target;
           if (s.Num) parent.appendChild(el('span', 'linknum jumpkey', String(s.Num)));
-        } else if (!inButton && s.Opens) {
-          e = anchor(el('a', 'link'), s.URL, s.Opens);
+        } else if (s.Opens) {
+          if (inButton) {
+            e = el('span', 'link out');
+            e.dataset.href = s.URL;
+            e.dataset.opens = s.Opens;
+          } else {
+            e = anchor(el('a', 'link out'), s.URL, s.Opens);
+          }
+          if (s.Num) parent.appendChild(el('span', 'linknum jumpkey', String(s.Num)));
         } else {
-          e = el('span', 'link quiet');
+          e = el('span', 'link');
         }
         break;
       default: e = document.createDocumentFragment();
@@ -58,27 +66,30 @@ export function spans(parent, ss, inButton) {
 
 export const plain = (ss) => (ss || []).map((s) => s.Text).join('');
 
-// openOut opens an outside link (a Link's URL: a click on its title, g
-// and its digit) as an anchor to it would (anchor: the server's Opens).
+// openOut opens an outside link (a Link's URL, or one in the text: a
+// click on it, g and its digit) as an anchor to it would (anchor: the
+// server's Opens).
 export function openOut(url, opens) {
   if (!url || !opens) return;
   anchor(document.createElement('a'), url, opens).click();
 }
 
-// dest is where the cursor's Link goes, for the left of the bar (the
-// terminal's hint line; a browser's status line): its URL as a link
-// (opening as the title does) or its path as text, faint. Too long, it is
-// cut in the middle: the head gives way (…), the end stays (fitDest drops
+// dest is where the cursor's line goes (page.Dest), for the left of the
+// bar (the terminal's hint line; a browser's status line): a URL as a
+// link (opening as the link does) or a path as text, faint; with more
+// than one link out, only how many (d.Word). Too long, it is cut in the
+// middle: the head gives way (…), the end stays (fitDest drops
 // http(s):// first).
-export function dest(t) {
-  const s = t.URL || t.Path || '';
-  const d = t.Opens ? anchor(el('a', 'dest'), t.URL, t.Opens) : el('span', 'dest');
-  d.dataset.full = s;
-  destText(d, s);
-  return d;
+export function dest(d) {
+  if (d.Word) return el('span', 'dest', d.Word);
+  const s = d.URL || d.Path || '';
+  const e = d.Opens ? anchor(el('a', 'dest'), d.URL, d.Opens) : el('span', 'dest');
+  e.dataset.full = s;
+  destText(e, s);
+  return e;
 }
 
-function destText(d, s) {
+export function destText(d, s) {
   const cut = Math.max(s.length - Math.min(16, Math.floor(s.length / 2)), 0);
   d.replaceChildren(el('span', 'dh', s.slice(0, cut)), el('span', 'dt', s.slice(cut)));
 }
@@ -86,6 +97,7 @@ function destText(d, s) {
 // fitDest drops http(s):// from a destination that does not fit whole.
 export function fitDest(d) {
   const s = d.dataset.full;
+  if (s == null) return; // how many links: never long
   destText(d, s);
   const h = d.firstChild;
   if (h.scrollWidth > h.clientWidth) {

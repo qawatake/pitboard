@@ -1902,6 +1902,7 @@
         "Text": "仕様",
         "Style": "link",
         "URL": "https://example.com/spec",
+        "Num": 1,
         "Opens": "tab"
        },
        {
@@ -1918,7 +1919,21 @@
        "Read": false
       },
       "Token": "tok-Line|\ninbox を広げた pitboard を作る。いまは **報告の書き方** を決めている。`report.md` は [仕様](https://example.com/spec) のとおり。",
-      "Gap": true
+      "Gap": true,
+      "Links": [
+       {
+        "Text": "仕様",
+        "Target": "",
+        "URL": "https://example.com/spec",
+        "Opens": "tab",
+        "InText": true,
+        "Num": 1
+       }
+      ],
+      "Dest": {
+       "URL": "https://example.com/spec",
+       "Opens": "tab"
+      }
      },
      {
       "Kind": "section",
@@ -2831,7 +2846,10 @@
         "Sign": "→",
         "OpenSign": "→",
         "Token": "tok-spec",
-        "Path": "docs/spec/SPEC.md"
+        "Path": "docs/spec/SPEC.md",
+        "Dest": {
+         "Path": "docs/spec/SPEC.md"
+        }
        },
        {
         "Kind": "link",
@@ -2864,7 +2882,179 @@
           "Opens": "tab",
           "Num": 1
          }
-        ]
+        ],
+        "Dest": {
+         "URL": "https://example.com/pull/1",
+         "Opens": "tab"
+        }
+       },
+       {
+        "Kind": "item",
+        "Key": "refs",
+        "Target": "refs",
+        "Title": [
+         {
+          "Text": "設計メモ",
+          "Style": "link",
+          "URL": "https://example.com/design",
+          "Num": 1,
+          "Opens": "tab"
+         },
+         {
+          "Text": " を読む",
+          "Style": "plain",
+          "URL": ""
+         }
+        ],
+        "Stop": true,
+        "CanOpen": true,
+        "Actions": {
+         "Options": null,
+         "Comment": true,
+         "Hide": true,
+         "Read": false
+        },
+        "Sign": "▸",
+        "OpenSign": "▾",
+        "Token": "tok-refs",
+        "State": "todo",
+        "Body": [
+         {
+          "Kind": "para",
+          "Key": "refs/p1:差分は [プルリクエスト 2](https://example.com/pull/2)、画面は [アプリ](myapp://some/place) で。",
+          "Target": "Line|refs\n差分は [プルリクエスト 2](https://example.com/pull/2)、画面は [アプリ](myapp://some/place) で。",
+          "Title": [
+           {
+            "Text": "差分は ",
+            "Style": "plain",
+            "URL": ""
+           },
+           {
+            "Text": "プルリクエスト 2",
+            "Style": "link",
+            "URL": "https://example.com/pull/2",
+            "Num": 2,
+            "Opens": "tab"
+           },
+           {
+            "Text": "、画面は ",
+            "Style": "plain",
+            "URL": ""
+           },
+           {
+            "Text": "アプリ",
+            "Style": "link",
+            "URL": "myapp://some/place",
+            "Num": 3,
+            "Opens": "app"
+           },
+           {
+            "Text": " で。",
+            "Style": "plain",
+            "URL": ""
+           }
+          ],
+          "Line": true,
+          "Actions": {
+           "Options": null,
+           "Comment": true,
+           "Hide": false,
+           "Read": false
+          },
+          "Token": "tok-Line|refs\n差分は [プルリクエスト 2](https://example.com/pull/2)、画面は [アプリ](myapp://some/place) で。"
+         }
+        ],
+        "Links": [
+         {
+          "Text": "設計メモ",
+          "Target": "",
+          "URL": "https://example.com/design",
+          "Opens": "tab",
+          "InText": true,
+          "Num": 1
+         },
+         {
+          "Text": "プルリクエスト 2",
+          "Target": "",
+          "URL": "https://example.com/pull/2",
+          "Opens": "tab",
+          "InText": true,
+          "Num": 2
+         },
+         {
+          "Text": "アプリ",
+          "Target": "",
+          "URL": "myapp://some/place",
+          "Opens": "app",
+          "InText": true,
+          "Num": 3
+         }
+        ],
+        "Dest": {
+         "Word": "g で 3 つのリンク"
+        }
+       },
+       {
+        "Kind": "item",
+        "Key": "memo",
+        "Target": "memo",
+        "Title": [
+         {
+          "Text": "メモを読む",
+          "Style": "plain",
+          "URL": ""
+         }
+        ],
+        "Stop": true,
+        "CanOpen": true,
+        "Actions": {
+         "Options": null,
+         "Comment": true,
+         "Hide": true,
+         "Read": false
+        },
+        "Sign": "▸",
+        "OpenSign": "▾",
+        "Token": "tok-memo",
+        "State": "todo",
+        "Body": [
+         {
+          "Kind": "para",
+          "Key": "memo/p1:[設計メモ](https://example.com/design/a/long/path/that/keeps/going/until/it/overflows)",
+          "Target": "Line|memo\n[設計メモ](https://example.com/design/a/long/path/that/keeps/going/until/it/overflows)",
+          "Title": [
+           {
+            "Text": "設計メモ",
+            "Style": "link",
+            "URL": "https://example.com/design/a/long/path/that/keeps/going/until/it/overflows",
+            "Num": 1,
+            "Opens": "tab"
+           }
+          ],
+          "Line": true,
+          "Actions": {
+           "Options": null,
+           "Comment": true,
+           "Hide": false,
+           "Read": false
+          },
+          "Token": "tok-Line|memo\n[設計メモ](https://example.com/design/a/long/path/that/keeps/going/until/it/overflows)"
+         }
+        ],
+        "Links": [
+         {
+          "Text": "設計メモ",
+          "Target": "",
+          "URL": "https://example.com/design/a/long/path/that/keeps/going/until/it/overflows",
+          "Opens": "tab",
+          "InText": true,
+          "Num": 1
+         }
+        ],
+        "Dest": {
+         "URL": "https://example.com/design/a/long/path/that/keeps/going/until/it/overflows",
+         "Opens": "tab"
+        }
        },
        {
         "Kind": "code",
@@ -4044,6 +4234,88 @@
       "Locked": false
      }
     },
+    "memo": {
+     "Closed": {
+      "Hints": [
+       {
+        "Do": "open",
+        "Key": "enter",
+        "Word": "開く"
+       },
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
+       },
+       {
+        "Do": "link",
+        "Key": "g 1",
+        "Word": "↗ 設計メモ"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     },
+     "Open": {
+      "Hints": [
+       {
+        "Do": "close",
+        "Key": "enter",
+        "Word": "閉じる"
+       },
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
+       },
+       {
+        "Do": "link",
+        "Key": "g 1",
+        "Word": "↗ 設計メモ"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     }
+    },
+    "memo/p1:[設計メモ](https://example.com/design/a/long/path/that/keeps/going/until/it/overflows)": {
+     "Closed": {
+      "Hints": [
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     },
+     "Open": {
+      "Hints": [
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     }
+    },
     "merge": {
      "Closed": {
       "Hints": [
@@ -4269,6 +4541,11 @@
         "Do": "comment",
         "Key": "c",
         "Word": "行に書く"
+       },
+       {
+        "Do": "link",
+        "Key": "g 1",
+        "Word": "↗ 仕様"
        }
       ],
       "Options": null,
@@ -4281,6 +4558,11 @@
         "Do": "comment",
         "Key": "c",
         "Word": "行に書く"
+       },
+       {
+        "Do": "link",
+        "Key": "g 1",
+        "Word": "↗ 仕様"
        }
       ],
       "Options": null,
@@ -4373,6 +4655,78 @@
         "Do": "link",
         "Key": "g 1",
         "Word": "↗ プルリクエスト"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     }
+    },
+    "refs": {
+     "Closed": {
+      "Hints": [
+       {
+        "Do": "open",
+        "Key": "enter",
+        "Word": "開く"
+       },
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     },
+     "Open": {
+      "Hints": [
+       {
+        "Do": "close",
+        "Key": "enter",
+        "Word": "閉じる"
+       },
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     }
+    },
+    "refs/p1:差分は [プルリクエスト 2](https://example.com/pull/2)、画面は [アプリ](myapp://some/place) で。": {
+     "Closed": {
+      "Hints": [
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     },
+     "Open": {
+      "Hints": [
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
        }
       ],
       "Options": null,
@@ -5486,6 +5840,45 @@
      "Recheck": 0,
      "Locked": false
     },
+    "memo": {
+     "Hints": [
+      {
+       "Do": "open",
+       "Key": "enter",
+       "Word": "開く"
+      },
+      {
+       "Do": "comment",
+       "Key": "c",
+       "Word": "行に書く"
+      },
+      {
+       "Do": "hide",
+       "Key": "x",
+       "Word": "隠す"
+      },
+      {
+       "Do": "link",
+       "Key": "g 1",
+       "Word": "↗ 設計メモ"
+      }
+     ],
+     "Options": null,
+     "Recheck": 0,
+     "Locked": false
+    },
+    "memo/p1:[設計メモ](https://example.com/design/a/long/path/that/keeps/going/until/it/overflows)": {
+     "Hints": [
+      {
+       "Do": "comment",
+       "Key": "c",
+       "Word": "行に書く"
+      }
+     ],
+     "Options": null,
+     "Recheck": 0,
+     "Locked": false
+    },
     "merge": {
      "Hints": [
       {
@@ -5587,6 +5980,11 @@
        "Do": "comment",
        "Key": "c",
        "Word": "行に書く"
+      },
+      {
+       "Do": "link",
+       "Key": "g 1",
+       "Word": "↗ 仕様"
       }
      ],
      "Options": null,
@@ -5631,6 +6029,40 @@
        "Do": "link",
        "Key": "g 1",
        "Word": "↗ プルリクエスト"
+      }
+     ],
+     "Options": null,
+     "Recheck": 0,
+     "Locked": false
+    },
+    "refs": {
+     "Hints": [
+      {
+       "Do": "open",
+       "Key": "enter",
+       "Word": "開く"
+      },
+      {
+       "Do": "comment",
+       "Key": "c",
+       "Word": "行に書く"
+      },
+      {
+       "Do": "hide",
+       "Key": "x",
+       "Word": "隠す"
+      }
+     ],
+     "Options": null,
+     "Recheck": 0,
+     "Locked": false
+    },
+    "refs/p1:差分は [プルリクエスト 2](https://example.com/pull/2)、画面は [アプリ](myapp://some/place) で。": {
+     "Hints": [
+      {
+       "Do": "comment",
+       "Key": "c",
+       "Word": "行に書く"
       }
      ],
      "Options": null,
@@ -6309,6 +6741,45 @@
      "Recheck": 0,
      "Locked": false
     },
+    "memo": {
+     "Hints": [
+      {
+       "Do": "close",
+       "Key": "enter",
+       "Word": "閉じる"
+      },
+      {
+       "Do": "comment",
+       "Key": "c",
+       "Word": "行に書く"
+      },
+      {
+       "Do": "hide",
+       "Key": "x",
+       "Word": "隠す"
+      },
+      {
+       "Do": "link",
+       "Key": "g 1",
+       "Word": "↗ 設計メモ"
+      }
+     ],
+     "Options": null,
+     "Recheck": 0,
+     "Locked": false
+    },
+    "memo/p1:[設計メモ](https://example.com/design/a/long/path/that/keeps/going/until/it/overflows)": {
+     "Hints": [
+      {
+       "Do": "comment",
+       "Key": "c",
+       "Word": "行に書く"
+      }
+     ],
+     "Options": null,
+     "Recheck": 0,
+     "Locked": false
+    },
     "merge": {
      "Hints": [
       {
@@ -6415,6 +6886,11 @@
        "Do": "comment",
        "Key": "c",
        "Word": "行に書く"
+      },
+      {
+       "Do": "link",
+       "Key": "g 1",
+       "Word": "↗ 仕様"
       }
      ],
      "Options": null,
@@ -6459,6 +6935,40 @@
        "Do": "link",
        "Key": "g 1",
        "Word": "↗ プルリクエスト"
+      }
+     ],
+     "Options": null,
+     "Recheck": 0,
+     "Locked": false
+    },
+    "refs": {
+     "Hints": [
+      {
+       "Do": "close",
+       "Key": "enter",
+       "Word": "閉じる"
+      },
+      {
+       "Do": "comment",
+       "Key": "c",
+       "Word": "行に書く"
+      },
+      {
+       "Do": "hide",
+       "Key": "x",
+       "Word": "隠す"
+      }
+     ],
+     "Options": null,
+     "Recheck": 0,
+     "Locked": false
+    },
+    "refs/p1:差分は [プルリクエスト 2](https://example.com/pull/2)、画面は [アプリ](myapp://some/place) で。": {
+     "Hints": [
+      {
+       "Do": "comment",
+       "Key": "c",
+       "Word": "行に書く"
       }
      ],
      "Options": null,
@@ -8868,7 +9378,10 @@
         "OpenSign": "⌀",
         "Hidden": true,
         "Token": "tok-h2",
-        "Path": "a/b.md"
+        "Path": "a/b.md",
+        "Dest": {
+         "Path": "a/b.md"
+        }
        },
        {
         "Kind": "ask",
@@ -10669,8 +11182,10 @@
         "Title": [
          {
           "Text": "https://example.com/a/very/long/path/that/has/no/spaces/at/all/and/keeps/going/for/a/while/until/it/overflows/the/box",
-          "Style": "plain",
-          "URL": ""
+          "Style": "link",
+          "URL": "https://example.com/a/very/long/path/that/has/no/spaces/at/all/and/keeps/going/for/a/while/until/it/overflows/the/box",
+          "Num": 1,
+          "Opens": "tab"
          }
         ],
         "Line": true,
@@ -10684,7 +11199,21 @@
        }
       ],
       "Jump": 1,
-      "JumpKey": "a"
+      "JumpKey": "a",
+      "Links": [
+       {
+        "Text": "https://example.com/a/very/long/path/that/has/no/spaces/at/all/and/keeps/going/for/a/while/until/it/overflows/the/box",
+        "Target": "",
+        "URL": "https://example.com/a/very/long/path/that/has/no/spaces/at/all/and/keeps/going/for/a/while/until/it/overflows/the/box",
+        "Opens": "tab",
+        "InText": true,
+        "Num": 1
+       }
+      ],
+      "Dest": {
+       "URL": "https://example.com/a/very/long/path/that/has/no/spaces/at/all/and/keeps/going/for/a/while/until/it/overflows/the/box",
+       "Opens": "tab"
+      }
      }
     ],
     "Things": [
@@ -10792,7 +11321,14 @@
           "Target": "Line|url\nhttps://example.com/a/very/long/path/that/has/no/spaces/at/all/and/keeps/going/for/a/while/until/it/overflows/the/box ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJK",
           "Title": [
            {
-            "Text": "https://example.com/a/very/long/path/that/has/no/spaces/at/all/and/keeps/going/for/a/while/until/it/overflows/the/box ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJK",
+            "Text": "https://example.com/a/very/long/path/that/has/no/spaces/at/all/and/keeps/going/for/a/while/until/it/overflows/the/box",
+            "Style": "link",
+            "URL": "https://example.com/a/very/long/path/that/has/no/spaces/at/all/and/keeps/going/for/a/while/until/it/overflows/the/box",
+            "Num": 1,
+            "Opens": "tab"
+           },
+           {
+            "Text": " ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJK",
             "Style": "plain",
             "URL": ""
            }
@@ -10842,7 +11378,21 @@
            "const veryLongLine = \"a code line that is much longer than the box it sits in, and scrolls inside its own box only, never clipped\";"
           ]
          }
-        ]
+        ],
+        "Links": [
+         {
+          "Text": "https://example.com/a/very/long/path/that/has/no/spaces/at/all/and/keeps/going/for/a/while/until/it/overflows/the/box",
+          "Target": "",
+          "URL": "https://example.com/a/very/long/path/that/has/no/spaces/at/all/and/keeps/going/for/a/while/until/it/overflows/the/box",
+          "Opens": "tab",
+          "InText": true,
+          "Num": 1
+         }
+        ],
+        "Dest": {
+         "URL": "https://example.com/a/very/long/path/that/has/no/spaces/at/all/and/keeps/going/for/a/while/until/it/overflows/the/box",
+         "Opens": "tab"
+        }
        },
        {
         "Kind": "ask",
@@ -10928,7 +11478,11 @@
           "Opens": "tab",
           "Num": 1
          }
-        ]
+        ],
+        "Dest": {
+         "URL": "https://example.com/a/very/long/path/that/has/no/spaces/at/all/and/keeps/going/for/a/while/until/it/overflows",
+         "Opens": "tab"
+        }
        },
        {
         "Kind": "link",
@@ -10961,7 +11515,11 @@
           "Opens": "app",
           "Num": 1
          }
-        ]
+        ],
+        "Dest": {
+         "URL": "myapp://some/place",
+         "Opens": "app"
+        }
        },
        {
         "Kind": "list",
@@ -11376,6 +11934,11 @@
         "Do": "hide",
         "Key": "x",
         "Word": "隠す"
+       },
+       {
+        "Do": "link",
+        "Key": "g 1",
+        "Word": "↗ https://example…"
        }
       ],
       "Options": null,
@@ -11398,6 +11961,11 @@
         "Do": "hide",
         "Key": "x",
         "Word": "隠す"
+       },
+       {
+        "Do": "link",
+        "Key": "g 1",
+        "Word": "↗ https://example…"
        }
       ],
       "Options": null,
@@ -11520,6 +12088,11 @@
         "Do": "hide",
         "Key": "x",
         "Word": "隠す"
+       },
+       {
+        "Do": "link",
+        "Key": "g 1",
+        "Word": "↗ https://example…"
        }
       ],
       "Options": null,
@@ -11542,6 +12115,11 @@
         "Do": "hide",
         "Key": "x",
         "Word": "隠す"
+       },
+       {
+        "Do": "link",
+        "Key": "g 1",
+        "Word": "↗ https://example…"
        }
       ],
       "Options": null,
@@ -13709,7 +14287,10 @@
         "Sign": "→",
         "OpenSign": "→",
         "Token": "tok-js",
-        "URL": "javascript:alert(1)"
+        "URL": "javascript:alert(1)",
+        "Dest": {
+         "URL": "javascript:alert(1)"
+        }
        },
        {
         "Kind": "para",

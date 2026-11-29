@@ -28,5 +28,6 @@ export const variants = [
   { name: 'URL, reacted n, waiting', pick: 'pr' },
   { name: 'long URL', fixture: 'long', pick: 'longlink' },
   { name: 'own scheme (an app)', fixture: 'long', pick: 'app' },
+  { name: 'links out in a title and the contents', pick: 'refs', open: true },
   { name: 'hidden (H)', fixture: 'hidden', pick: 'h2' },
 ];

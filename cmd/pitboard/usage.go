@@ -306,8 +306,20 @@ Text (paragraphs, an Item's contents, text in a Section or Fold):
                                   and its digit (1-9, the line's links in
                                   order), and comes back with g -
     [title](url)                  a link out: a URL as on Link (check
-                                  refuses the schemes Link refuses), or a
-                                  relative path (fine, but not opened)
+                                  refuses the schemes Link refuses, and
+                                  spaces), or a relative path (fine, but
+                                  not opened). Drawn as a Link's title
+                                  (underlined; a click, or g and its digit,
+                                  opens it). The URL shows on the key line
+                                  while the cursor is on the line; with 2
+                                  or more, the g list shows them
+    https://... myapp://...       a bare URL (scheme://, no []) is a link
+                                  out too, its title the URL; it ends
+                                  before a space, non-ASCII text, **, a
+                                  [title](url), and a final . , : ; ! ?
+                                  ' * or unopened ) ].
+                                  One whose scheme can't be opened stays
+                                  text (no error). Not in code or [](url)
   Indentation counts from the first text line of the part (of an Item: its
   first line of contents). In a Section or Fold, only a first-level "- "
   line can be hidden by the person (with its nested lines); nested and

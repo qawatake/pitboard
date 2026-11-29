@@ -117,3 +117,143 @@ func TestLinkTitleRowLinkAndSafeURL(t *testing.T) {
 		t.Errorf("opened %q", got)
 	}
 }
+
+const inlineSrc = `<Title>題</Title>
+<Section title="s">
+<Item id="one">ひとつ [PR を見る](https://example.com/owner/repo/pull/12345/files/and/more/and/more)</Item>
+<Item id="two">ふたつ [PR](https://example.com/pull/1)
+  [アプリ](myapp://some/place) と [パス](docs/x.md)
+</Item>
+<Link id="l" url="https://example.com/l">題 [外](myapp://x)</Link>
+</Section>
+`
+
+// A link out in the text is drawn as a Link's URL is (underlined, OSC 8
+// to its URL; one with no scheme only colored), and opens the same way:
+// g and its digit hand its URL to the OS, nothing moving. With one, the
+// hint line leads with its URL; with more, only how many, and the g list
+// shows each URL.
+func TestInlineLinkOut(t *testing.T) {
+	st := testStore(t)
+	os.WriteFile(st.ReportPath(), []byte(inlineSrc), 0o644)
+	a := testApp(t, st)
+	a.render()
+	pv := a.top()
+	var got []string
+	prev := startOpen
+	startOpen = func(u string) error { got = append(got, u); return nil }
+	t.Cleanup(func() { startOpen = prev })
+
+	const long = "https://example.com/owner/repo/pull/12345/files/and/more/and/more"
+	pv.cur = "one"
+	ls, _ := screen(t, a)
+	before := strings.Join(ls[:len(ls)-1], "\n")
+	if b := ls[len(ls)-1]; !strings.HasPrefix(strings.TrimSpace(b), "example.com/") || !strings.Contains(b, "…") {
+		t.Errorf("hint line %q", b)
+	}
+	body := a.inline(pv.nodeAt("one").Text, "")
+	for _, c := range body {
+		in := strings.ContainsRune("PR を見る", c.r) && c.r != ' ' || c.r == ' ' && c.link != ""
+		if in != (c.link == long) || in != strings.Contains(c.st, ul) {
+			t.Errorf("%q: link %q st %q", c.r, c.link, c.st)
+		}
+	}
+	if s := body.String(); !strings.Contains(s, "\x1b]8;;"+long+"\x1b\\") {
+		t.Errorf("no OSC 8 in %q", s)
+	}
+	a.handle(key{r: 'g'})
+	ls, _ = screen(t, a)
+	if i := rowOf(ls, "ひとつ"); i < 0 || !strings.Contains(ls[i], "1PR を見る") {
+		t.Errorf("no digit before the link:\n%s", strings.Join(ls, "\n"))
+	}
+	if h := plainLines(a.bottomLines(0)); !strings.Contains(h, "1 ↗ example.com…ore/and/more") {
+		t.Errorf("g list %q", h)
+	}
+	a.handle(key{r: '1'})
+	if len(got) != 1 || got[0] != long {
+		t.Fatalf("opened %q", got)
+	}
+	if pv.cur != "one" || len(pv.back) != 0 || a.msg != "" {
+		t.Errorf("cur %q back %v msg %q", pv.cur, pv.back, a.msg)
+	}
+	ls, _ = screen(t, a)
+	if s := strings.Join(ls[:len(ls)-1], "\n"); s != before {
+		t.Errorf("the page changed:\n%s\nwas\n%s", s, before)
+	}
+
+	// Two (the one in the closed contents too): how many, then each URL
+	// in the g list; the path is not a link.
+	got = nil
+	pv.cur = "two"
+	ls, _ = screen(t, a)
+	if b := ls[len(ls)-1]; !strings.HasPrefix(strings.TrimSpace(b), "g で 2 つのリンク") || strings.Contains(b, "example.com") {
+		t.Errorf("hint line %q", b)
+	}
+	a.handle(key{r: 'g'})
+	if h := plainLines(a.bottomLines(0)); !strings.Contains(h, "1 ↗ example.com/pull/1") || !strings.Contains(h, "2 ↗ myapp://some/place") || strings.Contains(h, "3 ") {
+		t.Errorf("g list %q", h)
+	}
+	a.handle(key{r: '2'})
+	if len(got) != 1 || got[0] != "myapp://some/place" {
+		t.Fatalf("opened %q", got)
+	}
+
+	// In a Link's title, a link out is its own URL's, not the Link's.
+	n := pv.nodeAt("l")
+	for _, c := range a.linkTitle(pv, n, a.inline(n.Text, cStructure)) {
+		want := "https://example.com/l"
+		if c.r == '外' {
+			want = "myapp://x"
+		}
+		if c.link != want {
+			t.Errorf("%q: link %q, want %q", c.r, c.link, want)
+		}
+	}
+	pv.cur = "l"
+	ls, _ = screen(t, a)
+	if b := ls[len(ls)-1]; !strings.Contains(b, "example.com/l") {
+		t.Errorf("a Link's hint line %q", b)
+	}
+}
+
+// An Item's title holding an app's link, written [text](myapp://…) or
+// bare: each is underlined and an OSC 8 hyperlink to its URL, g puts a
+// digit before each, and the digit hands that URL to the OS.
+func TestAppLinkInAnItemTitle(t *testing.T) {
+	st := testStore(t)
+	os.WriteFile(st.ReportPath(), []byte("<Title>題</Title>\n<Section title=\"s\">\n<Item id=\"t\">[アプリで開く](myapp://some/place) か myapp://bare/place.\n  中身\n</Item>\n</Section>\n"), 0o644)
+	a := testApp(t, st)
+	a.render()
+	pv := a.top()
+	pv.cur = "t"
+	var got []string
+	prev := startOpen
+	startOpen = func(u string) error { got = append(got, u); return nil }
+	t.Cleanup(func() { startOpen = prev })
+
+	_, raw := screen(t, a)
+	for _, u := range []string{"myapp://some/place", "myapp://bare/place"} {
+		if !strings.Contains(raw, "\x1b]8;;"+u+"\x1b\\") {
+			t.Errorf("no OSC 8 to %s", u)
+		}
+	}
+	for _, c := range a.inline(pv.nodeAt("t").Text, "") {
+		if c.r == '.' && c.link != "" {
+			t.Errorf("the full stop is part of the URL")
+		}
+	}
+	a.handle(key{r: 'g'})
+	ls, _ := screen(t, a)
+	if i := rowOf(ls, "アプリで開く"); i < 0 || !strings.Contains(ls[i], "1アプリで開く") || !strings.Contains(ls[i], "2myapp://bare/place.") {
+		t.Errorf("no digits before the links:\n%s", strings.Join(ls, "\n"))
+	}
+	a.handle(key{r: '2'})
+	a.handle(key{r: 'g'})
+	a.handle(key{r: '1'})
+	if strings.Join(got, " ") != "myapp://bare/place myapp://some/place" {
+		t.Errorf("opened %q", got)
+	}
+	if pv.cur != "t" || a.msg != "" {
+		t.Errorf("cur %q msg %q", pv.cur, a.msg)
+	}
+}

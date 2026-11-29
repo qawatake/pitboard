@@ -45,7 +45,8 @@ export function intentOf(e, ui, page) {
     case 'j': return { do: 'move', d: 1 };
     case 'k': return { do: 'move', d: -1 };
     case 'Enter':
-      if (onButton || (tg.dataset && tg.dataset.nav)) return null; // the button's own
+      // the button's own; on a link (an <a>: a link out), it opens it
+      if (onButton || tg.tagName === 'A' || (tg.dataset && tg.dataset.nav)) return null;
       return ui.cur ? { do: 'toggle' } : null;
     case ' ':
       if (onButton) return null;

@@ -528,18 +528,143 @@ func RowLinks(text string) []RowLink {
 }
 
 // ReInline finds inline Markdown in text: a code span (group 1), a link
-// (title 2, URL 3) or **bold** (4), the first that starts there. The
-// screens draw by it (page.Spans) and check reads links by it, so both see
-// the same links.
-var ReInline = regexp.MustCompile("`([^`]+)`|\\[([^\\]]+)\\]\\(([^)]*)\\)|\\*\\*([^*]+)\\*\\*")
+// (title 2, URL 3), **bold** (4) or a bare URL (5: scheme://…, ASCII
+// only; Pieces trims its end), the first that starts there. The screens
+// draw by it (page.Spans, through Pieces) and check reads links by it, so
+// both see the same links.
+var ReInline = regexp.MustCompile("`([^`]+)`|\\[([^\\]]+)\\]\\(([^)]*)\\)|\\*\\*([^*]+)\\*\\*|\\b([A-Za-z][A-Za-z0-9+.-]*://[A-Za-z0-9\\-._~:/?#\\[\\]@!$&'()*+,;=%]+)")
+
+// PieceKind is what a Piece of inline text is.
+type PieceKind int
+
+const (
+	PiecePlain PieceKind = iota
+	PieceCode
+	PieceLink // [Text](URL)
+	PieceBold
+	PieceBare // a bare URL that opens: Text and URL are the URL
+)
+
+// Piece is a run of inline text: plain, a code span, a link, **bold**, or
+// a bare URL.
+type Piece struct {
+	Kind      PieceKind
+	Text, URL string
+}
+
+// Pieces is text as inline Markdown, in order. A bare URL (scheme://…,
+// the scheme as Scheme reads it) is a link only when it opens (Opens);
+// one that does not stays text (not an error: the AI may not have meant
+// a link). Its end is BareURL's.
+func Pieces(text string) []Piece {
+	var out []Piece
+	plain := func(t string) {
+		if t == "" {
+			return
+		}
+		if k := len(out); k > 0 && out[k-1].Kind == PiecePlain {
+			out[k-1].Text += t
+			return
+		}
+		out = append(out, Piece{Kind: PiecePlain, Text: t})
+	}
+	s := text
+	for {
+		m := ReInline.FindStringSubmatchIndex(s)
+		if m == nil {
+			plain(s)
+			return out
+		}
+		plain(s[:m[0]])
+		switch {
+		case m[2] >= 0:
+			out = append(out, Piece{Kind: PieceCode, Text: s[m[2]:m[3]]})
+		case m[4] >= 0:
+			out = append(out, Piece{Kind: PieceLink, Text: s[m[4]:m[5]], URL: s[m[6]:m[7]]})
+		case m[8] >= 0:
+			out = append(out, Piece{Kind: PieceBold, Text: s[m[8]:m[9]]})
+		default:
+			u := BareURL(cutBare(s[m[10]:m[11]], s[m[10]:]))
+			if Opens(u) && !strings.HasSuffix(u, "://") && !glued(Scheme(u)) {
+				out = append(out, Piece{Kind: PieceBare, Text: u, URL: u})
+			} else {
+				plain(u)
+			}
+			s = s[m[0]+len(u):]
+			continue
+		}
+		s = s[m[1]:]
+	}
+}
+
+// reLinkHead is the head of a [title](url) link.
+var reLinkHead = regexp.MustCompile(`^\[[^\]]+\]\(`)
+
+// cutBare ends a bare URL u (rest: the text from where it starts) before
+// what is not its: a ** (bold starts or ends there), and a [ that starts
+// a [title](url) link (it is read as a link of its own, so check sees its
+// URL).
+func cutBare(u, rest string) string {
+	if i := strings.Index(u, "**"); i >= 0 {
+		u = u[:i]
+	}
+	for i := 0; i < len(u); i++ {
+		if u[i] == '[' && reLinkHead.MatchString(rest[i:]) {
+			return u[:i]
+		}
+	}
+	return u
+}
+
+// glued says whether a bare URL's scheme is a word glued to an http(s)
+// URL (Xhttps://…): letters before http are not a scheme someone wrote,
+// so it is text.
+func glued(scheme string) bool {
+	return scheme != "http" && scheme != "https" && (strings.HasSuffix(scheme, "http") || strings.HasSuffix(scheme, "https"))
+}
+
+// BareURL is where a bare URL u (as ReInline found it) ends: punctuation
+// that ends a sentence (. , : ; ! ? ' *) is not the URL's, nor a ) or ]
+// it did not open.
+func BareURL(u string) string {
+	for u != "" {
+		c := u[len(u)-1]
+		switch {
+		case strings.IndexByte(".,:;!?'*", c) >= 0:
+		case c == ')' && strings.Count(u, "(") < strings.Count(u, ")"):
+		case c == ']' && strings.Count(u, "[") < strings.Count(u, "]"):
+		default:
+			return u
+		}
+		u = u[:len(u)-1]
+	}
+	return u
+}
 
 // LinkURLs is the URLs of the inline links in text ([title](url)), in
-// order; row links (#id) too.
+// order; row links (#id) too. Bare URLs are not: check does not look at
+// them.
 func LinkURLs(text string) []string {
 	var out []string
-	for _, m := range ReInline.FindAllStringSubmatch(text, -1) {
-		if m[2] != "" {
-			out = append(out, m[3])
+	for _, p := range Pieces(text) {
+		if p.Kind == PieceLink {
+			out = append(out, p.URL)
+		}
+	}
+	return out
+}
+
+// InlineLink is an inline link of text: [Text](URL), a row link (#id) or
+// a link out (a bare URL is one too, its URL its text).
+type InlineLink struct{ Text, URL string }
+
+// InlineLinks is the inline links in text, in order, read as the screens
+// draw them (Pieces: none inside a code span or **bold**).
+func InlineLinks(text string) []InlineLink {
+	var out []InlineLink
+	for _, p := range Pieces(text) {
+		if p.Kind == PieceLink || p.Kind == PieceBare {
+			out = append(out, InlineLink{Text: p.Text, URL: p.URL})
 		}
 	}
 	return out

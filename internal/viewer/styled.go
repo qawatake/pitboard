@@ -49,7 +49,10 @@ func inline(s, base string) text {
 // inline is inline (the free function) on the board: a row link
 // ([text](#id)) to a row in the report is drawn as a link (structure,
 // underlined), and while g waits on its line, its digit goes right before
-// it; one to a row no longer there is plain text.
+// it; one to a row no longer there is plain text. A link out that opens
+// is drawn as a Link's URL is: underlined, a hyperlink (OSC 8) to its
+// URL, its digit before it while g waits; one with no scheme is only
+// colored (it is not opened).
 func (a *app) inline(s, base string) text {
 	var t text
 	for _, sp := range page.Spans(s) {
@@ -60,6 +63,13 @@ func (a *app) inline(s, base string) text {
 		case page.StyleLink:
 			id, row := strings.CutPrefix(sp.URL, "#")
 			switch {
+			case !row && page.OpensOf(sp.URL) != "":
+				st += cStructure + ul
+				if n := a.linkNums[sp.URL]; n > 0 {
+					t = append(t, plainText(strconv.Itoa(n), base+bold+cStructure).hyperlink(sp.URL)...)
+				}
+				t = append(t, plainText(sp.Text, st).hyperlink(sp.URL)...)
+				continue
 			case !row:
 				st += cStructure
 			case a.b == nil || !a.b.Known(id):

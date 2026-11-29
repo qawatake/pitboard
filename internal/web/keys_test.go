@@ -182,3 +182,18 @@ console.log([
 		t.Errorf("intents:\n%s\nwant:\n%s", out, want)
 	}
 }
+
+// enter on a link out in the contents (an <a>, reached with Tab) is the
+// link's own: it opens it, and does not open or close the row.
+func TestEnterOnALinkOpensIt(t *testing.T) {
+	out := keysScript(t, `
+import { intentOf } from './keys.js';
+const page = { Things: [{ Key: 'i', Kind: 'item', Stop: true }], Comments: [] };
+const ui = { mode: 'normal', panel: false, cur: 'i', conn: 'live' };
+const of = (target) => JSON.stringify(intentOf({ key: 'Enter', target }, ui, page));
+console.log([of({ tagName: 'A' }), of({})].join('\n'));
+`)
+	if want := "null\n" + `{"do":"toggle"}`; out != want {
+		t.Errorf("intents:\n%s\nwant:\n%s", out, want)
+	}
+}

@@ -59,6 +59,9 @@
 //              report and on the comments page
 //   resize     a cursor line on the screen stays on it when the window
 //              shrinks
+//   linkclick  a link out in a row's title ([text](myapp://x) or a bare
+//              myapp://y) opens its URL on a click, and the row neither
+//              opens nor closes; g and its digit open it too
 
 import { spawn, execFileSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, rmdirSync, writeFileSync, appendFileSync, readFileSync, readdirSync, existsSync, rmSync } from 'node:fs';
@@ -177,6 +180,15 @@ ${items(30)}
 <Item id="k" status="中の状態の語、これも長めです">中の項目で、題が長いときに右端の語と並ぶか下に回るかを確かめる行です</Item>
 <Item id="k2">中の短い項目</Item>
 </Fold>
+</Section>
+`,
+  links: `<Title>題の中のリンク</Title>
+
+<Section title="節">
+<Item id="a">前の項目</Item>
+<Item id="t">[アプリで開く](myapp://some/place) と myapp://bare/place.
+  中身
+</Item>
 </Section>
 `,
 };
@@ -667,6 +679,32 @@ tests.resize = async () => {
   await sleep(300);
   s = await state();
   check('resize: the cursor line stays on the screen', s.ct >= s.vt - 1 && s.cb <= s.vb + 1, `"${s.cur}" at ${Math.round(s.ct)}..${Math.round(s.cb)}, view ${Math.round(s.vt)}..${Math.round(s.vb)}`);
+};
+
+tests.linkclick = async () => {
+  await open('links', 1280, 600);
+  // openOut clicks an <a> it makes: record where instead of leaving.
+  await ev(`window.__opened = []; HTMLAnchorElement.prototype.click = function () { window.__opened.push(this.href); }; return 1`);
+  const click = async (sel) => {
+    const r = await ev(`const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return null; const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]`);
+    if (!r) return false;
+    for (const type of ['mousePressed', 'mouseReleased']) await call('Input.dispatchMouseEvent', { type, x: r[0], y: r[1], button: 'left', clickCount: 1 });
+    await sleep(300);
+    return true;
+  };
+  const opened = () => ev(`return window.__opened.slice()`);
+  const isOpen = () => ev(`return !!document.querySelector('.row.open .title [data-href]')`);
+  check('linkclick: set up', await click('.row .title [data-href="myapp://some/place"]'), 'no span for [text](myapp://…) in the title');
+  check('linkclick: [text](url) in a title opens it', JSON.stringify(await opened()) === '["myapp://some/place"]', JSON.stringify(await opened()));
+  check('linkclick: the row stays closed', !(await isOpen()), 'the click opened the row');
+  check('linkclick: set up (bare)', await click('.row .title [data-href="myapp://bare/place"]'), 'no span for the bare URL in the title');
+  check('linkclick: a bare URL in a title opens it', JSON.stringify(await opened()) === '["myapp://some/place","myapp://bare/place"]', JSON.stringify(await opened()));
+  check('linkclick: the row stays closed (bare)', !(await isOpen()), 'the click opened the row');
+  check('linkclick: set up (cursor)', await goTo('アプリで開く', 5), 'never reached the row');
+  await key('g'); await key('2');
+  check('linkclick: g 2 opens the bare URL', (await opened()).at(-1) === 'myapp://bare/place', JSON.stringify(await opened()));
+  await key('Enter', 350);
+  check('linkclick: enter opens the row (the check above sees an open row)', await isOpen(), 'no open row after enter');
 };
 
 for (const [name, run] of Object.entries(tests)) {
