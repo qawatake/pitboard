@@ -21,7 +21,7 @@ export function connect(base, tabId) {
     }
     // The board was dropped (its directory went): the server says so.
     if (r.status === 404 && base) throw new Gone((await r.text()).trim());
-    // The server was started again (a new key), or the cookie is gone.
+    // Refused (another address than the server's own): as not there.
     if (r.status === 403) throw new Offline('');
     if (!r.ok && r.status !== 304) throw new Error((await r.text()).trim() || r.statusText);
     return r;

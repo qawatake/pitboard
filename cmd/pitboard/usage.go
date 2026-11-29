@@ -585,22 +585,23 @@ would rather use a browser than a terminal pane, tell them to run:
 
 There is one server per user, in the background: serve starts it if it is
 not running, adds the board to it, prints the board's URL
-(http://127.0.0.1:7482/s/<short id>/?t=…), opens it (--no-open: only prints
-it) and returns at once. Run for another session or project, it adds that
-board to the same server; nothing restarts. The index (/) lists every board
-added. It listens on 127.0.0.1 only, and the URL holds a key, kept across
-restarts (an open tab comes back by itself, and serve then opens no second
-one); 'pitboard serve --rotate' changes it.
+(http://127.0.0.1:7482/s/<short id>/, always the same, with no key), opens
+it (--no-open: only prints it) and returns at once. Run for another session
+or project, it adds that board to the same server; nothing restarts. The
+index (/) lists every board added. It listens on 127.0.0.1 only, answers
+only to 127.0.0.1 or localhost as the address, and takes a change (a
+comment, an answer, a key) only from its own pages: another site open in
+the browser cannot write to the board. An open tab comes back by itself
+after a restart, and serve then opens no second one.
 Its port is 7482 ("PITB" on a phone keypad), or the next free one up to
 7491, else any free one; --port N is exact.
-The server stops by itself after 30 minutes with no page open; 'pitboard
-serve --stop' stops it now, 'pitboard serve --status' shows it and its
-boards (--url: with their URLs), 'pitboard -s ID serve --forget' takes a
-board off it, --foreground keeps it in the terminal (ctrl+c stops it). Its
-state and log: $XDG_STATE_HOME/pitboard/ (or ~/.local/state/pitboard/):
-token, serve.json, serve.log, boards.json (the boards added, shown again
-when it starts again, unless their directory is gone). 'pitboard serve -h'
-lists its flags.
+The server runs until 'pitboard serve --stop' (or the person logs out);
+'pitboard serve --status' shows it and its boards (--url: with their URLs),
+'pitboard -s ID serve --forget' takes a board off it, --foreground keeps it
+in the terminal (ctrl+c stops it). Its state and log:
+$XDG_STATE_HOME/pitboard/ (or ~/.local/state/pitboard/): serve.json,
+serve.log, boards.json (the boards added, shown again when it starts again,
+unless their directory is gone). 'pitboard serve -h' lists its flags.
 `
 
 const imeText = `pitboard help ime: the input method after a comment

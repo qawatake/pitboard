@@ -61,7 +61,7 @@ func TestHelpTopicsHoldWhatMovedOut(t *testing.T) {
 			`"AI の番" from their send until you`, "fails 'pitboard check' or is missing", "doing 186 (12m):"},
 		"send":    {"PITBOARD_SEND", "herdr agent prompt", "tmux send-keys", "The Stop hook now waits"},
 		"hooks":   {"pitboard hook post-tool", `"asyncRewake": true, "timeout": 86400`},
-		"browser": {"--rotate", "7482", "serve --forget"},
+		"browser": {"serve --stop", "7482", "serve --forget", "with no key"},
 	}
 	for name, ws := range want {
 		var out strings.Builder
@@ -74,7 +74,7 @@ func TestHelpTopicsHoldWhatMovedOut(t *testing.T) {
 			}
 		}
 	}
-	for _, w := range []string{"herdr agent prompt", "asyncRewake", "--rotate", "unretract thought N"} {
+	for _, w := range []string{"herdr agent prompt", "asyncRewake", "unretract thought N"} {
 		if strings.Contains(usage, w) {
 			t.Errorf("-h still has %q (it belongs in a topic)", w)
 		}
