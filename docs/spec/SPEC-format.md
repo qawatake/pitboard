@@ -57,7 +57,7 @@
 | `Option` | `key` (必須。英小文字 1 字、`Ask` の中で一意。viewer のキー `c` `g` `j` `k` `l` `m` `q` `r` `s` `u` `x` は不可。一覧の正はコードの `ViewerKeys`。`e` と `y` `n` は使ってよい) | 選択肢の文 (1 行) | - |
 | `Link` | `id` (必須)、`path` か `url` のどちらか 1 つ (両方・どちらも無しはエラー。`url` は `scheme:` で始まる URL。開けない scheme (下の「開けるリンク」) はエラー)、`look` (`Item` と同じ) | 題 (1 行) | コメント / `x` (開かない。enter は何もしない) |
 | `Fold` | `title` (必須)、`id` (任意。開閉とカーソルを id で追う。無ければページ内で何番目の Fold かで追い、題の変化では閉じない)、`look` (`Item` と同じ。中身すべてで読んだかを見る) | 部品と文。閉じた状態で始まる | enter で開閉 / コメント / `x` |
-| `Look` | - | 文と `Code`。人に見てほしい所だけを囲む (中身の一部を直したときなど)。`Item` の中身と、`Section` `Fold` と最上位の直下の文に置ける。`<Look>文</Look>` と 1 行にも書ける | (囲んだ行で) `r` / コメント |
+| `Look` | - | 文と `Code`。人に見てほしい行だけを行ごと囲む (人が読んだ行の中身の一部を直したときなど。行の途中の一部は囲めない: タグは行頭に置き、`</Look>` は行末でもよい)。`Item` の中身と、`Section` `Fold` と最上位の直下の文に置ける。`<Look>文</Look>` と 1 行にも書ける | (囲んだ行で) `r` / コメント |
 | `Code` | `lang` (任意。`diff` なら色を付ける) | 終わりのタグまで生のまま。字下げは開始タグの位置を基準に取り除く | - |
 | (文) | - | 段落と `- ` の箇条書き | `- ` の行は `x` で隠せる |
 
@@ -82,7 +82,7 @@
 `Look` のタグそのものは描かない。囲んだ行の字下げ・折り返し・行の間は、タグが無いときと同じ (字下げの基準もタグを除いて決める)。`Look` の中の行は、開始タグを基準に読む: 中の最初の行がタグより深く字下げしてあれば、その差を中のすべての行から引く。タグと同じ深さなら何も引かない。だから中を字下げしても、しなくても同じに読み、入れ子の箇条の位置に置いたタグの中は入れ子のまま。開始と終わりのタグは段落を区切る (空行と同じ。ただし空行は足さない) が、箇条の並びは区切らない (並びの中の 1 つだけを囲んでも、行の間や入れ子はそのまま)。
 未読の `Look` は、囲んだ行の印の列 (`●` の列) に、最初の行は緑の `●`、続く行 (段落・箇条・コードのまとまり。折り返しの 2 行目以降は除く) は緑の `│` を出す (どこからどこまでかが分かるように)。読んだら全部消える。ブラウザも同じ列に同じ字。
 
-        <Item id="a-cli" look="y">> CLI はいつ？
+        <Item id="cli" status="queued">CLI を作る
           viewer のあとに作る。
           <Look>
             hook が先なので、1 つ後ろにした。
@@ -90,7 +90,7 @@
           </Look>
         </Item>
 
-上の `<Look>` の中は、タグと同じ深さに書いても同じに読む。
+上の `<Look>` の中は、タグと同じ深さに書いても同じに読む。新しく書いた答え (`look="y"` の行) には `Look` を足さない (印が 2 つになる)。`Look` は、人が読んだ行の中身を直したときに、直した所に付ける。
 中身の無い `Section` は、見出しの下に薄く `なし` を 1 行出す (見出しだけだと、何かが出そこねたように見えるので。中身が全部隠れた節は、見出しごと描かない)。
 
 カーソルは画面に見えている行のすべてに止まる: 部品の行 (`Item` `Ask` `Link` `Notice` `Fold` と、`Section` `Fold` と最上位にある `- ` のただの行) と、文の行 (題・`Section` の見出し・段落・小見出し・コードのまとまり・番号つきや入れ子の箇条・開いた `Item` の中身の行)。折り返した行は 1 つの行として 1 か所に止まり、コードのまとまりは全体で 1 か所。`Ask` の選択肢、`Link` の行き先、`理由: `、行の下のコメントと `✎ 対応済 N 件`、`Notice` の中身には止まらない (選択肢のキーは `Ask` の行で効く)。
@@ -136,7 +136,7 @@
 
 ## check が見ること
 
-知らない部品・属性、必須の属性の欠け、`id` の重複と書式、閉じていない部品、入れ子の違反、`Notice` が 4 つ以上、`Option` が 2 つ未満、`state` の値、`ask` 属性 (廃止。どの値でも `ask="y" was removed: write an <Ask> with <Option>s instead (e.g. <Option key="a">入れる</Option> <Option key="b">見てから</Option>)`)、`wait` の値 (`you` だけ) と `done` への `wait`、`look` の値 (`y` だけ)、`Look` の置き場所 (部品を囲んだ: `<Look> wraps lines of text only: put look="y" on the row instead`。`Notice` の中、`Look` の中の `Look`、`Item` の題を囲んだ)、空の `Look`、行へのリンク `[文](#id)` の `id` を持つ行が無い (`link to #id: no row has id "id" …`)、箇条の字下げが 2 の倍数でない (番号の下の、文の位置に揃えた字下げは除く)、4 段以上の入れ子、開けない scheme の URL (`Link` の `url` と、文中の `[題](url)`。`url "javascript:…": scheme "javascript" can't be opened (use http(s) or an app's own scheme)`)。
+知らない部品・属性、必須の属性の欠け、`id` の重複と書式、閉じていない部品、入れ子の違反、`Notice` が 4 つ以上、`Option` が 2 つ未満、`state` の値、`ask` 属性 (廃止。どの値でも `ask="y" was removed: write an <Ask> with <Option>s instead (e.g. <Option key="a">入れる</Option> <Option key="b">見てから</Option>)`)、`wait` の値 (`you` だけ) と `done` への `wait`、`look` の値 (`y` だけ)、`Look` の置き場所 (部品を囲んだ: `<Look> wraps lines of text only: put look="y" on the row instead`。`Notice` の中、`Look` の中の `Look`、`Item` の題を囲んだ)、行の途中の `<Look>` `</Look>` (`<Look> wraps whole lines, not part of one: …`。題の行なら題を囲んだエラー)、空の `Look` (部品を囲んだエラーのあとは言わない)、行へのリンク `[文](#id)` の `id` を持つ行が無い (`link to #id: no row has id "id" …`)、箇条の字下げが 2 の倍数でない (番号の下の、文の位置に揃えた字下げは除く)、4 段以上の入れ子、開けない scheme の URL (`Link` の `url` と、文中の `[題](url)`。`url "javascript:…": scheme "javascript" can't be opened (use http(s) or an app's own scheme)`)。
 行番号つきで出し、最後に `(every part, attribute and text rule: pitboard help format)` を 1 行足して、終了コード 1。viewer は、エラーのある報告でも落ちずに、読めた所までと、エラーの行を画面の上に出す。見出しは「報告に書き方の誤りがあります」。行や部品が描けずに抜けたとき (閉じていない部品、壊れたタグ、知らない部品など) だけ「(読めた所までを出しています)」を足す。
 
 ## 置き場所

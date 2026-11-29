@@ -182,3 +182,37 @@ func TestLookIndentation(t *testing.T) {
 		t.Errorf("a Look at the depth of a nested line: %s", got)
 	}
 }
+
+// A Look's tags inside a line are an error, said once, and are not shown.
+func TestLookInsideALine(t *testing.T) {
+	for _, c := range []struct{ src, want, text string }{
+		{"<Item id=\"a\" look=\"y\">> Which plan?\n  The plan is <Look>B</Look> now.\n</Item>", "wraps whole lines", "The plan is B now."},
+		{"<Item id=\"a\">t\n- item <Look>new\nmore\n</Look>\n</Item>", "wraps whole lines", "item new"},
+		{"<Item id=\"a\">t\n<Look>x</Look> trailing\n</Item>", "wraps whole lines", "x trailing"},
+		{"<Item id=\"a\"><Look>title</Look>\nbody\n</Item>", "not its title", ""},
+		{"<Item id=\"a\"><Look>title\nbody\n</Look>\n</Item>", "not its title", ""},
+		{"<Link id=\"l\" path=\"x\"><Look>t</Look></Link>", "not the text of a <Link>", ""},
+		{"<Section title=\"s\">\n<Look>\n<Item id=\"a\">x</Item>\n</Look>\n</Section>", "wraps lines of text only", ""},
+	} {
+		nodes, probs, _ := Parse(c.src)
+		if len(probs) != 1 || !strings.Contains(probs[0].Msg, c.want) {
+			t.Errorf("%q: %v (want one: %q)", c.src, probs, c.want)
+			continue
+		}
+		if c.text != "" {
+			got := ""
+			WalkDeep(nodes, func(n *Node) {
+				if strings.Contains(n.Text, c.text) && !strings.Contains(n.Text, "Look>") {
+					got = n.Text
+				}
+			})
+			if got == "" {
+				t.Errorf("%q: no line %q without tags", c.src, c.text)
+			}
+		}
+	}
+	// In a code span, the tag is text.
+	if _, probs, _ := Parse("<Item id=\"a\">t\nwrite `<Look>` at the start of a line\n</Item>"); len(probs) != 0 {
+		t.Errorf("a tag in a code span: %v", probs)
+	}
+}

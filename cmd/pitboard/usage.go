@@ -132,9 +132,6 @@ Writing report.md:
 
       <Item id="a-cli" look="y">> When does the CLI come?
         Next, after the viewer: [Add the CLI](#cli)
-        <Look>
-          It needs the hook first, so it moved one step back.
-        </Look>
       </Item>
     </Section>
 
@@ -146,7 +143,11 @@ Writing report.md:
         </Code>
       </Item>
       <Link id="pr" url="https://github.com/OWNER/REPO/pull/1">The pull request</Link>
-      <Item id="cli" status="queued">Add the CLI</Item>
+      <Item id="cli" status="queued">Add the CLI
+        <Look>
+          Moved after the hook: it needs the hook.
+        </Look>
+      </Item>
       <Item id="parts" status="waiting on you" wait="you" note="needs the answer above">Fix the part list</Item>
     </Section>
 
@@ -172,16 +173,17 @@ Writing report.md:
     Notice    id (required), at="YYYY-MM-DD HH:MM". Shown above the page, in
               yellow. At the top level only, 3 at most.
     Code      lang (optional; "diff" is colored). Raw until </Code>.
-    Look      wraps text to show the person: see Marks.
+    Look      wraps whole lines (text, Code) to show: see Marks.
   id: 1-16 of a-z 0-9 -, unique in the page. The person answers an Ask,
   writes thoughts on any row with an id, hides lines and says they read them.
 
   Marks: a yellow ● beside each Ask not answered yet; a green ● beside a
-  look="y" line (its title, state, status or note) and the lines you
+  look="y" line (its title, state, status or note) and whole lines you
   wrap in <Look>...</Look>, until the person reads them. So: make an Ask
   of exactly what you need answered, put look="y" on a line new as a
-  whole (an answer, a result), and wrap in <Look> only what you changed
-  in a line they saw. Never mark progress lines.
+  whole (an answer, a result), and when you change the contents of a
+  line they saw, wrap the changed lines in <Look>. Leave read Looks in
+  place; wrap the next change in a new Look. Never mark progress lines.
 
 A layout to start from:
   The layout is yours; this is a starting point. From the top:
@@ -232,8 +234,6 @@ Manners:
     answer the person replied to once you judge it settled. When an answer
     says work is queued or in progress, link to that row ([Add the CLI](#cli))
     instead of restating it.
-    Revising an answer they saw, keep its title; wrap what changed in
-    <Look> (only that shows).
   - Put a link in the line that needs it (in its contents, or a Link right
     under it); never make a section of links.
   - What arrives from the board is answered in the report; in the chat say
@@ -390,10 +390,12 @@ Parts (anything else is an error):
             closed.
   Code      lang (optional; "diff" is colored). Raw until </Code>; the
             indentation of the <Code> tag is removed from its lines.
-  Look      no attributes. Wraps lines of text (and Code) inside an Item,
-            or text in a Section, a Fold or the top level: the part you
-            want the person to look at, e.g. what you changed in an answer.
-            One line works too: <Look>the new sentence</Look>. Not around
+  Look      no attributes. Wraps whole lines of text (and Code) inside
+            an Item, or text in a Section, a Fold or the top level: the
+            lines you want the person to look at, e.g. what you changed in
+            a line they have read. <Look> starts a line, </Look> starts or
+            ends one; one line works too: <Look>the new sentence</Look>.
+            Never inside a line (not around a few words of it). Not around
             a part (use look="y" on it), not around an Item's title, not
             in a Notice, not in another Look. The tags are not shown and
             change nothing in how the lines read (a tag ends a paragraph,
