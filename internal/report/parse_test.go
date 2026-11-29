@@ -514,7 +514,7 @@ func TestOpens(t *testing.T) {
 		"https://e": true, "HTTP://e": true, "myapp://some/place": true, "obsidian://open?x": true,
 		"mailto:a@b": true, "other-app://some/place": true, "x-app+1.2:y": true,
 		"javascript:alert(1)": false, "JavaScript:x": false, "data:text/html,x": false, "vbscript:x": false,
-		"file:///etc/passwd": false, "blob:https://e/1": false, "about:blank": false,
+		"file:///etc/passwd": false, "blob:https://e/1": false, "filesystem:https://e/temporary/x": false, "about:blank": false,
 		"docs/x.md": false, "#id": false, "": false, "1app://x": false, "//e": false,
 	} {
 		if got := Opens(url); got != want {

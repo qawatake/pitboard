@@ -116,7 +116,7 @@ Writing report.md:
   at the start of a line, indentation is fine; part names start with a
   capital letter). Every other line is text: paragraphs and "- " list lines
   (2 spaces per level), with inline Markdown (` + "`code`" + `, **bold**,
-  [title](url), url as on Link); [text](#id) links to the row with that id. Attributes are
+  [title](url)); [text](#id) links to the row with that id. Attributes are
   name="value"; write " as &quot;. (Text rules in full: pitboard help format.)
 
     <Notice id="reopen" at="2026-11-23 21:46">Reopen pitboard
@@ -337,6 +337,9 @@ Text (paragraphs, an Item's contents, text in a Section or Fold):
                                   or contents. The person follows it with g
                                   and its digit (1-9, the line's links in
                                   order), and comes back with g -
+    [title](url)                  a link out: a URL as on Link (check
+                                  refuses the schemes Link refuses), or a
+                                  relative path (fine, but not opened)
   Indentation counts from the first text line of the part (of an Item: its
   first line of contents). In a Section or Fold, only a first-level "- "
   line can be hidden by the person (with its nested lines); nested and
@@ -380,7 +383,7 @@ Parts (anything else is an error):
   Link      id (required), and exactly one of path (a file, shown as
             written) or url (a URL with a scheme: https://..., or an app's
             own, e.g. myapp://...; not javascript: data: vbscript:
-            file: blob: about:). One line: its title.
+            file: blob: filesystem: about:). One line: its title.
             The board shows the path or URL under the title; it does not
             open files. Put what must be read in the board in Code.
             look="y" as on Item.
