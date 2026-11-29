@@ -97,17 +97,20 @@ export const searching = (ui) => !!(ui.find && ui.find.trim());
 
 // found is what the server found for the words the comments page is
 // narrowed to (page.Found: which comments, and where the words are in
-// each), null while it is not narrowed. Whether a comment has the words
-// is the server's rule (page.Matches), never the page's.
+// each), null while it is not narrowed, or while the page for the words
+// typed now has not come yet (its marks would be the last words'). Whether
+// a comment has the words is the server's rule (page.Matches), never the
+// page's.
 export function found(page, ui) {
-  return searching(ui) && page && page.Found ? page.Found : null;
+  return searching(ui) && page && page.Found && page.Found.Query === ui.find ? page.Found : null;
 }
 
 // shownComments is the comments the comments page lists now: panelOrder,
-// only those found while it is narrowed.
+// only those found while it is narrowed (until the page for new words
+// comes, those found for the last ones).
 export function shownComments(page, ui) {
   const cs = panelOrder(page);
-  const f = found(page, ui);
+  const f = searching(ui) && page && page.Found ? page.Found : null;
   return f ? cs.filter((c) => f.N.includes(c.N)) : cs;
 }
 

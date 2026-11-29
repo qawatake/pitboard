@@ -57,6 +57,9 @@ const of = (k, u) => JSON.stringify(intentOf({ key: k, target: {} }, u, page));
 const panel = { panel: true, mode: 'comments', cur: '#l:3' };
 const lines = [
   of('/', ui({})),
+  JSON.stringify(intentOf({ key: '/', target: {} }, ui(panel), { ...page, Comments: [] })),
+  S.found(page, ui({ ...panel, find: 'x' })) !== null,
+  S.found(page, ui({ ...panel, find: 'xy' })) === null && S.navKeys(page, ui({ ...panel, find: 'xy' })).length === 2,
   of('/', ui(panel)),
   of('・', ui(panel)),
   of('/', ui({ ...panel, mode: 'editor' })),
@@ -73,7 +76,7 @@ const lines = [
 console.log(lines.join('\n'));
 `)
 	want := strings.Join([]string{
-		`null`, `{"do":"find"}`, `{"do":"find"}`, `{"do":"none"}`,
+		`{"do":"none"}`, `{"do":"none"}`, `true`, `true`, `{"do":"find"}`, `{"do":"find"}`, `{"do":"none"}`,
 		`{"do":"closePanel"}`, `{"do":"unfind"}`, `{"do":"closePanel"}`,
 		`["#l:3","#l:2","#l:1"]`, `["#l:2","#l:1"]`,
 		`#l:2`, `#l:1`, `true`, `#l:3|`,
