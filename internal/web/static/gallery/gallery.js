@@ -266,6 +266,8 @@ function facts(app) {
   for (const e of all(app, '.board strong, .notices strong')) if (e.textContent) add('style', 'bold');
   for (const e of all(app, '.board code, .notices code')) if (!e.closest('pre')) add('style', 'code');
   for (const e of all(app, '.board .link, .notices .link')) if (e.textContent) add('style', 'link');
+  // How an outside link opens (page.Opens): a new tab, or the same tab (an app's scheme).
+  for (const a of all(app, '.board a[href], .notices a[href]')) add('opens', a.target === '_blank' ? 'tab' : 'app');
   for (const e of all(app, '.board .title, .board .para, .notices .title')) {
     if ([...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) add('style', 'plain');
   }

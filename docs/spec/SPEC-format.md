@@ -55,7 +55,7 @@
 | `Item` | `id` (必須)、`state` = `todo` (既定) / `doing` / `done`、`status` (右端に出す短い語)、`note` (status の理由。開いたとき見せる)、`wait` (値は `you` だけ。人が何かしないと進まない印。`status` が黄になる。`state="done"` には付けられない)、`look` (値は `y` だけ。人に読んでほしい行。緑の `●`) | 1 行目が題、2 行目以降が開いたときの中身 (文と `Code`) | コメント / `x` |
 | `Ask` | `id` (必須)、`look` (付けてよいが意味は無い。反応待ちの黄が出る) | 1 行目が問い、続けて `Option` を 2 つ以上 | 選択肢のキー (人が答えるただ 1 つの道) / コメント |
 | `Option` | `key` (必須。英小文字 1 字、`Ask` の中で一意。viewer のキー `c` `g` `j` `k` `l` `m` `q` `r` `s` `u` `x` は不可。一覧の正はコードの `ViewerKeys`。`e` と `y` `n` は使ってよい) | 選択肢の文 (1 行) | - |
-| `Link` | `id` (必須)、`path` か `url` のどちらか 1 つ (両方・どちらも無しはエラー。`url` は `http://` `https://` のみ)、`look` (`Item` と同じ) | 題 (1 行) | コメント / `x` (開かない。enter は何もしない) |
+| `Link` | `id` (必須)、`path` か `url` のどちらか 1 つ (両方・どちらも無しはエラー。`url` は `scheme:` で始まる URL。開けない scheme (下の「開けるリンク」) はエラー)、`look` (`Item` と同じ) | 題 (1 行) | コメント / `x` (開かない。enter は何もしない) |
 | `Fold` | `title` (必須)、`id` (任意。開閉とカーソルを id で追う。無ければページ内で何番目の Fold かで追い、題の変化では閉じない)、`look` (`Item` と同じ。中身すべてで読んだかを見る) | 部品と文。閉じた状態で始まる | enter で開閉 / コメント / `x` |
 | `Code` | `lang` (任意。`diff` なら色を付ける) | 終わりのタグまで生のまま。字下げは開始タグの位置を基準に取り除く | - |
 | (文) | - | 段落と `- ` の箇条書き | `- ` の行は `x` で隠せる |
@@ -64,6 +64,7 @@
 - `id` は `[a-z0-9-]{1,16}`、ページ内で一意
 - 入れ子: `Section` と `Fold` は `Item` `Ask` `Link` `Code` `Fold` と文を持てる。`Section` の中に `Section` は不可。`Item` と `Notice` の中は文と `Code` だけ
 - `Link` は viewer の中でも外のアプリでも開かない。`→ 題` の下に、字下げしてパスか URL を薄く出す (常に見せ、折り返して `…` で切らない)。`path` は書かれたとおり、`url` は下線つきの OSC 8 ハイパーリンク
+- 開けるリンク: `Link` の `url` と文中の `[題](url)` (`#id` 以外) は、scheme が `[a-z][a-z0-9+.-]*` で、`javascript` `data` `vbscript` `file` `blob` `about` でないものだけ (大文字小文字は区別しない。判定は `internal/report` の 1 か所 (`report.Opens`) で、端末・ブラウザ・check が同じものを使う)。`http` `https` 以外 (`myapp://…` など) は、それを開くアプリがあるときだけ開く。開くアプリが無いときにどうなるかは端末・ブラウザ・OS 次第で、pitboard は何も言わない。scheme の無い文中の `[題](docs/x.md)` はエラーではないが、開かない
 
 ## 描き方
 
@@ -122,7 +123,7 @@
 
 ## check が見ること
 
-知らない部品・属性、必須の属性の欠け、`id` の重複と書式、閉じていない部品、入れ子の違反、`Notice` が 4 つ以上、`Option` が 2 つ未満、`state` の値、`ask` 属性 (廃止。どの値でも `ask="y" was removed: write an <Ask> with <Option>s instead (e.g. <Option key="a">入れる</Option> <Option key="b">見てから</Option>)`)、`wait` の値 (`you` だけ) と `done` への `wait`、`look` の値 (`y` だけ)、行へのリンク `[文](#id)` の `id` を持つ行が無い (`link to #id: no row has id "id" …`)、箇条の字下げが 2 の倍数でない (番号の下の、文の位置に揃えた字下げは除く)、4 段以上の入れ子。
+知らない部品・属性、必須の属性の欠け、`id` の重複と書式、閉じていない部品、入れ子の違反、`Notice` が 4 つ以上、`Option` が 2 つ未満、`state` の値、`ask` 属性 (廃止。どの値でも `ask="y" was removed: write an <Ask> with <Option>s instead (e.g. <Option key="a">入れる</Option> <Option key="b">見てから</Option>)`)、`wait` の値 (`you` だけ) と `done` への `wait`、`look` の値 (`y` だけ)、行へのリンク `[文](#id)` の `id` を持つ行が無い (`link to #id: no row has id "id" …`)、箇条の字下げが 2 の倍数でない (番号の下の、文の位置に揃えた字下げは除く)、4 段以上の入れ子、開けない scheme の URL (`Link` の `url` と、文中の `[題](url)`。`url "javascript:…": scheme "javascript" can't be opened (use http(s) or an app's own scheme)`)。
 行番号つきで出し、最後に `(every part, attribute and text rule: pitboard help format)` を 1 行足して、終了コード 1。viewer は、エラーのある報告でも落ちずに、読めた所までと、エラーの行を画面の上に出す。見出しは「報告に書き方の誤りがあります」。行や部品が描けずに抜けたとき (閉じていない部品、壊れたタグ、知らない部品など) だけ「(読めた所までを出しています)」を足す。
 
 ## 置き場所
