@@ -5,6 +5,8 @@ import (
 	"os"
 	"strings"
 	"testing"
+
+	"github.com/qawatake/pitboard/internal/report"
 )
 
 func TestMidCut(t *testing.T) {
@@ -317,5 +319,60 @@ func TestSameTextLinesDrawTheirOwnDigits(t *testing.T) {
 			t.Fatalf("%q not once, after the one before:\n%s", w, body)
 		}
 		at = i
+	}
+}
+
+const contentLineSrc = "<Title>題</Title>\n<Section title=\"s\">\n<Item id=\"t\" state=\"doing\" look=\"y\">作業 [PR](https://example.com/pr)\n  - 一つ目\n    - 飛ぶ: myapp://tab/x\n</Item>\n</Section>\n"
+
+// With the cursor on a line of an open Item's contents, g numbers the
+// Item's links as with the cursor on its title (1 the title's, 2 the
+// nested line's), the hint line leads with that line's URL, and its digit
+// hands the URL to the OS.
+func TestGOnAContentLine(t *testing.T) {
+	st := testStore(t)
+	os.WriteFile(st.ReportPath(), []byte(contentLineSrc), 0o644)
+	a := testApp(t, st)
+	a.render()
+	pv := a.top()
+	pv.open["t"] = true
+	var line *report.Node
+	report.WalkDeep(a.b.Report.Nodes, func(n *report.Node) {
+		if n.Text == "飛ぶ: myapp://tab/x" {
+			line = n
+		}
+	})
+	if line == nil || !line.Inner {
+		t.Fatalf("no content line: %+v", line)
+	}
+	var got []string
+	prev := startOpen
+	startOpen = func(u string) error { got = append(got, u); return nil }
+	t.Cleanup(func() { startOpen = prev })
+
+	digits := func() []string {
+		ls, _ := screen(t, a)
+		// without the cursor's >
+		return []string{strings.Replace(ls[rowOf(ls, "作業")], ">", " ", 1), strings.Replace(ls[rowOf(ls, "飛ぶ")], ">", " ", 1)}
+	}
+	pv.cur = "t"
+	a.handle(key{r: 'g'})
+	onTitle := digits()
+	a.handle(key{name: "esc"})
+	pv.cur = line.Key
+	ls, _ := screen(t, a)
+	if b := ls[len(ls)-1]; !strings.HasPrefix(strings.TrimSpace(b), "myapp://tab/x") {
+		t.Errorf("hint line %q", b)
+	}
+	a.handle(key{r: 'g'})
+	onLine := digits()
+	if !strings.Contains(onLine[0], "1PR") || !strings.Contains(onLine[1], "2myapp://tab/x") {
+		t.Fatalf("no digits with the cursor on the content line: %q", onLine)
+	}
+	if strings.Join(onLine, "\n") != strings.Join(onTitle, "\n") {
+		t.Errorf("digits differ: on the line %q, on the title %q", onLine, onTitle)
+	}
+	a.handle(key{r: '2'})
+	if strings.Join(got, " ") != "myapp://tab/x" || pv.cur != line.Key {
+		t.Errorf("opened %q, cur %q", got, pv.cur)
 	}
 }

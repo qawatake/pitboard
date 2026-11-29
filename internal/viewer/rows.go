@@ -227,8 +227,9 @@ func (a *app) rows(pv *view) []row {
 			case report.KindDoor:
 				base = cStructure
 			}
-			// While g waits, the cursor line's links carry their digits.
-			if a.jumping && n.Key == pv.cur && len(a.jumpLinks) > 0 {
+			// While g waits, the links of the cursor's row (its title's or
+			// a line of its contents') carry their digits.
+			if a.jumping && page.LinkRow(pv.nodeAt(pv.cur)) == n && len(a.jumpLinks) > 0 {
 				a.linkNums = a.b.LinkNums(n)
 				defer func() { a.linkNums = nil }()
 			}

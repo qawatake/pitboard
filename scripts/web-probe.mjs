@@ -61,7 +61,9 @@
 //              shrinks
 //   linkclick  a link out in a row's title ([text](myapp://x) or a bare
 //              myapp://y) opens its URL on a click, and the row neither
-//              opens nor closes; g and its digit open it too
+//              opens nor closes; g and its digit open it too; with the
+//              cursor on a line of an open Item's contents, g shows the
+//              Item's digits and the line's digit opens its URL
 
 import { spawn, execFileSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, rmdirSync, writeFileSync, appendFileSync, readFileSync, readdirSync, existsSync, rmSync } from 'node:fs';
@@ -188,6 +190,10 @@ ${items(30)}
 <Item id="a">前の項目</Item>
 <Item id="t">[アプリで開く](myapp://some/place) と myapp://bare/place.
   中身
+</Item>
+<Item id="c" state="doing" look="y">作業 [PR](https://example.com/pr)
+  - 一つ目
+    - 飛ぶ: myapp://tab/x
 </Item>
 </Section>
 `,
@@ -705,6 +711,15 @@ tests.linkclick = async () => {
   check('linkclick: g 2 opens the bare URL', (await opened()).at(-1) === 'myapp://bare/place', JSON.stringify(await opened()));
   await key('Enter', 350);
   check('linkclick: enter opens the row (the check above sees an open row)', await isOpen(), 'no open row after enter');
+  // The cursor on a nested line of an open Item's contents.
+  check('linkclick: set up (content line)', await goTo('作業', 10), 'never reached the Item');
+  await key('Enter', 350);
+  check('linkclick: set up (content line)', await goTo('飛ぶ', 10), 'never reached the content line');
+  await key('g');
+  const shown = await ev(`return [...document.querySelectorAll('.linknum')].filter((e) => e.getClientRects().length).map((e) => e.textContent + e.nextSibling.textContent)`);
+  check('linkclick: g on a content line shows the Item\'s digits', JSON.stringify(shown) === '["1PR","2myapp://tab/x"]', JSON.stringify(shown));
+  await key('2');
+  check('linkclick: its digit opens the line\'s URL', (await opened()).at(-1) === 'myapp://tab/x', JSON.stringify(await opened()));
 };
 
 for (const [name, run] of Object.entries(tests)) {

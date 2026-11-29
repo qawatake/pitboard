@@ -106,8 +106,11 @@ export function row(cx, t, opts, add) {
   }
   if (cx.collect) cx.collect.push(...(c.lines || []));
   if (c.kids) patch(c.kids, cx.things(t.Kids));
-  // While g waits, the cursor line's links show their digits.
-  c.box.classList.toggle('nums', cx.ui.mode === 'goto' && cx.ui.cur === t.Key && !!(t.Links || []).length);
+  // While g waits, the links of the cursor's row show their digits, the
+  // cursor on its title or on a line of its contents (whose keys are
+  // the row's key and "/": page.LinkRow).
+  const cur = cx.ui.cur || '';
+  c.box.classList.toggle('nums', cx.ui.mode === 'goto' && (cur === t.Key || cur.startsWith(t.Key + '/')) && !!(t.Links || []).length);
   cx.rows.set(t.Key, c.box);
   return c.box;
 }

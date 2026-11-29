@@ -277,3 +277,46 @@ func TestSameTextLinesGetTheirOwnDigits(t *testing.T) {
 		t.Errorf("span digits %v", nums)
 	}
 }
+
+// A line of a row's contents has the row's links (the same digits as on
+// the title, for the browser's g list and digit), its spans its own
+// digits, and goes where its own link out does.
+func TestContentLineHasItsRowsLinks(t *testing.T) {
+	b := open(t, "<Title>題</Title>\n<Section title=\"s\">\n<Item id=\"t\" state=\"doing\" look=\"y\">作業 [PR](https://example.com/pr)\n  - 一つ目\n    - 飛ぶ: myapp://tab/x\n</Item>\n</Section>\n")
+	it := find(b.Page(false).Things, "t")
+	var line *Thing
+	var walk func(ts []*Thing)
+	walk = func(ts []*Thing) {
+		for _, c := range ts {
+			if c.Node != nil && c.Node.Text == "飛ぶ: myapp://tab/x" {
+				line = c
+			}
+			walk(c.Subs)
+		}
+	}
+	walk(it.Body)
+	if line == nil {
+		t.Fatal("no content line")
+	}
+	if !slices.Equal(line.Links, it.Links) || len(line.Links) != 2 || line.Links[1].URL != "myapp://tab/x" || line.Links[1].Num != 2 {
+		t.Errorf("links %+v, the row's %+v", line.Links, it.Links)
+	}
+	var nums []int
+	for _, s := range line.Title {
+		if s.Style == StyleLink {
+			nums = append(nums, s.Num)
+		}
+	}
+	if !slices.Equal(nums, []int{2}) {
+		t.Errorf("span digits %v", nums)
+	}
+	if line.Dest == nil || *line.Dest != (Dest{URL: "myapp://tab/x", Opens: OpensApp}) {
+		t.Errorf("dest %+v", line.Dest)
+	}
+	if it.Dest == nil || it.Dest.Word != "g で 2 つのリンク" {
+		t.Errorf("the row's dest %+v", it.Dest)
+	}
+	if d := b.DestOf(report.ByID(b.Report.Nodes, "t").Body[0]); d != nil {
+		t.Errorf("a content line with no link: dest %+v", d)
+	}
+}

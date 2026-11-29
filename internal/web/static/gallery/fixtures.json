@@ -2291,7 +2291,14 @@
            "Hide": false,
            "Read": false
           },
-          "Token": "tok-Line|reply\nページの左の余白に置く。題の文の左端は見出しとそろえる。作業は [ブラウザ版を部品に分ける](#web) で。"
+          "Token": "tok-Line|reply\nページの左の余白に置く。題の文の左端は見出しとそろえる。作業は [ブラウザ版を部品に分ける](#web) で。",
+          "Links": [
+           {
+            "Text": "ブラウザ版を部品に分ける",
+            "Target": "web",
+            "Num": 1
+           }
+          ]
          }
         ],
         "Links": [
@@ -2961,7 +2968,36 @@
            "Hide": false,
            "Read": false
           },
-          "Token": "tok-Line|refs\n差分は [プルリクエスト 2](https://example.com/pull/2)、画面は [アプリ](myapp://some/place) で。"
+          "Token": "tok-Line|refs\n差分は [プルリクエスト 2](https://example.com/pull/2)、画面は [アプリ](myapp://some/place) で。",
+          "Links": [
+           {
+            "Text": "設計メモ",
+            "Target": "",
+            "URL": "https://example.com/design",
+            "Opens": "tab",
+            "InText": true,
+            "Num": 1
+           },
+           {
+            "Text": "プルリクエスト 2",
+            "Target": "",
+            "URL": "https://example.com/pull/2",
+            "Opens": "tab",
+            "InText": true,
+            "Num": 2
+           },
+           {
+            "Text": "アプリ",
+            "Target": "",
+            "URL": "myapp://some/place",
+            "Opens": "app",
+            "InText": true,
+            "Num": 3
+           }
+          ],
+          "Dest": {
+           "Word": "g で 2 つのリンク"
+          }
          }
         ],
         "Links": [
@@ -3038,7 +3074,21 @@
            "Hide": false,
            "Read": false
           },
-          "Token": "tok-Line|memo\n[設計メモ](https://example.com/design/a/long/path/that/keeps/going/until/it/overflows)"
+          "Token": "tok-Line|memo\n[設計メモ](https://example.com/design/a/long/path/that/keeps/going/until/it/overflows)",
+          "Links": [
+           {
+            "Text": "設計メモ",
+            "Target": "",
+            "URL": "https://example.com/design/a/long/path/that/keeps/going/until/it/overflows",
+            "Opens": "tab",
+            "InText": true,
+            "Num": 1
+           }
+          ],
+          "Dest": {
+           "URL": "https://example.com/design/a/long/path/that/keeps/going/until/it/overflows",
+           "Opens": "tab"
+          }
          }
         ],
         "Links": [
@@ -4297,6 +4347,11 @@
         "Do": "comment",
         "Key": "c",
         "Word": "行に書く"
+       },
+       {
+        "Do": "link",
+        "Key": "g 1",
+        "Word": "↗ 設計メモ"
        }
       ],
       "Options": null,
@@ -4309,6 +4364,11 @@
         "Do": "comment",
         "Key": "c",
         "Word": "行に書く"
+       },
+       {
+        "Do": "link",
+        "Key": "g 1",
+        "Word": "↗ 設計メモ"
        }
       ],
       "Options": null,
@@ -4807,6 +4867,11 @@
         "Do": "comment",
         "Key": "c",
         "Word": "行に書く"
+       },
+       {
+        "Do": "link",
+        "Key": "g 1",
+        "Word": "→ ブラウザ版を部品に分ける"
        }
       ],
       "Options": null,
@@ -4819,6 +4884,11 @@
         "Do": "comment",
         "Key": "c",
         "Word": "行に書く"
+       },
+       {
+        "Do": "link",
+        "Key": "g 1",
+        "Word": "→ ブラウザ版を部品に分ける"
        }
       ],
       "Options": null,
@@ -5873,6 +5943,11 @@
        "Do": "comment",
        "Key": "c",
        "Word": "行に書く"
+      },
+      {
+       "Do": "link",
+       "Key": "g 1",
+       "Word": "↗ 設計メモ"
       }
      ],
      "Options": null,
@@ -6107,6 +6182,11 @@
        "Do": "comment",
        "Key": "c",
        "Word": "行に書く"
+      },
+      {
+       "Do": "link",
+       "Key": "g 1",
+       "Word": "→ ブラウザ版を部品に分ける"
       }
      ],
      "Options": null,
@@ -6774,6 +6854,11 @@
        "Do": "comment",
        "Key": "c",
        "Word": "行に書く"
+      },
+      {
+       "Do": "link",
+       "Key": "g 1",
+       "Word": "↗ 設計メモ"
       }
      ],
      "Options": null,
@@ -7013,6 +7098,11 @@
        "Do": "comment",
        "Key": "c",
        "Word": "行に書く"
+      },
+      {
+       "Do": "link",
+       "Key": "g 1",
+       "Word": "→ ブラウザ版を部品に分ける"
       }
      ],
      "Options": null,
@@ -11195,7 +11285,21 @@
          "Hide": false,
          "Read": false
         },
-        "Token": "tok-Line|long\nhttps://example.com/a/very/long/path/that/has/no/spaces/at/all/and/keeps/going/for/a/while/until/it/overflows/the/box"
+        "Token": "tok-Line|long\nhttps://example.com/a/very/long/path/that/has/no/spaces/at/all/and/keeps/going/for/a/while/until/it/overflows/the/box",
+        "Links": [
+         {
+          "Text": "https://example.com/a/very/long/path/that/has/no/spaces/at/all/and/keeps/going/for/a/while/until/it/overflows/the/box",
+          "Target": "",
+          "URL": "https://example.com/a/very/long/path/that/has/no/spaces/at/all/and/keeps/going/for/a/while/until/it/overflows/the/box",
+          "Opens": "tab",
+          "InText": true,
+          "Num": 1
+         }
+        ],
+        "Dest": {
+         "URL": "https://example.com/a/very/long/path/that/has/no/spaces/at/all/and/keeps/going/for/a/while/until/it/overflows/the/box",
+         "Opens": "tab"
+        }
        }
       ],
       "Jump": 1,
@@ -11340,7 +11444,21 @@
            "Hide": false,
            "Read": false
           },
-          "Token": "tok-Line|url\nhttps://example.com/a/very/long/path/that/has/no/spaces/at/all/and/keeps/going/for/a/while/until/it/overflows/the/box ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJK"
+          "Token": "tok-Line|url\nhttps://example.com/a/very/long/path/that/has/no/spaces/at/all/and/keeps/going/for/a/while/until/it/overflows/the/box ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJK",
+          "Links": [
+           {
+            "Text": "https://example.com/a/very/long/path/that/has/no/spaces/at/all/and/keeps/going/for/a/while/until/it/overflows/the/box",
+            "Target": "",
+            "URL": "https://example.com/a/very/long/path/that/has/no/spaces/at/all/and/keeps/going/for/a/while/until/it/overflows/the/box",
+            "Opens": "tab",
+            "InText": true,
+            "Num": 1
+           }
+          ],
+          "Dest": {
+           "URL": "https://example.com/a/very/long/path/that/has/no/spaces/at/all/and/keeps/going/for/a/while/until/it/overflows/the/box",
+           "Opens": "tab"
+          }
          },
          {
           "Kind": "list",
@@ -11360,7 +11478,17 @@
            "Hide": false,
            "Read": false
           },
-          "Token": "tok-Line|url\n箇条の中の長い列 ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZ"
+          "Token": "tok-Line|url\n箇条の中の長い列 ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZ",
+          "Links": [
+           {
+            "Text": "https://example.com/a/very/long/path/that/has/no/spaces/at/all/and/keeps/going/for/a/while/until/it/overflows/the/box",
+            "Target": "",
+            "URL": "https://example.com/a/very/long/path/that/has/no/spaces/at/all/and/keeps/going/for/a/while/until/it/overflows/the/box",
+            "Opens": "tab",
+            "InText": true,
+            "Num": 1
+           }
+          ]
          },
          {
           "Kind": "code",
@@ -11376,6 +11504,16 @@
           "Token": "tok-Line|url\nconst veryLongLine = \"a code line that is much longer than the box it sits in, and scrolls inside its own box only, never clipped\";",
           "Code": [
            "const veryLongLine = \"a code line that is much longer than the box it sits in, and scrolls inside its own box only, never clipped\";"
+          ],
+          "Links": [
+           {
+            "Text": "https://example.com/a/very/long/path/that/has/no/spaces/at/all/and/keeps/going/for/a/while/until/it/overflows/the/box",
+            "Target": "",
+            "URL": "https://example.com/a/very/long/path/that/has/no/spaces/at/all/and/keeps/going/for/a/while/until/it/overflows/the/box",
+            "Opens": "tab",
+            "InText": true,
+            "Num": 1
+           }
           ]
          }
         ],
@@ -11980,6 +12118,11 @@
         "Do": "comment",
         "Key": "c",
         "Word": "行に書く"
+       },
+       {
+        "Do": "link",
+        "Key": "g 1",
+        "Word": "↗ https://example…"
        }
       ],
       "Options": null,
@@ -11992,6 +12135,11 @@
         "Do": "comment",
         "Key": "c",
         "Word": "行に書く"
+       },
+       {
+        "Do": "link",
+        "Key": "g 1",
+        "Word": "↗ https://example…"
        }
       ],
       "Options": null,
@@ -12134,6 +12282,11 @@
         "Do": "comment",
         "Key": "c",
         "Word": "行に書く"
+       },
+       {
+        "Do": "link",
+        "Key": "g 1",
+        "Word": "↗ https://example…"
        }
       ],
       "Options": null,
@@ -12146,6 +12299,11 @@
         "Do": "comment",
         "Key": "c",
         "Word": "行に書く"
+       },
+       {
+        "Do": "link",
+        "Key": "g 1",
+        "Word": "↗ https://example…"
        }
       ],
       "Options": null,
@@ -12160,6 +12318,11 @@
         "Do": "comment",
         "Key": "c",
         "Word": "行に書く"
+       },
+       {
+        "Do": "link",
+        "Key": "g 1",
+        "Word": "↗ https://example…"
        }
       ],
       "Options": null,
@@ -12172,6 +12335,11 @@
         "Do": "comment",
         "Key": "c",
         "Word": "行に書く"
+       },
+       {
+        "Do": "link",
+        "Key": "g 1",
+        "Word": "↗ https://example…"
        }
       ],
       "Options": null,
@@ -12186,6 +12354,11 @@
         "Do": "comment",
         "Key": "c",
         "Word": "行に書く"
+       },
+       {
+        "Do": "link",
+        "Key": "g 1",
+        "Word": "↗ https://example…"
        }
       ],
       "Options": null,
@@ -12198,6 +12371,11 @@
         "Do": "comment",
         "Key": "c",
         "Word": "行に書く"
+       },
+       {
+        "Do": "link",
+        "Key": "g 1",
+        "Word": "↗ https://example…"
        }
       ],
       "Options": null,
