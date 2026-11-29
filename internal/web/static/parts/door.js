@@ -1,7 +1,7 @@
-// Link: one line, its title. A URL that opens (the server says so:
-// t.Opens) makes the title itself the link, underlined: a click on it
+// Door: one line, its title. A URL that opens (the server says so:
+// t.Opens) makes the title look as a link does, underlined: a click on it
 // opens it (data-href: the row's button holds the title, so it is a span
-// the click still finds, as a row link's is), and while g waits its digit
+// the click still finds, as a jump's is), and while g waits its digit
 // goes before it. A path's title is not underlined: the viewer does not
 // open it. Where it goes shows at the left of the bar while the cursor is
 // on it (layers/bar.js), so the line is the same wherever the cursor is.
@@ -21,7 +21,7 @@ export function draw(cx, t, opts) {
   });
 }
 
-export const covers = {"kind": {"link": ["path"]}, "opens": {"tab": ["URL, reacted n, waiting"], "app": ["own scheme (an app)"]}};
+export const covers = {"kind": {"door": ["path"]}, "opens": {"tab": ["URL, reacted n, waiting"], "app": ["own scheme (an app)"]}};
 
 export const variants = [
   { name: 'path', pick: 'spec' },

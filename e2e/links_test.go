@@ -18,9 +18,9 @@ const linksReport = `<Title>題</Title>
 </Fold>
 `
 
-// FEAT26: g numbers the cursor line's row links 1 2 … (only that line's);
+// FEAT26: g numbers the cursor line's jumps 1 2 … (only that line's);
 // the digit goes to the row, opening the Fold around it; g - comes back.
-func TestRowLinksJumpAndBack(t *testing.T) {
+func TestJumpsAndBack(t *testing.T) {
 	t.Parallel()
 	v, _ := open(t, linksReport, 80, 24, "順番は？")
 	v.WaitCursorOn("順番は？")

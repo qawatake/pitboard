@@ -8,7 +8,7 @@ import (
 )
 
 // ViewKey is what a line says, for "unread": what hiding goes by
-// (report.HideKey), plus its note, an Ask's options and a Link's target;
+// (report.HideKey), plus its note, an Ask's options and a Door's target;
 // for a Fold, everything it holds. Not an Item's contents: what the AI
 // wants looked at in them, it wraps in <Look> (LookKey). "" for lines
 // that are never unread (text, headings).

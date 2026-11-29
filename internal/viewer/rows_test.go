@@ -85,7 +85,7 @@ func TestTitlesWrapAndRightPartsStayWhole(t *testing.T) {
 			i++
 		}
 	}
-	fmt.Fprintf(&src, "<Link id=\"l\" path=\"x\">%s</Link>\n", titles[3])
+	fmt.Fprintf(&src, "<Door id=\"l\" path=\"x\">%s</Door>\n", titles[3])
 	src.WriteString("- " + titles[1] + "\n</Section>\n")
 	for w := 20; w <= 200; w += 3 {
 		st := testStore(t)

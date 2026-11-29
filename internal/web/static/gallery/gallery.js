@@ -275,7 +275,7 @@ function facts(app) {
   for (const e of all(app, '.board .link, .notices .link')) if (e.textContent) add('style', 'link');
   // How an outside link opens (page.Opens): a new tab, or the same tab (an app's scheme).
   for (const a of all(app, '.board a[href], .notices a[href]')) add('opens', a.target === '_blank' ? 'tab' : 'app');
-  // A Link's title: a span the click opens (data-href), marked the same way.
+  // A Door's title: a span the click opens (data-href), marked the same way.
   for (const a of all(app, '.board [data-href], .notices [data-href]')) add('opens', a.dataset.opens);
   for (const e of all(app, '.board .title, .board .para, .notices .title')) {
     if ([...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) add('style', 'plain');
@@ -452,7 +452,7 @@ moduleSection('pages', pages, 'layer');
 await document.fonts.ready;
 await Promise.all([...document.images].map((i) => i.decode().catch(() => {})));
 
-// opening is every URL the fixtures mark as opening (a Span's or a Link's
+// opening is every URL the fixtures mark as opening (a Span's or a Door's
 // Opens).
 const opening = new Set();
 (function walk(v) {

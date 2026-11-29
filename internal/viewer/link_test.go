@@ -27,15 +27,15 @@ func TestMidCut(t *testing.T) {
 const linkSrc = `<Title>題</Title>
 <Section title="s">
 <Item id="a">前</Item>
-<Link id="u" url="https://example.com/owner/repo/pull/12345/files/and/more/and/more">PR</Link>
-<Link id="p" path="docs/x.md">パス</Link>
+<Door id="u" url="https://example.com/owner/repo/pull/12345/files/and/more/and/more">PR</Door>
+<Door id="p" path="docs/x.md">パス</Door>
 </Section>
 `
 
-// g on a Link with a URL: the digit before its title, 1 ↗ in the list;
+// g on a Door with a URL: the digit before its title, 1 ↗ in the list;
 // the digit hands the URL to the OS (startOpen) and nothing moves, nor is
 // it remembered for g -. A command that cannot start is said.
-func TestLinkDigitOpensItsURL(t *testing.T) {
+func TestDoorDigitOpensItsURL(t *testing.T) {
 	st := testStore(t)
 	os.WriteFile(st.ReportPath(), []byte(linkSrc), 0o644)
 	a := testApp(t, st)
@@ -79,7 +79,7 @@ func TestLinkDigitOpensItsURL(t *testing.T) {
 		t.Errorf("msg %q", a.msg)
 	}
 
-	// A path's Link: no digit, nothing to open.
+	// A path's Door: no digit, nothing to open.
 	a.msg = ""
 	pv.cur = "p"
 	a.handle(key{r: 'g'})
@@ -88,13 +88,13 @@ func TestLinkDigitOpensItsURL(t *testing.T) {
 	}
 }
 
-// A row link in a Link's title stays the row's: the URL's OSC 8 and
+// A jump in a Door's title stays the row's: the URL's OSC 8 and
 // underline cover the rest of the title, not it (a click on it is not the
 // URL's, as in the browser). The digit opens what the OSC 8 carries
 // (safeURL).
-func TestLinkTitleRowLinkAndSafeURL(t *testing.T) {
+func TestDoorTitleJumpAndSafeURL(t *testing.T) {
 	st := testStore(t)
-	os.WriteFile(st.ReportPath(), []byte("<Title>題</Title>\n<Section title=\"s\">\n<Item id=\"a\">前</Item>\n<Link id=\"u\" url=\"myapp://x\x01y\">開く [前の行](#a)</Link>\n</Section>\n"), 0o644)
+	os.WriteFile(st.ReportPath(), []byte("<Title>題</Title>\n<Section title=\"s\">\n<Item id=\"a\">前</Item>\n<Door id=\"u\" url=\"myapp://x\x01y\">開く [前の行](#a)</Door>\n</Section>\n"), 0o644)
 	a := testApp(t, st)
 	a.render()
 	pv := a.top()
@@ -124,11 +124,11 @@ const inlineSrc = `<Title>題</Title>
 <Item id="two">ふたつ [PR](https://example.com/pull/1)
   [アプリ](myapp://some/place) と [パス](docs/x.md)
 </Item>
-<Link id="l" url="https://example.com/l">題 [外](myapp://x)</Link>
+<Door id="l" url="https://example.com/l">題 [外](myapp://x)</Door>
 </Section>
 `
 
-// A link out in the text is drawn as a Link's URL is (underlined, OSC 8
+// A link out in the text is drawn as a Door's URL is (underlined, OSC 8
 // to its URL; one with no scheme only colored), and opens the same way:
 // g and its digit hand its URL to the OS, nothing moving. With one, the
 // hint line leads with its URL; with more, only how many, and the g list
@@ -198,7 +198,7 @@ func TestInlineLinkOut(t *testing.T) {
 		t.Fatalf("opened %q", got)
 	}
 
-	// In a Link's title, a link out is its own URL's, not the Link's.
+	// In a Door's title, a link out is its own URL's, not the Door's.
 	n := pv.nodeAt("l")
 	for _, c := range a.linkTitle(pv, n, a.inline(n.Text, cStructure)) {
 		want := "https://example.com/l"
@@ -212,7 +212,7 @@ func TestInlineLinkOut(t *testing.T) {
 	pv.cur = "l"
 	ls, _ = screen(t, a)
 	if b := ls[len(ls)-1]; !strings.Contains(b, "example.com/l") {
-		t.Errorf("a Link's hint line %q", b)
+		t.Errorf("a Door's hint line %q", b)
 	}
 }
 

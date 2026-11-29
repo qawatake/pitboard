@@ -69,7 +69,7 @@ const (
 	KindItem
 	KindAsk
 	KindOption // an Ask's option
-	KindLink
+	KindDoor
 	KindFold
 	KindPara // a paragraph (Head: a small heading)
 	KindList // a list line ("- " or numbered; Subs nested under it)
@@ -92,7 +92,7 @@ type Span struct {
 	Text  string
 	Style Style
 	URL   string
-	// Target is, on a row link ([text](#id) to a row in the report), the
+	// Target is, on a jump ([text](#id) to a row in the report), the
 	// row's id (URL is then ""); Num the digit g follows it with, on the
 	// line's own links (0: none). A link to a row no longer there is plain.
 	Target string `json:",omitempty"`
@@ -165,9 +165,9 @@ type Thing struct {
 	Right Right     `json:",omitzero"`
 	State string    `json:",omitempty"` // an Item's: todo, doing, done
 	Note  string    `json:",omitempty"` // an Item's note: why its status (shown when opened)
-	Path  string    `json:",omitempty"` // a Link's file path, as written
-	URL   string    `json:",omitempty"` // a Link's URL
-	Opens Opens     `json:",omitempty"` // how a Link's URL opens (OpensOf)
+	Path  string    `json:",omitempty"` // a Door's file path, as written
+	URL   string    `json:",omitempty"` // a Door's URL
+	Opens Opens     `json:",omitempty"` // how a Door's URL opens (OpensOf)
 	At    time.Time `json:",omitzero"`  // a Notice's: when the AI put it up
 	// Comments are the comments written on it: those the AI is not done
 	// with, oldest first, then those done (Finished), oldest first. Under
@@ -203,7 +203,7 @@ type Thing struct {
 	// JumpKey the letter g goes there with (JumpLetter).
 	Jump    int    `json:",omitempty"`
 	JumpKey string `json:",omitempty"`
-	// Links are a stop's row links, in order (see LinksOf).
+	// Links are a stop's jumps, in order (see LinksOf).
 	Links []Link `json:",omitempty"`
 	// Dest is where the line goes, shown at the left of the bar while the
 	// cursor is on it (DestOf; nil none).
@@ -361,7 +361,7 @@ func EmptySection(n *report.Node) bool {
 var kinds = map[report.Kind]Kind{
 	report.KindNotice: KindNotice, report.KindTitle: KindTitle, report.KindSection: KindSection,
 	report.KindTodo: KindItem, report.KindDoing: KindItem, report.KindDone: KindItem,
-	report.KindQuestion: KindAsk, report.KindChoice: KindOption, report.KindLink: KindLink,
+	report.KindQuestion: KindAsk, report.KindChoice: KindOption, report.KindDoor: KindDoor,
 	report.KindDetails: KindFold, report.KindPara: KindPara, report.KindPlain: KindList,
 	report.KindCode: KindCode,
 }
@@ -477,7 +477,7 @@ func (b *Board) comment(t *board.Thought) *Comment {
 	return c
 }
 
-// rowLinks makes the row links among spans what they are: a link to a
+// rowLinks makes the jumps among spans what they are: a link to a
 // row in the report gets its Target (and its digit from nums); one to a
 // row no longer there is plain text. A link out that opens gets its
 // digit (nums by URL).

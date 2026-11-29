@@ -97,7 +97,7 @@ func TestHelpKeepsWhatEverySessionNeeds(t *testing.T) {
 		"doing 186 (12m):",
 		// Answers and links.
 		"One answer Item may cover several thoughts", "drop an\n    answer the person replied to",
-		"never make a section of links",
+		"never make a section of them",
 		// Lines of 'changes' every session sees.
 		`'on fold "TITLE"' on a Fold without`, "unhide: they want to see it",
 	} {

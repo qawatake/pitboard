@@ -15,7 +15,7 @@ const (
 
 // SignOf is the mark at the head of a line the person points at, as it is
 // drawn closed (open false) or open: ▸ / ▾ when it opens, ✓ a done Item,
-// ? an Ask, → a Link, · an Item with nothing to open, ! a notice that does
+// ? an Ask, → a Door, · an Item with nothing to open, ! a notice that does
 // not open, ⌀ a hidden line, and a list line's own (its number, - or ·).
 func SignOf(n *report.Node, canOpen, open, hidden bool) string {
 	switch {
@@ -27,7 +27,7 @@ func SignOf(n *report.Node, canOpen, open, hidden bool) string {
 		return SignClosed
 	case n.Kind == report.KindNotice:
 		return "!"
-	case n.Kind == report.KindLink:
+	case n.Kind == report.KindDoor:
 		return "→"
 	case n.Kind == report.KindDone:
 		return "✓"

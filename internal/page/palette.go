@@ -28,7 +28,7 @@ var Palette = []struct{ Name, Label string }{
 	{ColorNeed, "黄: あなたの手が要る (人待ちの ●・未送信・断り)"},
 	{ColorMove, "緑: 動いている (作業中・対応中)・未読の ●・足した行"},
 	{ColorQuiet, "薄い: 済んだ・AI 待ち・添え書き"},
-	{ColorStructure, "青: 見出し・リンク・カーソル・g の字"},
+	{ColorStructure, "青: 見出し・リンク・ジャンプ・カーソル・g の字"},
 	{ColorYours, "青緑: あなたが入れたもの (答えのキー・選んだ答え)"},
 	{ColorBad, "赤: 誤り・消した行"},
 }

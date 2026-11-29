@@ -61,8 +61,8 @@
 //              shrinks
 //   still      the cursor changes how a line looks, never where it is: on
 //              every line in turn, no row or line moves or changes size
-//              (Links, links in text, look="y", an answered Ask; 390, 640,
-//              1280), and a one-line bar keeps its height (a Link's
+//              (Doors, links in text, look="y", an answered Ask; 390, 640,
+//              1280), and a one-line bar keeps its height (a Door's
 //              destination no taller than a key)
 //   linkclick  a link out in a row's title ([text](myapp://x) or a bare
 //              myapp://y) opens its URL on a click, and the row neither
@@ -210,13 +210,13 @@ ${items(30)}
 <Item id="t">[アプリで開く](myapp://some/place) と myapp://bare/place と **太字** の題。これも長めにして折り返しを見る
   中身の [リンク](myapp://body/place) と myapp://body/bare
 </Item>
-<Link id="l1" url="myapp://door/one">外へのリンクの行で、題が長めのもの、狭い画面では入りきらないかもしれない</Link>
-<Link id="l2" path="docs/spec/SPEC.md" look="y">ファイルへのリンク</Link>
-<Link id="l3" url="https://example.com/x">短いリンク</Link>
+<Door id="l1" url="myapp://door/one">外へのリンクの行で、題が長めのもの、狭い画面では入りきらないかもしれない</Door>
+<Door id="l2" path="docs/spec/SPEC.md" look="y">ファイルへのリンク</Door>
+<Door id="l3" url="https://example.com/x">短いリンク</Door>
 <Item id="s" status="作業中">状態のある行</Item>
 <Fold title="折りたたみ" look="y">
 <Item id="k">中の項目</Item>
-<Link id="l4" url="myapp://door/inner">中のリンク</Link>
+<Door id="l4" url="myapp://door/inner">中のリンク</Door>
 </Fold>
 </Section>
 `,
@@ -722,9 +722,9 @@ tests.resize = async () => {
 tests.still = async () => {
   // The cursor changes how a line looks, never where it is: with the
   // cursor on each line in turn, every row and line keeps its place and
-  // size (a Link, links and bare URLs in text, look="y" rows, an answered
+  // size (a Door, links and bare URLs in text, look="y" rows, an answered
   // Ask; narrow and wide). The bar under the page keeps its height too
-  // where it takes one line (900px and more): a Link's destination is no
+  // where it takes one line (900px and more): a Door's destination is no
   // taller than a key, so it never moves the bar's top (the page's
   // visible bottom, which j and k scroll by).
   const RECTS = `const top = document.querySelector('.board').getBoundingClientRect().top; const out = {};

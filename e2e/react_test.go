@@ -103,7 +103,7 @@ const reactReport = `<Title>題</Title>
     <Option key="a">A案</Option>
     <Option key="b">B案</Option>
   </Ask>
-  <Link id="lnk" path="docs/x.md">リンクの題</Link>
+  <Door id="lnk" path="docs/x.md">Door の題</Door>
   <Item id="read" look="y">読んでほしい</Item>
   <Item id="last">最後の項目</Item>
 </Section>
@@ -196,12 +196,12 @@ func TestAnswerYesNo(t *testing.T) {
 		t.Errorf("the viewer changed report.md")
 	}
 
-	t.Run("not on a Link: y is no key there", func(t *testing.T) {
-		v.In(t).MoveTo("リンクの題")
+	t.Run("not on a Door: y is no key there", func(t *testing.T) {
+		v.In(t).MoveTo("Door の題")
 		v.Keys("y")
 		v.Sync()
 		if rs := ss.records("react"); len(rs) != 2 {
-			t.Errorf("y on a Link recorded: %v", rs)
+			t.Errorf("y on a Door recorded: %v", rs)
 		}
 	})
 

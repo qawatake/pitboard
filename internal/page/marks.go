@@ -235,7 +235,7 @@ func (b *Board) UnreadIn(n *report.Node) []*report.Node {
 		}
 		rec(n.Kids)
 		looks(report.Looks(n.Kids)) // in its text, and in the Items it holds
-	case n.Kind != report.KindQuestion && n.Kind != report.KindLink:
+	case n.Kind != report.KindQuestion && n.Kind != report.KindDoor:
 		looks(report.LooksIn(n)) // an Item's
 	}
 	return out

@@ -180,8 +180,8 @@ const partsReport = `<Title>題</Title>
   <Item id="d" state="doing">動いている</Item>
   <Item id="d2" state="doing" status="半分">動いている2</Item>
   <Item id="q" status="queued">並んでいる</Item>
-  <Link id="p" path="docs/x.md">パスのリンク</Link>
-  <Link id="u" url="https://example.com/a/very/long/url/that/should/wrap/and/never/be/cut/at/all">URLのリンク</Link>
+  <Door id="p" path="docs/x.md">パスの Door</Door>
+  <Door id="u" url="https://example.com/a/very/long/url/that/should/wrap/and/never/be/cut/at/all">URL の Door</Door>
 </Section>
 <Fold title="外">
   <Item id="in1">中の項目</Item>
@@ -195,7 +195,7 @@ const partsReport = `<Title>題</Title>
 // SPEC-format.md "部品" and "描き方".
 func TestRenderParts(t *testing.T) {
 	t.Parallel()
-	v, _ := open(t, partsReport, 40, 50, "パスのリンク")
+	v, _ := open(t, partsReport, 40, 50, "パスの Door")
 
 	t.Run("Section heading in bold blue", func(t *testing.T) {
 		v.In(t)
@@ -241,20 +241,20 @@ func TestRenderParts(t *testing.T) {
 			}
 		}
 	})
-	t.Run("Link is one line: its title, the URL's underlined, the path's not", func(t *testing.T) {
+	t.Run("Door is one line: its title, the URL's underlined, the path's not", func(t *testing.T) {
 		v.In(t)
-		r := rowOf(t, v, "パスのリンク")
-		if !strings.Contains(v.Line(r+1), "URLのリンク") {
-			t.Errorf("something under the Link:\n%s", v.dump())
+		r := rowOf(t, v, "パスの Door")
+		if !strings.Contains(v.Line(r+1), "URL の Door") {
+			t.Errorf("something under the Door:\n%s", v.dump())
 		}
 		if strings.Contains(v.Screen(), "example.com") {
 			t.Errorf("the URL is drawn in the report:\n%s", v.dump())
 		}
-		wantColor(t, v, "パスのリンク", "blue")
-		if r, c := v.Find("パスのリンク"); v.AttrAt(r, c).ul {
+		wantColor(t, v, "パスの Door", "blue")
+		if r, c := v.Find("パスの Door"); v.AttrAt(r, c).ul {
 			t.Errorf("a path's title is underlined")
 		}
-		if r, c := v.Find("URLのリンク"); !v.AttrAt(r, c).ul {
+		if r, c := v.Find("URL の Door"); !v.AttrAt(r, c).ul {
 			t.Errorf("a URL's title is not underlined")
 		}
 		if !strings.Contains(v.Raw(), "\x1b]8;;https://example.com/a/very/long/url/that/should/wrap/and/never/be/cut/at/all\x1b\\") {
