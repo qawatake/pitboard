@@ -76,10 +76,11 @@ export function intentOf(e, ui, page) {
       if (ui.panel) return ui.mode === 'editor' ? { do: 'none' } : { do: 'closePanel' };
       break;
     // / searches the comments, on the comments page only, when there is
-    // one. Elsewhere it does nothing: the page takes it (the browser's
-    // own find is never started).
+    // one (else it does nothing there). On the report it is not the
+    // page's: the browser's own (its find, in Firefox).
     case '/':
-      return ui.panel && ui.mode === 'comments' && (page.Comments || []).length ? { do: 'find' } : { do: 'none' };
+      if (!ui.panel) return null;
+      return ui.mode === 'comments' && (page.Comments || []).length ? { do: 'find' } : { do: 'none' };
     // esc on an answered Ask takes the answer back (the server's guard
     // says; elsewhere it does nothing).
     // On the comments page it goes back to the report.
