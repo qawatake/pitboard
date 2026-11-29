@@ -276,6 +276,21 @@ func (a *app) editorAt(rows []row, ends map[string]int, key string) (at, head, i
 			}
 		}
 	}
+	if at < 0 {
+		// A line of text (the title, a heading, a paragraph, a line of an
+		// opened body, code) has no end of its own: it ends where its
+		// rows do (the first, and the rest of it wrapped).
+		for i, r := range rows {
+			if r.key != key {
+				continue
+			}
+			head, at = i, i+1
+			for at < len(rows) && rows[at].cont {
+				at++
+			}
+			break
+		}
+	}
 	if head < 0 {
 		head = at
 	}
