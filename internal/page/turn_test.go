@@ -22,7 +22,7 @@ func rewrite(t *testing.T, b *Board, at time.Time) {
 // and while a comment is doing; the person's otherwise. Both flip live
 // (Changed).
 func TestTurn(t *testing.T) {
-	t.Setenv("PITBOARD_SEND", "true")
+	UseSendTarget(t, SendTarget{Command: "true"})
 	b := open(t, src)
 	rewrite(t, b, time.Now().Add(-time.Hour))
 	b.Changed()

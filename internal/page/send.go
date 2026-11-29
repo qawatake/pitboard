@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"strings"
+	"testing"
 	"time"
 
 	"github.com/qawatake/pitboard/internal/board"
@@ -74,6 +75,39 @@ func WakeMessage(st *board.Store, n int) string {
 	return fmt.Sprintf("pitboard: %d sent. Run: pitboard -s %s changes", n, board.ShortSession(st))
 }
 
+// SendTarget is how sending wakes the AI: Command is run with sh -c, with
+// $PITBOARD_SESSION and $PITBOARD_MESSAGE set (as $PITBOARD_SEND is), or
+// else Herdr is the herdr program to run. Both empty: no way to wake it.
+type SendTarget struct {
+	Command string
+	Herdr   string
+}
+
+// sendTarget gives where sending goes: $PITBOARD_SEND, and herdr when it is
+// on PATH. Inside a test binary it gives nothing, whatever the environment
+// says: the person running the tests may have exported a command that types
+// into a real AI's terminal, or have herdr with real agents. Tests that send
+// give their own target with UseSendTarget.
+var sendTarget = func() SendTarget {
+	if testing.Testing() {
+		return SendTarget{}
+	}
+	t := SendTarget{Command: os.Getenv("PITBOARD_SEND")}
+	if p, err := exec.LookPath("herdr"); err == nil {
+		t.Herdr = p
+	}
+	return t
+}
+
+// UseSendTarget makes sending go to target until t ends (for tests; not
+// for parallel ones, as it changes what the whole package sends to).
+func UseSendTarget(t testing.TB, target SendTarget) {
+	t.Helper()
+	prev := sendTarget
+	sendTarget = func() SendTarget { return target }
+	t.Cleanup(func() { sendTarget = prev })
+}
+
 // deliver types msg into the terminal of the AI of session: through
 // $PITBOARD_SEND if set, or else through herdr when it is on PATH (the
 // viewer itself need not run inside herdr; the AI's agent is looked up by
@@ -81,7 +115,8 @@ func WakeMessage(st *board.Store, n int) string {
 func deliver(session, msg string) error {
 	ctx, cancel := context.WithTimeout(context.Background(), SendTimeout)
 	defer cancel()
-	if sh := os.Getenv("PITBOARD_SEND"); sh != "" {
+	target := sendTarget()
+	if sh := target.Command; sh != "" {
 		c := exec.CommandContext(ctx, "sh", "-c", sh)
 		c.Env = append(os.Environ(), "PITBOARD_SESSION="+session, "PITBOARD_MESSAGE="+msg)
 		if err := runQuiet(ctx, c, "PITBOARD_SEND"); err != nil {
@@ -89,14 +124,15 @@ func deliver(session, msg string) error {
 		}
 		return nil
 	}
-	if _, err := exec.LookPath("herdr"); err != nil {
+	herdr := target.Herdr
+	if herdr == "" {
 		return errNoTarget
 	}
-	pane, err := herdrPane(ctx, session)
+	pane, err := herdrPane(ctx, herdr, session)
 	if err != nil {
 		return err
 	}
-	if err := runQuiet(ctx, exec.CommandContext(ctx, "herdr", "agent", "prompt", pane, msg), "herdr agent prompt"); err != nil {
+	if err := runQuiet(ctx, exec.CommandContext(ctx, herdr, "agent", "prompt", pane, msg), "herdr agent prompt"); err != nil {
 		return fmt.Errorf("送れませんでした: %w", err)
 	}
 	return nil
@@ -110,9 +146,10 @@ func shortID(s string) string {
 	return s
 }
 
-// herdrPane finds the pane of the agent whose session is session.
-func herdrPane(ctx context.Context, session string) (string, error) {
-	c := exec.CommandContext(ctx, "herdr", "agent", "list")
+// herdrPane finds the pane of the agent whose session is session, asking
+// the herdr program herdr.
+func herdrPane(ctx context.Context, herdr, session string) (string, error) {
+	c := exec.CommandContext(ctx, herdr, "agent", "list")
 	var out bytes.Buffer
 	c.Stdout = &out
 	if err := runQuiet(ctx, c, "herdr agent list"); err != nil {
