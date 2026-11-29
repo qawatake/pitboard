@@ -324,6 +324,14 @@ inbox を広げた pitboard を作る。いまは **報告の書き方** を決�
   <Item id="reply" look="y">> 左の印の列をどこに置くか
     ページの左の余白に置く。題の文の左端は見出しとそろえる。作業は [ブラウザ版を部品に分ける](#web) で。
   </Item>
+  <Item id="revised" look="y">> 印の色は変えられるか
+    変えられない。黄と緑だけにする。
+    <Look>
+      ただし、明るい画面では明るい黄と緑にする。濃い色だと沈むので。
+      - 黄は琥珀色にしない
+      - 緑はくすませない
+    </Look>
+  </Item>
   <Item id="parts" status="あなた待ち" wait="you" note="上の問いの答え">部品の一覧を決める</Item>
 </Section>
 
@@ -358,6 +366,10 @@ inbox を広げた pitboard を作る。いまは **報告の書き方** を決�
   </Code>
   - ただの行
   - もう 1 つのただの行。仕様は [最小版の仕様](#spec)
+  <Look>
+  - 書き直したただの行
+  - 続けて書き直したただの行
+  </Look>
 </Section>
 
 <Section title="あとで">
@@ -525,6 +537,8 @@ func makeFixtures(t *testing.T) *Fixtures {
 	g.react("merge", "y")
 	g.react("unit", "b")
 	g.comment("hook", "", "入れてよい。settings.json は手で直す")
+	// revised: read before the AI wrapped what it changed in a Look.
+	g.b.MarkViewed(g.node("revised"))
 	f.Situations["dense"] = g.situation("a whole report: every part, reactions, something to send and to take back", false, true)
 
 	// comments: a comment in every state, on lines and on none.

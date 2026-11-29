@@ -15,7 +15,8 @@ import (
 //	● yellow  waiting: an Ask not answered yet (on what it says now): no
 //	          option chosen and no comment written on it
 //	● green   unread: the AI marked the line look="y", and the person has
-//	          not looked at what it says now
+//	          not looked at what it says now; or the first line of lines
+//	          the AI wrapped in <Look> (│ green on the lines after it)
 //
 // "Looked at" is the cursor leaving the line after being on it (on screen),
 // or reacting to it, opening it, writing on it, hiding it, or A. Being on
@@ -42,14 +43,32 @@ func (a *app) markOfLine(pv *view, n *report.Node) page.Mark { return a.b.MarkOf
 // gutterMark puts the mark in its column of a drawn line (the cursor's
 // too: the cursor has a column of its own).
 func gutterMark(line string, m page.Mark) string {
-	if m == markNone || len(line) < lgutter || line[markCol:lgutter] != strings.Repeat(" ", lgutter-markCol) {
+	if m == markNone {
 		return line
 	}
 	color := cMove
 	if m == markWaiting {
 		color = cNeed
 	}
-	return line[:markCol] + plainText("●", color).String() + line[markCol+1:]
+	return gutterSign(line, "●", color)
+}
+
+// gutterSign puts sign in the mark's column of a drawn line, if it is
+// free.
+func gutterSign(line, sign, color string) string {
+	if len(line) < lgutter || line[markCol:lgutter] != strings.Repeat(" ", lgutter-markCol) {
+		return line
+	}
+	return line[:markCol] + plainText(sign, color).String() + line[markCol+1:]
+}
+
+// lineMark puts n's mark in the mark's column of line, its first drawn
+// row: the ●, or on a line of an unread Look after its first, a bar.
+func (a *app) lineMark(line string, n *report.Node) string {
+	if a.b.LookBar(n) {
+		return gutterSign(line, "│", cMove)
+	}
+	return gutterMark(line, a.b.MarkOf(n))
 }
 
 // allLines is every line the cursor can stop at once Folds are open, in the

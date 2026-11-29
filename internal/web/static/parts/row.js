@@ -6,13 +6,21 @@
 
 import { el, spans, word } from '../dom.js';
 
-// markOf is the mark column: ● waiting (yellow) or unread (green).
+// markOf is the mark column: ● waiting (yellow) or unread (green); on a
+// line of an unread Look after its first (t.Bar), a green │, so one sees
+// how far the Look goes.
 export function markOf(t) {
   const m = el('span', 'dot');
   if (t.Mark === 'waiting' || t.Mark === 'new') {
     m.classList.add(t.Mark);
-    m.textContent = '●';
-    m.appendChild(el('span', 'sr', t.Mark === 'waiting' ? '反応待ち' : '未読'));
+    if (t.Bar) {
+      m.classList.add('lookbar');
+      m.textContent = '│';
+      m.appendChild(el('span', 'sr', '未読の続き'));
+    } else {
+      m.textContent = '●';
+      m.appendChild(el('span', 'sr', t.Mark === 'waiting' ? '反応待ち' : '未読'));
+    }
   }
   return m;
 }

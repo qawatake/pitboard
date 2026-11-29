@@ -2289,6 +2289,118 @@
        },
        {
         "Kind": "item",
+        "Key": "revised",
+        "Target": "revised",
+        "Title": [
+         {
+          "Text": "\u003e 印の色は変えられるか",
+          "Style": "plain",
+          "URL": ""
+         }
+        ],
+        "Stop": true,
+        "CanOpen": true,
+        "Actions": {
+         "Options": null,
+         "Comment": true,
+         "Hide": true,
+         "Read": true
+        },
+        "Mark": "new",
+        "Sign": "▸",
+        "OpenSign": "▾",
+        "Token": "tok-revised",
+        "State": "todo",
+        "Body": [
+         {
+          "Kind": "para",
+          "Key": "revised/p1:変えられない。黄と緑だけにする。",
+          "Target": "Line|revised\n変えられない。黄と緑だけにする。",
+          "Title": [
+           {
+            "Text": "変えられない。黄と緑だけにする。",
+            "Style": "plain",
+            "URL": ""
+           }
+          ],
+          "Line": true,
+          "Actions": {
+           "Options": null,
+           "Comment": true,
+           "Hide": false,
+           "Read": false
+          },
+          "Token": "tok-Line|revised\n変えられない。黄と緑だけにする。"
+         },
+         {
+          "Kind": "para",
+          "Key": "revised/p1:ただし、明るい画面では明るい黄と緑にする。濃い色だと沈むので。",
+          "Target": "Line|revised\nただし、明るい画面では明るい黄と緑にする。濃い色だと沈むので。",
+          "Title": [
+           {
+            "Text": "ただし、明るい画面では明るい黄と緑にする。濃い色だと沈むので。",
+            "Style": "plain",
+            "URL": ""
+           }
+          ],
+          "Line": true,
+          "Actions": {
+           "Options": null,
+           "Comment": true,
+           "Hide": false,
+           "Read": true
+          },
+          "Mark": "new",
+          "Token": "tok-Line|revised\nただし、明るい画面では明るい黄と緑にする。濃い色だと沈むので。"
+         },
+         {
+          "Kind": "list",
+          "Key": "revised/-1:黄は琥珀色にしない",
+          "Target": "Line|revised\n黄は琥珀色にしない",
+          "Title": [
+           {
+            "Text": "黄は琥珀色にしない",
+            "Style": "plain",
+            "URL": ""
+           }
+          ],
+          "Line": true,
+          "Actions": {
+           "Options": null,
+           "Comment": true,
+           "Hide": false,
+           "Read": true
+          },
+          "Mark": "new",
+          "Bar": true,
+          "Token": "tok-Line|revised\n黄は琥珀色にしない"
+         },
+         {
+          "Kind": "list",
+          "Key": "revised/-1:緑はくすませない",
+          "Target": "Line|revised\n緑はくすませない",
+          "Title": [
+           {
+            "Text": "緑はくすませない",
+            "Style": "plain",
+            "URL": ""
+           }
+          ],
+          "Line": true,
+          "Actions": {
+           "Options": null,
+           "Comment": true,
+           "Hide": false,
+           "Read": true
+          },
+          "Mark": "new",
+          "Bar": true,
+          "Token": "tok-Line|revised\n緑はくすませない"
+         }
+        ]
+       },
+       {
+        "Kind": "item",
         "Key": "parts",
         "Target": "parts",
         "Title": [
@@ -2818,6 +2930,53 @@
           "Num": 1
          }
         ]
+       },
+       {
+        "Kind": "list",
+        "Key": "-1:書き直したただの行",
+        "Target": "Line|\n書き直したただの行",
+        "Title": [
+         {
+          "Text": "書き直したただの行",
+          "Style": "plain",
+          "URL": ""
+         }
+        ],
+        "Stop": true,
+        "Actions": {
+         "Options": null,
+         "Comment": true,
+         "Hide": true,
+         "Read": true
+        },
+        "Mark": "new",
+        "Sign": "·",
+        "OpenSign": "·",
+        "Token": "tok-Line|\n書き直したただの行"
+       },
+       {
+        "Kind": "list",
+        "Key": "-1:続けて書き直したただの行",
+        "Target": "Line|\n続けて書き直したただの行",
+        "Title": [
+         {
+          "Text": "続けて書き直したただの行",
+          "Style": "plain",
+          "URL": ""
+         }
+        ],
+        "Stop": true,
+        "Actions": {
+         "Options": null,
+         "Comment": true,
+         "Hide": true,
+         "Read": true
+        },
+        "Mark": "new",
+        "Bar": true,
+        "Sign": "·",
+        "OpenSign": "·",
+        "Token": "tok-Line|\n続けて書き直したただの行"
        }
       ],
       "Jump": 5,
@@ -2995,7 +3154,7 @@
      }
     ],
     "Waiting": 1,
-    "Unread": 1,
+    "Unread": 3,
     "Unsent": 3,
     "SentUnread": 0,
     "AIWaiting": false,
@@ -3022,7 +3181,17 @@
       "Folds": null
      },
      {
+      "Key": "revised/p1:ただし、明るい画面では明るい黄と緑にする。濃い色だと沈むので。",
+      "Folds": [
+       "revised"
+      ]
+     },
+     {
       "Key": "parts",
+      "Folds": null
+     },
+     {
+      "Key": "-1:書き直したただの行",
       "Folds": null
      }
     ],
@@ -3036,7 +3205,7 @@
       "Tone": "need"
      },
      {
-      "Text": "未読 1",
+      "Text": "未読 3",
       "Tone": "move"
      },
      {
@@ -3329,6 +3498,98 @@
         "Do": "link",
         "Key": "g 1",
         "Word": "→ 最小版の仕様"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     }
+    },
+    "-1:書き直したただの行": {
+     "Closed": {
+      "Hints": [
+       {
+        "Do": "read",
+        "Key": "r",
+        "Word": "読んだ"
+       },
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     },
+     "Open": {
+      "Hints": [
+       {
+        "Do": "read",
+        "Key": "r",
+        "Word": "読んだ"
+       },
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     }
+    },
+    "-1:続けて書き直したただの行": {
+     "Closed": {
+      "Hints": [
+       {
+        "Do": "read",
+        "Key": "r",
+        "Word": "読んだ"
+       },
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     },
+     "Open": {
+      "Hints": [
+       {
+        "Do": "read",
+        "Key": "r",
+        "Word": "読んだ"
+       },
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
        }
       ],
       "Options": null,
@@ -4264,6 +4525,196 @@
       "Locked": false
      }
     },
+    "revised": {
+     "Closed": {
+      "Hints": [
+       {
+        "Do": "open",
+        "Key": "enter",
+        "Word": "開く"
+       },
+       {
+        "Do": "read",
+        "Key": "r",
+        "Word": "読んだ"
+       },
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     },
+     "Open": {
+      "Hints": [
+       {
+        "Do": "close",
+        "Key": "enter",
+        "Word": "閉じる"
+       },
+       {
+        "Do": "read",
+        "Key": "r",
+        "Word": "読んだ"
+       },
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     }
+    },
+    "revised/-1:緑はくすませない": {
+     "Closed": {
+      "Hints": [
+       {
+        "Do": "read",
+        "Key": "r",
+        "Word": "読んだ"
+       },
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     },
+     "Open": {
+      "Hints": [
+       {
+        "Do": "read",
+        "Key": "r",
+        "Word": "読んだ"
+       },
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     }
+    },
+    "revised/-1:黄は琥珀色にしない": {
+     "Closed": {
+      "Hints": [
+       {
+        "Do": "read",
+        "Key": "r",
+        "Word": "読んだ"
+       },
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     },
+     "Open": {
+      "Hints": [
+       {
+        "Do": "read",
+        "Key": "r",
+        "Word": "読んだ"
+       },
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     }
+    },
+    "revised/p1:ただし、明るい画面では明るい黄と緑にする。濃い色だと沈むので。": {
+     "Closed": {
+      "Hints": [
+       {
+        "Do": "read",
+        "Key": "r",
+        "Word": "読んだ"
+       },
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     },
+     "Open": {
+      "Hints": [
+       {
+        "Do": "read",
+        "Key": "r",
+        "Word": "読んだ"
+       },
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     }
+    },
+    "revised/p1:変えられない。黄と緑だけにする。": {
+     "Closed": {
+      "Hints": [
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     },
+     "Open": {
+      "Hints": [
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     }
+    },
     "spec": {
      "Closed": {
       "Hints": [
@@ -4766,6 +5217,50 @@
      "Recheck": 0,
      "Locked": false
     },
+    "-1:書き直したただの行": {
+     "Hints": [
+      {
+       "Do": "read",
+       "Key": "r",
+       "Word": "読んだ"
+      },
+      {
+       "Do": "comment",
+       "Key": "c",
+       "Word": "行に書く"
+      },
+      {
+       "Do": "hide",
+       "Key": "x",
+       "Word": "隠す"
+      }
+     ],
+     "Options": null,
+     "Recheck": 0,
+     "Locked": false
+    },
+    "-1:続けて書き直したただの行": {
+     "Hints": [
+      {
+       "Do": "read",
+       "Key": "r",
+       "Word": "読んだ"
+      },
+      {
+       "Do": "comment",
+       "Key": "c",
+       "Word": "行に書く"
+      },
+      {
+       "Do": "hide",
+       "Key": "x",
+       "Word": "隠す"
+      }
+     ],
+     "Options": null,
+     "Recheck": 0,
+     "Locked": false
+    },
     "c1:go test ./...": {
      "Hints": [
       {
@@ -5196,6 +5691,96 @@
      "Recheck": 0,
      "Locked": false
     },
+    "revised": {
+     "Hints": [
+      {
+       "Do": "open",
+       "Key": "enter",
+       "Word": "開く"
+      },
+      {
+       "Do": "read",
+       "Key": "r",
+       "Word": "読んだ"
+      },
+      {
+       "Do": "comment",
+       "Key": "c",
+       "Word": "行に書く"
+      },
+      {
+       "Do": "hide",
+       "Key": "x",
+       "Word": "隠す"
+      }
+     ],
+     "Options": null,
+     "Recheck": 0,
+     "Locked": false
+    },
+    "revised/-1:緑はくすませない": {
+     "Hints": [
+      {
+       "Do": "read",
+       "Key": "r",
+       "Word": "読んだ"
+      },
+      {
+       "Do": "comment",
+       "Key": "c",
+       "Word": "行に書く"
+      }
+     ],
+     "Options": null,
+     "Recheck": 0,
+     "Locked": false
+    },
+    "revised/-1:黄は琥珀色にしない": {
+     "Hints": [
+      {
+       "Do": "read",
+       "Key": "r",
+       "Word": "読んだ"
+      },
+      {
+       "Do": "comment",
+       "Key": "c",
+       "Word": "行に書く"
+      }
+     ],
+     "Options": null,
+     "Recheck": 0,
+     "Locked": false
+    },
+    "revised/p1:ただし、明るい画面では明るい黄と緑にする。濃い色だと沈むので。": {
+     "Hints": [
+      {
+       "Do": "read",
+       "Key": "r",
+       "Word": "読んだ"
+      },
+      {
+       "Do": "comment",
+       "Key": "c",
+       "Word": "行に書く"
+      }
+     ],
+     "Options": null,
+     "Recheck": 0,
+     "Locked": false
+    },
+    "revised/p1:変えられない。黄と緑だけにする。": {
+     "Hints": [
+      {
+       "Do": "comment",
+       "Key": "c",
+       "Word": "行に書く"
+      }
+     ],
+     "Options": null,
+     "Recheck": 0,
+     "Locked": false
+    },
     "spec": {
      "Hints": [
       {
@@ -5444,6 +6029,50 @@
        "Do": "link",
        "Key": "g 1",
        "Word": "→ 最小版の仕様"
+      }
+     ],
+     "Options": null,
+     "Recheck": 0,
+     "Locked": false
+    },
+    "-1:書き直したただの行": {
+     "Hints": [
+      {
+       "Do": "read",
+       "Key": "r",
+       "Word": "読んだ"
+      },
+      {
+       "Do": "comment",
+       "Key": "c",
+       "Word": "行に書く"
+      },
+      {
+       "Do": "hide",
+       "Key": "x",
+       "Word": "隠す"
+      }
+     ],
+     "Options": null,
+     "Recheck": 0,
+     "Locked": false
+    },
+    "-1:続けて書き直したただの行": {
+     "Hints": [
+      {
+       "Do": "read",
+       "Key": "r",
+       "Word": "読んだ"
+      },
+      {
+       "Do": "comment",
+       "Key": "c",
+       "Word": "行に書く"
+      },
+      {
+       "Do": "hide",
+       "Key": "x",
+       "Word": "隠す"
       }
      ],
      "Options": null,
@@ -5874,6 +6503,96 @@
      "Locked": false
     },
     "restart/p1:新しい版を入れました。q で閉じて、もう一度 pitboard を動かします。": {
+     "Hints": [
+      {
+       "Do": "comment",
+       "Key": "c",
+       "Word": "行に書く"
+      }
+     ],
+     "Options": null,
+     "Recheck": 0,
+     "Locked": false
+    },
+    "revised": {
+     "Hints": [
+      {
+       "Do": "close",
+       "Key": "enter",
+       "Word": "閉じる"
+      },
+      {
+       "Do": "read",
+       "Key": "r",
+       "Word": "読んだ"
+      },
+      {
+       "Do": "comment",
+       "Key": "c",
+       "Word": "行に書く"
+      },
+      {
+       "Do": "hide",
+       "Key": "x",
+       "Word": "隠す"
+      }
+     ],
+     "Options": null,
+     "Recheck": 0,
+     "Locked": false
+    },
+    "revised/-1:緑はくすませない": {
+     "Hints": [
+      {
+       "Do": "read",
+       "Key": "r",
+       "Word": "読んだ"
+      },
+      {
+       "Do": "comment",
+       "Key": "c",
+       "Word": "行に書く"
+      }
+     ],
+     "Options": null,
+     "Recheck": 0,
+     "Locked": false
+    },
+    "revised/-1:黄は琥珀色にしない": {
+     "Hints": [
+      {
+       "Do": "read",
+       "Key": "r",
+       "Word": "読んだ"
+      },
+      {
+       "Do": "comment",
+       "Key": "c",
+       "Word": "行に書く"
+      }
+     ],
+     "Options": null,
+     "Recheck": 0,
+     "Locked": false
+    },
+    "revised/p1:ただし、明るい画面では明るい黄と緑にする。濃い色だと沈むので。": {
+     "Hints": [
+      {
+       "Do": "read",
+       "Key": "r",
+       "Word": "読んだ"
+      },
+      {
+       "Do": "comment",
+       "Key": "c",
+       "Word": "行に書く"
+      }
+     ],
+     "Options": null,
+     "Recheck": 0,
+     "Locked": false
+    },
+    "revised/p1:変えられない。黄と緑だけにする。": {
      "Hints": [
       {
        "Do": "comment",
@@ -12800,7 +13519,7 @@
     "Problems": [
      "4 行目: \u003cItem\u003e needs id=\"...\"",
      "5 行目: state \"later\": use todo, doing or done",
-     "6 行目: unknown part \u003cBogus\u003e (parts: Title Section Item Ask Option Link Fold Notice Code)"
+     "6 行目: unknown part \u003cBogus\u003e (parts: Title Section Item Ask Option Link Fold Notice Code Look)"
     ],
     "Partial": true,
     "ProblemHead": "報告に書き方の誤りがあります (読めた所までを出しています)",
@@ -13207,7 +13926,7 @@
        "Tone": "need"
       },
       {
-       "Text": "未読 1",
+       "Text": "未読 4",
        "Tone": "move"
       },
       {
@@ -13257,7 +13976,7 @@
        "Tone": "need"
       },
       {
-       "Text": "未読 1",
+       "Text": "未読 4",
        "Tone": "move"
       },
       {

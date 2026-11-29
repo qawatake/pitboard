@@ -13,7 +13,7 @@ import (
 )
 
 // When the AI rewrites report.md it may drop a row the person still has
-// business with: one that wants them (an Ask they have not answered, wait="you" they have not acted on, look="y" they have not
+// business with: one that wants them (an Ask they have not answered, wait="you" they have not acted on, look="y" or a <Look> in it they have not
 // read) or one with a sent comment the AI has not settled done. Such a
 // removal is said once: 'check' lists it until then, and the next other
 // command the AI runs ends with it; then it is forgotten. The AI learns it
@@ -41,6 +41,9 @@ type seenRow struct {
 	// it said before does not answer it (as its mark: page.Board.Waiting).
 	Sig  string `json:",omitempty"`
 	View string `json:",omitempty"` // the hash of its ViewKey (read = the person viewed it)
+	// Looks is the hashes of the keys of the <Look>s in it (report.LooksIn):
+	// as look="y", read when the person has read them all.
+	Looks []string `json:",omitempty"`
 }
 
 func (s *Store) readRows() map[string]seenRow {
@@ -89,8 +92,17 @@ func addRows(rows map[string]seenRow, now map[string]*report.Node) {
 		rows[k] = seenRow{Title: n.Title(), HideKey: report.HideKey(n), View: viewHash(n), Sig: n.Sig(),
 			Ask:  n.Kind == report.KindQuestion,
 			Wait: n.Wait == "you",
-			Look: n.Look == "y"}
+			Look: n.Look == "y", Looks: lookHashes(n)}
 	}
+}
+
+// lookHashes is the hashes of the keys of the Looks in row n.
+func lookHashes(n *report.Node) []string {
+	var out []string
+	for _, l := range report.LooksIn(n) {
+		out = append(out, HashKey(l.Key))
+	}
+	return out
 }
 
 // RememberShown remembers the rows of the report as a screen (the
@@ -201,8 +213,12 @@ func removedWarnings(key string, r seenRow, st *State, viewed map[string]bool) [
 	switch {
 	case r.Ask, r.Wait:
 		handled = reacted || hidden || len(sent) > 0
-	case r.Look:
-		handled = reacted || hidden || (r.View != "" && viewed[r.View])
+	case r.Look || len(r.Looks) > 0:
+		read := !r.Look || (r.View != "" && viewed[r.View])
+		for _, h := range r.Looks {
+			read = read && viewed[h]
+		}
+		handled = reacted || hidden || read
 	default:
 		handled = true
 	}
