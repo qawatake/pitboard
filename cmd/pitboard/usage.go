@@ -116,8 +116,9 @@ Writing report.md:
   at the start of a line, indentation is fine; part names start with a
   capital letter). Every other line is text: paragraphs and "- " list lines
   (2 spaces per level), with inline Markdown (` + "`code`" + `, **bold**,
-  [title](url), url as on Link); [text](#id) links to the row with that id. Attributes are
-  name="value"; write " as &quot;. (Text rules in full: pitboard help format.)
+  [title](url): a URL as on Link, or a relative path, which is not opened);
+  [text](#id) links to the row with that id. Attributes are name="value";
+  write " as &quot;. (Text rules in full: pitboard help format.)
 
     <Notice id="reopen" at="2026-11-23 21:46">Reopen pitboard
       I installed a new version: quit with q and run pitboard again.
@@ -371,7 +372,7 @@ Parts (anything else is an error):
   Link      id (required), and exactly one of path (a file, shown as
             written) or url (a URL with a scheme: https://..., or an app's
             own, e.g. myapp://...; not javascript: data: vbscript:
-            file: blob: about:). One line: its title.
+            file: blob: filesystem: about:). One line: its title.
             The board shows the path or URL under the title; it does not
             open files. Put what must be read in the board in Code.
             look="y" as on Item.

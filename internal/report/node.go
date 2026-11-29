@@ -473,10 +473,11 @@ func LinkURLs(text string) []string {
 var reScheme = regexp.MustCompile(`^([A-Za-z][A-Za-z0-9+.-]*):`)
 
 // shutSchemes are the schemes a link may not open: they run code in the
-// page (javascript, vbscript, data, blob), read the person's files (file)
-// or open the browser's own pages (about). Every other scheme may: http(s)
-// in the browser, an app's own (myapp://…) by the app it names.
-var shutSchemes = map[string]bool{"javascript": true, "data": true, "vbscript": true, "file": true, "blob": true, "about": true}
+// page (javascript, vbscript, data, blob, filesystem), read the person's
+// files (file) or open the browser's own pages (about). Every other scheme
+// may: http(s) in the browser, an app's own (myapp://…) by the app it
+// names.
+var shutSchemes = map[string]bool{"javascript": true, "data": true, "vbscript": true, "file": true, "blob": true, "filesystem": true, "about": true}
 
 // Scheme is url's scheme in lower case ("" when it has none).
 func Scheme(url string) string {

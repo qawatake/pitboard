@@ -450,6 +450,17 @@ moduleSection('pages', pages, 'layer');
 await document.fonts.ready;
 await Promise.all([...document.images].map((i) => i.decode().catch(() => {})));
 
+// opening is every URL the fixtures mark as opening (a Span's or a Link's
+// Opens).
+const opening = new Set();
+(function walk(v) {
+  if (Array.isArray(v)) v.forEach(walk);
+  else if (v && typeof v === 'object') {
+    if (v.Opens && v.URL) opening.add(v.URL);
+    Object.values(v).forEach(walk);
+  }
+})(fx);
+
 // Each story's facts, from its DOM (one at a time: a story with a focus
 // takes it, is read, and lets it go).
 const shown = new Map();
@@ -459,6 +470,12 @@ for (const s of stories) {
   if (s.v.focus) { const f = s.app.querySelector(s.v.focus); if (f) f.focus({ preventScroll: true }); }
   shown.set(s.rec.name + '\u0000' + s.rec.module, facts(s.app));
   if (s.v.focus && document.activeElement) document.activeElement.blur();
+  // An outside link is an <a href> only where the server marked it as
+  // opening (page.Opens): never one check refuses (javascript: in the
+  // "problems" fixture). The index page (home) links to boards, not this.
+  if (s.kind !== 'home') for (const a of all(s.app, '.board a[href], .notices a[href]')) {
+    if (!opening.has(a.getAttribute('href'))) report.errors.push({ id: s.rec.id, what: 'a link the server did not mark as opening: ' + a.getAttribute('href') });
+  }
   const over = overflows(s.app);
   if (over.length) report.errors.push({ id: s.rec.id, what: 'wider than its box: ' + [...new Set(over)].join(', ') });
 }
