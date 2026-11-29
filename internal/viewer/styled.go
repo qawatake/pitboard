@@ -50,7 +50,8 @@ func inline(s, base string) text {
 // inline is inline (the free function) on the board: a jump
 // ([text](#id)) to a row in the report is drawn as a link (structure,
 // underlined), and while g waits on its line, its digit goes right before
-// it; one to a row no longer there is plain text. A link out that opens
+// it; one to a row no longer there, or to the line's own row, is plain
+// text. A link out that opens
 // is drawn as a Door's URL is: underlined, a hyperlink (OSC 8) to its
 // URL, its digit before it while g waits; one with no scheme is only
 // colored (it is not opened).
@@ -84,8 +85,8 @@ func (a *app) inlineOf(n *report.Node, s, base string) text {
 				continue
 			case !row:
 				st += cStructure
-			case a.b == nil || !a.b.Known(id):
-				// plain
+			case a.b == nil || !a.b.Known(id) || (n != nil && page.LinkRow(n).ID == id):
+				// plain: gone, or the line's own row (not counted)
 			default:
 				st += cStructure + ul
 				if n := d; n > 0 {

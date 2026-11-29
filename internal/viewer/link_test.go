@@ -90,8 +90,8 @@ func TestDoorDigitOpensItsURL(t *testing.T) {
 	}
 }
 
-// A jump in a Door's title stays the row's: the URL's OSC 8 and
-// underline cover the rest of the title, not it (a click on it is not the
+// A jump in a Door's title (a check error; still drawn) stays the row's:
+// the URL's OSC 8 and underline cover the rest of the title, not it (a click on it is not the
 // URL's, as in the browser). The digit opens what the OSC 8 carries
 // (safeURL).
 func TestDoorTitleJumpAndSafeURL(t *testing.T) {
@@ -377,9 +377,10 @@ func TestGOnAContentLine(t *testing.T) {
 	}
 }
 
-// With the cursor on a line nested under a top-level "- " row, g numbers
-// the row's links, that line's included (its link 2, its jump 3), and 2
-// opens that line's URL, the one the hint line shows.
+// With the cursor on a line nested under a "- " row in a Section, g
+// numbers that line's links only (its link 1, its jump 2: the row above
+// is a row of its own, SPEC.md 数字の単位), and 1 opens that line's URL,
+// the one the hint line shows. On the "- " row, only its own.
 func TestGOnANestedListLine(t *testing.T) {
 	st := testStore(t)
 	os.WriteFile(st.ReportPath(), []byte("<Title>題</Title>\n<Section title=\"s\">\n<Item id=\"a\">前</Item>\n- 親 https://example.com/p\n  - 下 https://example.com/p/q [j](#a)\n</Section>\n"), 0o644)
@@ -406,11 +407,17 @@ func TestGOnANestedListLine(t *testing.T) {
 	}
 	a.handle(key{r: 'g'})
 	ls, _ = screen(t, a)
-	if p, q := ls[rowOf(ls, "親")], ls[rowOf(ls, "下")]; !strings.Contains(p, "1https://example.com/p") || !strings.Contains(q, "2https://example.com/p/q") || !strings.Contains(q, "3j") {
+	if p, q := ls[rowOf(ls, "親")], ls[rowOf(ls, "下")]; !strings.Contains(p, " https://example.com/p") || !strings.Contains(q, "1https://example.com/p/q") || !strings.Contains(q, "2j") {
 		t.Fatalf("digits:\n%s", strings.Join(ls, "\n"))
 	}
-	a.handle(key{r: '2'})
+	a.handle(key{r: '1'})
 	if strings.Join(got, " ") != "https://example.com/p/q" {
 		t.Errorf("opened %q", got)
+	}
+	pv.cur = sub.Up.Key
+	a.handle(key{r: 'g'})
+	ls, _ = screen(t, a)
+	if p, q := ls[rowOf(ls, "親")], ls[rowOf(ls, "下")]; !strings.Contains(p, "1https://example.com/p") || !strings.Contains(q, " https://example.com/p/q") || !strings.Contains(q, " j") {
+		t.Fatalf("digits on the row:\n%s", strings.Join(ls, "\n"))
 	}
 }

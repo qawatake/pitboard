@@ -159,11 +159,11 @@ func (a *app) rows(pv *view) []row {
 		pv.lines[k] = true
 	}
 	defer func() { cursorRow(rows, pv.cur) }()
+	defer a.rowNums(pv)()
 	pv.walk(func(n *report.Node) {
 		sel := n.Key != "" && n.Key == pv.cur
 		ind := indentOf(n)
 		open := pv.open[n.Key]
-		defer a.rowNums(pv, n)()
 		switch n.Kind {
 		case report.KindNotice:
 			// Pinned above the page (pinned), unless opened too tall to
@@ -302,16 +302,16 @@ func (a *app) rows(pv *view) []row {
 	return rows
 }
 
-// rowNums makes the links of n's lines carry their digits while they are
-// drawn (page.LinkNums), when g waits on n's row: the cursor on n or on a
-// line of its contents (page.LinkRow; any line of text is a row of its
-// own). What it returns puts it back, once n is drawn.
-func (a *app) rowNums(pv *view, n *report.Node) func() {
-	if !a.jumping || len(a.jumpLinks) == 0 || page.LinkRow(pv.nodeAt(pv.cur)) != n {
+// rowNums makes the links of the lines of the cursor's row carry their
+// digits while they are drawn (page.LinkNums: by line, so no other line
+// gets one), when g waits: the cursor on the row's own line or on a line
+// of its text (page.LinkRow). What it returns puts it back.
+func (a *app) rowNums(pv *view) func() {
+	if !a.jumping || len(a.jumpLinks) == 0 {
 		return func() {}
 	}
 	prev := a.linkNums
-	a.linkNums = a.b.LinkNums(n)
+	a.linkNums = a.b.LinkNums(pv.nodeAt(pv.cur))
 	return func() { a.linkNums = prev }
 }
 

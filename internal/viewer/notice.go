@@ -26,7 +26,7 @@ type pinning struct {
 // that many rows, ending in …, for a screen too low for it). Its mark is
 // ▸ / ▾ (cNeed) when it opens, as an Item's, and ! when it does not.
 func (a *app) noticeHead(pv *view, n *report.Node, most int) []row {
-	defer a.rowNums(pv, n)()
+	defer a.rowNums(pv)()
 	sel := n.Key != "" && n.Key == pv.cur
 	mark, base := plainText("!", cNeed+bold), cNeed
 	switch {
@@ -46,7 +46,7 @@ func (a *app) noticeHead(pv *view, n *report.Node, most int) []row {
 // noticeBody is what an open notice shows under its title ("" when it is
 // closed).
 func (a *app) noticeBody(pv *view, n *report.Node) []row {
-	defer a.rowNums(pv, n)()
+	defer a.rowNums(pv)()
 	if !pv.open[n.Key] || !a.canOpen(pv, n) {
 		return nil
 	}

@@ -1,0 +1,638 @@
+{
+ "about": "The g digits, line by line (the acceptance table of the digits: SPEC.md 数字の単位). board.md is the board; each case puts the cursor on the line whose text starts with at and a space, with every line open (open), only the top-level Folds (folds) or none (closed); both is open and closed, and says: shown, the digits g draws before the text of each link on screen (digit, then the link's text); list, the digits in g's list (whitespace dropped); more, the links with no digit (… +N); hint, the g N hint offered while g does not wait (whitespace dropped; empty: none); dest, where the line goes at the left of the hint line (without https://, whitespace dropped; empty: none). internal/viewer (the terminal) and scripts/web-probe.mjs (the browser, digitstable) both check it.",
+ "cases": [
+  {
+   "rows": "A4",
+   "at": "お知らせ",
+   "state": "closed",
+   "shown": [
+    "1ノア"
+   ],
+   "list": [
+    "1↗e.com/na",
+    "2↗e.com/ni"
+   ],
+   "hint": "",
+   "dest": "gで2つのリンク"
+  },
+  {
+   "rows": "A5",
+   "at": "お知らせ",
+   "state": "open",
+   "shown": [
+    "1ノア",
+    "2ノイ"
+   ],
+   "list": [
+    "1↗e.com/na",
+    "2↗e.com/ni"
+   ],
+   "hint": "",
+   "dest": "gで2つのリンク"
+  },
+  {
+   "rows": "A1",
+   "at": "題",
+   "state": "both",
+   "shown": [
+    "1タア"
+   ],
+   "list": [
+    "1↗e.com/ta"
+   ],
+   "hint": "g1↗タア",
+   "dest": "e.com/ta"
+  },
+  {
+   "rows": "A3 (a)",
+   "at": "節",
+   "state": "both",
+   "shown": [
+    "1セア"
+   ],
+   "list": [
+    "1↗e.com/sa"
+   ],
+   "hint": "g1↗セア",
+   "dest": "e.com/sa"
+  },
+  {
+   "rows": "A8 B1 B2",
+   "at": "段落",
+   "state": "both",
+   "shown": [
+    "1パア",
+    "2https://e.com/pb"
+   ],
+   "list": [
+    "1↗e.com/pa",
+    "2↗e.com/pb"
+   ],
+   "hint": "",
+   "dest": "gで2つのリンク"
+  },
+  {
+   "rows": "A10 A2",
+   "at": ">",
+   "state": "both",
+   "shown": [
+    "1ヒア"
+   ],
+   "list": [
+    "1項目イア"
+   ],
+   "hint": "g1→項目イア",
+   "dest": ""
+  },
+  {
+   "rows": "A16 (b)",
+   "at": "行",
+   "state": "both",
+   "shown": [
+    "1ギア"
+   ],
+   "list": [
+    "1↗e.com/ga"
+   ],
+   "hint": "g1↗ギア",
+   "dest": "e.com/ga"
+  },
+  {
+   "rows": "A17 (b)",
+   "at": "子",
+   "state": "both",
+   "shown": [
+    "1ギイ"
+   ],
+   "list": [
+    "1↗e.com/gi"
+   ],
+   "hint": "g1↗ギイ",
+   "dest": "e.com/gi"
+  },
+  {
+   "rows": "A17 (b)",
+   "at": "孫",
+   "state": "both",
+   "shown": [
+    "1ギウ"
+   ],
+   "list": [
+    "1項目イア"
+   ],
+   "hint": "g1→項目イア",
+   "dest": ""
+  },
+  {
+   "rows": "A12 A14",
+   "at": "番号",
+   "state": "both",
+   "shown": [
+    "1バア",
+    "2バイ"
+   ],
+   "list": [
+    "1↗e.com/ba",
+    "2↗e.com/bi"
+   ],
+   "hint": "",
+   "dest": "gで2つのリンク"
+  },
+  {
+   "rows": "A13",
+   "at": "番号の子",
+   "state": "both",
+   "shown": [
+    "1バウ"
+   ],
+   "list": [
+    "1↗e.com/bu"
+   ],
+   "hint": "g1↗バウ",
+   "dest": "e.com/bu"
+  },
+  {
+   "rows": "A19 B13",
+   "at": "項目",
+   "state": "closed",
+   "shown": [
+    "1イア"
+   ],
+   "list": [
+    "1↗e.com/ia",
+    "2↗e.com/ii",
+    "3↗e.com/iu",
+    "4↗e.com/ie",
+    "5問いアア",
+    "6↗e.com/ik"
+   ],
+   "hint": "",
+   "dest": "gで5つのリンク"
+  },
+  {
+   "rows": "A20 B13",
+   "at": "項目",
+   "state": "open",
+   "shown": [
+    "1イア",
+    "2イイ",
+    "3イウ",
+    "4https://e.com/ie",
+    "5イオ",
+    "6イカ"
+   ],
+   "list": [
+    "1↗e.com/ia",
+    "2↗e.com/ii",
+    "3↗e.com/iu",
+    "4↗e.com/ie",
+    "5問いアア",
+    "6↗e.com/ik"
+   ],
+   "hint": "",
+   "dest": "gで5つのリンク"
+  },
+  {
+   "rows": "A21 A23 (c) C1",
+   "at": "中身",
+   "state": "open",
+   "shown": [
+    "1イア",
+    "2イイ",
+    "3イウ",
+    "4https://e.com/ie",
+    "5イオ",
+    "6イカ"
+   ],
+   "list": [
+    "1↗e.com/ia",
+    "2↗e.com/ii",
+    "3↗e.com/iu",
+    "4↗e.com/ie",
+    "5問いアア",
+    "6↗e.com/ik"
+   ],
+   "hint": "g2↗イイ",
+   "dest": "e.com/ii"
+  },
+  {
+   "rows": "A24 (c)",
+   "at": "無し",
+   "state": "open",
+   "shown": [
+    "1イア",
+    "2イイ",
+    "3イウ",
+    "4https://e.com/ie",
+    "5イオ",
+    "6イカ"
+   ],
+   "list": [
+    "1↗e.com/ia",
+    "2↗e.com/ii",
+    "3↗e.com/iu",
+    "4↗e.com/ie",
+    "5問いアア",
+    "6↗e.com/ik"
+   ],
+   "hint": "",
+   "dest": ""
+  },
+  {
+   "rows": "A25",
+   "at": "二つ",
+   "state": "open",
+   "shown": [
+    "1イア",
+    "2イイ",
+    "3イウ",
+    "4https://e.com/ie",
+    "5イオ",
+    "6イカ"
+   ],
+   "list": [
+    "1↗e.com/ia",
+    "2↗e.com/ii",
+    "3↗e.com/iu",
+    "4↗e.com/ie",
+    "5問いアア",
+    "6↗e.com/ik"
+   ],
+   "hint": "",
+   "dest": "gで2つのリンク"
+  },
+  {
+   "rows": "A27 C2",
+   "at": "箇条",
+   "state": "open",
+   "shown": [
+    "1イア",
+    "2イイ",
+    "3イウ",
+    "4https://e.com/ie",
+    "5イオ",
+    "6イカ"
+   ],
+   "list": [
+    "1↗e.com/ia",
+    "2↗e.com/ii",
+    "3↗e.com/iu",
+    "4↗e.com/ie",
+    "5問いアア",
+    "6↗e.com/ik"
+   ],
+   "hint": "g5→問いアア",
+   "dest": ""
+  },
+  {
+   "rows": "A26",
+   "at": "https://e.com/code",
+   "state": "open",
+   "shown": [
+    "1イア",
+    "2イイ",
+    "3イウ",
+    "4https://e.com/ie",
+    "5イオ",
+    "6イカ"
+   ],
+   "list": [
+    "1↗e.com/ia",
+    "2↗e.com/ii",
+    "3↗e.com/iu",
+    "4↗e.com/ie",
+    "5問いアア",
+    "6↗e.com/ik"
+   ],
+   "hint": "",
+   "dest": ""
+  },
+  {
+   "rows": "A28",
+   "at": "見て",
+   "state": "open",
+   "shown": [
+    "1イア",
+    "2イイ",
+    "3イウ",
+    "4https://e.com/ie",
+    "5イオ",
+    "6イカ"
+   ],
+   "list": [
+    "1↗e.com/ia",
+    "2↗e.com/ii",
+    "3↗e.com/iu",
+    "4↗e.com/ie",
+    "5問いアア",
+    "6↗e.com/ik"
+   ],
+   "hint": "g6↗イカ",
+   "dest": "e.com/ik"
+  },
+  {
+   "rows": "B13 (h)",
+   "at": "自分",
+   "state": "open",
+   "shown": [
+    "1イア",
+    "2イイ",
+    "3イウ",
+    "4https://e.com/ie",
+    "5イオ",
+    "6イカ"
+   ],
+   "list": [
+    "1↗e.com/ia",
+    "2↗e.com/ii",
+    "3↗e.com/iu",
+    "4↗e.com/ie",
+    "5問いアア",
+    "6↗e.com/ik"
+   ],
+   "hint": "",
+   "dest": ""
+  },
+  {
+   "rows": "A19 (a title with none)",
+   "at": "零の題",
+   "state": "closed",
+   "shown": [],
+   "list": [
+    "1↗e.com/ra"
+   ],
+   "hint": "g1↗レア",
+   "dest": "e.com/ra"
+  },
+  {
+   "rows": "A20",
+   "at": "零の題",
+   "state": "open",
+   "shown": [
+    "1レア"
+   ],
+   "list": [
+    "1↗e.com/ra"
+   ],
+   "hint": "g1↗レア",
+   "dest": "e.com/ra"
+  },
+  {
+   "rows": "A22",
+   "at": "一つ",
+   "state": "open",
+   "shown": [
+    "1レア"
+   ],
+   "list": [
+    "1↗e.com/ra"
+   ],
+   "hint": "g1↗レア",
+   "dest": "e.com/ra"
+  },
+  {
+   "rows": "B13 (h)",
+   "at": "自己",
+   "state": "both",
+   "shown": [],
+   "list": [],
+   "hint": "",
+   "dest": ""
+  },
+  {
+   "rows": "A36",
+   "at": "問い",
+   "state": "closed",
+   "shown": [
+    "1アア"
+   ],
+   "list": [
+    "1↗e.com/aa",
+    "2↗e.com/ai"
+   ],
+   "hint": "",
+   "dest": "gで2つのリンク"
+  },
+  {
+   "rows": "A37 (f)",
+   "at": "問い",
+   "state": "open",
+   "shown": [
+    "1アア",
+    "2アイ"
+   ],
+   "list": [
+    "1↗e.com/aa",
+    "2↗e.com/ai"
+   ],
+   "hint": "",
+   "dest": "gで2つのリンク"
+  },
+  {
+   "rows": "A39",
+   "at": "ドア",
+   "state": "both",
+   "shown": [
+    "1ドア"
+   ],
+   "list": [
+    "1↗ドア"
+   ],
+   "hint": "g1↗ドア",
+   "dest": "e.com/door"
+  },
+  {
+   "rows": "A42",
+   "at": "パス",
+   "state": "both",
+   "shown": [],
+   "list": [],
+   "hint": "",
+   "dest": "docs/x.md"
+  },
+  {
+   "rows": "B18 (i)",
+   "at": "十",
+   "state": "both",
+   "shown": [
+    "1https://e.com/ka",
+    "2https://e.com/kb",
+    "3https://e.com/kc",
+    "4https://e.com/kd",
+    "5https://e.com/ke",
+    "6https://e.com/kf",
+    "7https://e.com/kg",
+    "8https://e.com/kh",
+    "9https://e.com/ki"
+   ],
+   "list": [
+    "1↗e.com/ka",
+    "2↗e.com/kb",
+    "3↗e.com/kc",
+    "4↗e.com/kd",
+    "5↗e.com/ke",
+    "6↗e.com/kf",
+    "7↗e.com/kg",
+    "8↗e.com/kh",
+    "9↗e.com/ki"
+   ],
+   "more": 2,
+   "hint": "",
+   "dest": "gで11つのリンク"
+  },
+  {
+   "rows": "A30 (d)",
+   "at": "折り",
+   "state": "closed",
+   "shown": [
+    "1フア"
+   ],
+   "list": [
+    "1↗e.com/fa",
+    "2↗e.com/fi",
+    "3項目イア"
+   ],
+   "hint": "",
+   "dest": "gで2つのリンク"
+  },
+  {
+   "rows": "A31 A32 (d) D2",
+   "at": "折り",
+   "state": "open",
+   "shown": [
+    "1フア",
+    "2フイ",
+    "3フウ"
+   ],
+   "list": [
+    "1↗e.com/fa",
+    "2↗e.com/fi",
+    "3項目イア"
+   ],
+   "hint": "",
+   "dest": "gで2つのリンク"
+  },
+  {
+   "rows": "A33 (e)",
+   "at": "直下",
+   "state": "open",
+   "shown": [
+    "1フア",
+    "2フイ",
+    "3フウ"
+   ],
+   "list": [
+    "1↗e.com/fa",
+    "2↗e.com/fi",
+    "3項目イア"
+   ],
+   "hint": "g2↗フイ",
+   "dest": "e.com/fi"
+  },
+  {
+   "rows": "A33 (e)",
+   "at": "折りの行",
+   "state": "open",
+   "shown": [
+    "1フア",
+    "2フイ",
+    "3フウ"
+   ],
+   "list": [
+    "1↗e.com/fa",
+    "2↗e.com/fi",
+    "3項目イア"
+   ],
+   "hint": "g3→項目イア",
+   "dest": ""
+  },
+  {
+   "rows": "A34",
+   "at": "中の項目",
+   "state": "folds",
+   "shown": [
+    "1フエ"
+   ],
+   "list": [
+    "1↗e.com/fe",
+    "2ドア"
+   ],
+   "hint": "",
+   "dest": "e.com/fe"
+  },
+  {
+   "rows": "A34 D1",
+   "at": "中の項目",
+   "state": "open",
+   "shown": [
+    "1フエ",
+    "2フオ"
+   ],
+   "list": [
+    "1↗e.com/fe",
+    "2ドア"
+   ],
+   "hint": "",
+   "dest": "e.com/fe"
+  },
+  {
+   "rows": "A34",
+   "at": "中の中身",
+   "state": "open",
+   "shown": [
+    "1フエ",
+    "2フオ"
+   ],
+   "list": [
+    "1↗e.com/fe",
+    "2ドア"
+   ],
+   "hint": "g2→ドア",
+   "dest": ""
+  },
+  {
+   "rows": "A35",
+   "at": "中の折り",
+   "state": "folds",
+   "shown": [
+    "1フカ"
+   ],
+   "list": [
+    "1↗e.com/fk",
+    "2↗e.com/fki"
+   ],
+   "hint": "",
+   "dest": "gで2つのリンク"
+  },
+  {
+   "rows": "A35",
+   "at": "中の折り",
+   "state": "open",
+   "shown": [
+    "1フカ",
+    "2フキ"
+   ],
+   "list": [
+    "1↗e.com/fk",
+    "2↗e.com/fki"
+   ],
+   "hint": "",
+   "dest": "gで2つのリンク"
+  },
+  {
+   "rows": "A35 (e)",
+   "at": "中の直下",
+   "state": "open",
+   "shown": [
+    "1フカ",
+    "2フキ"
+   ],
+   "list": [
+    "1↗e.com/fk",
+    "2↗e.com/fki"
+   ],
+   "hint": "g2↗フキ",
+   "dest": "e.com/fki"
+  }
+ ]
+}

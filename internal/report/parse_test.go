@@ -368,6 +368,9 @@ func TestCheck(t *testing.T) {
 		{"link with both", `<Door id="a" path="p" url="https://x">t</Door>`, "1: <Door> needs exactly one of"},
 		{"link with neither", `<Door id="a">t</Door>`, "1: <Door> needs exactly one of"},
 		{"link url scheme", `<Door id="a" url="javascript:alert(1)">t</Door>`, `1: url "javascript:alert(1)"`},
+		{"link in a door's title", `<Door id="a" path="p">t [x](https://e.com/b)</Door>`, "1: <Door> goes to one place"},
+		{"bare url in a door's title", `<Door id="a" url="https://e.com/a">t https://e.com/b</Door>`, "1: <Door> goes to one place"},
+		{"jump in a door's title", "<Item id=\"x\">x</Item>\n<Door id=\"a\" url=\"myapp://a\">t [x](#x)</Door>", "2: <Door> goes to one place"},
 		{"text in ask", "<Ask id=\"a\">q\nmore\n<Option key=\"a\">x</Option>\n<Option key=\"b\">y</Option>\n</Ask>", "2: <Ask> holds its question"},
 	}
 	for _, c := range cases {
