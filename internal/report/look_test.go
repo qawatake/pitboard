@@ -239,3 +239,20 @@ func TestLookContinuingAListLine(t *testing.T) {
 		t.Errorf("%v", probs)
 	}
 }
+
+// A Look written inside a list line shows the form that works; one
+// opened inside a line and never closed is said once.
+func TestLookInsideALineHints(t *testing.T) {
+	for _, c := range []struct{ src, want string }{
+		{"<Item id=\"a\">t\n- one\n- <Look>two</Look>\n</Item>", `"<Look>" / "- two" / "</Look>"`},
+		{"<Item id=\"a\">t\n1. <Look>two</Look>\n</Item>", `"<Look>" / "1. two" / "</Look>"`},
+		{"<Item id=\"a\">t\n- item <Look>new\nmore\n</Item>", "start of a line"},
+		{"<Item id=\"a\">t\n- item <Look>new\n</Item>\n<Item id=\"b\">u</Item>", "start of a line"},
+		{"- item <Look>new", "start of a line"},
+	} {
+		_, probs, _ := Parse(c.src)
+		if len(probs) != 1 || !strings.Contains(probs[0].Msg, c.want) {
+			t.Errorf("%q: %v (want one: %q)", c.src, probs, c.want)
+		}
+	}
+}

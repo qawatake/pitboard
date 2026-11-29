@@ -115,6 +115,9 @@ type frame struct {
 	// held: a part was opened inside the Look (an error said once: the
 	// Look is not empty for want of text).
 	held bool
+	// stray: a Look opened by a tag inside a line (an error said there):
+	// it is followed to its </Look>, but not said again if never closed.
+	stray bool
 }
 
 type reportParser struct {
@@ -208,7 +211,9 @@ func parseReportUnsafe(src string) ([]*Node, []Problem) {
 	}
 	for len(p.stack) > 0 {
 		f := p.stack[len(p.stack)-1]
-		p.errLost(f.line, "<%s> is not closed", f.name)
+		if !f.stray {
+			p.errLost(f.line, "<%s> is not closed", f.name)
+		}
 		p.pop()
 	}
 	for _, l := range p.links {
@@ -547,7 +552,9 @@ func (p *reportParser) close(no int, name string) {
 		}
 		for len(p.stack)-1 > i {
 			f := p.stack[len(p.stack)-1]
-			p.errLost(f.line, "<%s> is not closed (</%s> on line %d closes the part around it)", f.name, name, no)
+			if !f.stray {
+				p.errLost(f.line, "<%s> is not closed (</%s> on line %d closes the part around it)", f.name, name, no)
+			}
 			p.pop()
 		}
 		p.pop()
@@ -603,7 +610,7 @@ func (p *reportParser) text(no int, s string) {
 		// What the misplaced tags meant, so that one error is said: a
 		// Look opened goes on to its </Look>, one closed ends here.
 		for range opens - closes {
-			p.stack = append(p.stack, &frame{name: "Look", line: no, indent: max(p.indent, 0), shift: -1, held: true})
+			p.stack = append(p.stack, &frame{name: "Look", line: no, indent: max(p.indent, 0), shift: -1, held: true, stray: true})
 		}
 		for range closes - opens {
 			if l := p.looking(); l != nil {
@@ -640,6 +647,9 @@ func (p *reportParser) text(no int, s string) {
 // (not in a code span: a code span is matched first and skipped).
 var reInlineLook = regexp.MustCompile("`[^`]+`|</?Look>")
 
+// reListLook is a list line whose text starts with <Look>.
+var reListLook = regexp.MustCompile(`^(-|[0-9]{1,3}\.)\s+<Look>`)
+
 // inlineLooks takes the tags of a Look out of a line of text, where they
 // do not belong (a Look wraps whole lines: its tags start a line, and
 // </Look> may end one, both read before this), and says so once: as the
@@ -667,6 +677,13 @@ func (p *reportParser) inlineLooks(no int, s string) (string, int, int) {
 		p.errf(no, `<Look> wraps the contents of an <%s>, not its title: put look="y" on it instead`, f.name)
 	case parts[f.name].oneLine:
 		p.errf(no, "<Look> wraps whole lines of text (in an Item's contents, a Section or a Fold), not the text of a <%s>", f.name)
+	case reListLook.MatchString(s):
+		// "- <Look>two</Look>": the list line is what to wrap.
+		line := strings.Join(strings.Fields(out), " ")
+		if r := []rune(line); len(r) > 40 {
+			line = string(r[:39]) + "…"
+		}
+		p.errf(no, "<Look> wraps whole lines, not part of one: wrap the list line, with the tags on lines of their own: \"<Look>\" / \"%s\" / \"</Look>\"", line)
 	default:
 		p.errf(no, "<Look> wraps whole lines, not part of one: put <Look> at the start of a line and </Look> at the start or end of one (around the lines you changed)")
 	}
