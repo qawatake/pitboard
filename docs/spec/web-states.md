@@ -24,7 +24,7 @@
 
 ## 見る・撮る・確かめる
 
-- `/_gallery` (同じ鍵の cookie で入る)。`?w=390&theme=dark&cur=1&only=item` などで絞る
+- `/_gallery`。`?w=390&theme=dark&cur=1&only=item` などで絞る
 - `scripts/web-gallery.sh [OUT]`: スクラッチのサーバー (自分の状態ディレクトリ・`--no-open`・空きポート) と Playwright 同梱の headless Chromium (`playwright-cli`) で、すべての変種を `OUT/<module>/NN-name.png` に、部品ごとの最初の変種をカーソル付きで (`-cur`)、モジュールごとの 390 暗いの 1 枚を `sheet-390-dark.png` に撮り、`OUT/index.html` に並べ、`OUT/report.json` に変種ごとに DOM が見せたものを書く。変種が例外を出した・何も描かなかった・箱より広いものがある (`Code` も)・宣言したものを見せていない・生きたページと違う、のどれかがあれば 0 でない終了コード
 - `scripts/check.sh [OUT]`: `go vet ./...`・`go test ./...`・`web-gallery.sh`。**ブラウザのページを変えたら、これが通るまで終わりではない**
 - キーでの移り変わり (フォーカス・守り) は `page` の Go のテストと、少しの `playwright-cli` の確認で見る。これを二つ目の一覧には育てない

@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/qawatake/pitboard/internal/page"
+	"github.com/qawatake/pitboard/internal/report"
 )
 
 // Styled text: one style per rune, so that wrapping and truncating can work
@@ -53,19 +54,30 @@ func inline(s, base string) text {
 // is drawn as a Door's URL is: underlined, a hyperlink (OSC 8) to its
 // URL, its digit before it while g waits; one with no scheme is only
 // colored (it is not opened).
-func (a *app) inline(s, base string) text {
+func (a *app) inline(s, base string) text { return a.inlineOf(nil, s, base) }
+
+// inlineOf is inline for text s of line n (its text, or the body of its
+// head word): while g waits on n's row, each link of s carries n's digit
+// for it (page.LinkNums, by line, in order).
+func (a *app) inlineOf(n *report.Node, s, base string) text {
 	var t text
+	nums, k := a.linkNums[n], 0 // the digits of s's links, in order
 	for _, sp := range page.Spans(s) {
 		st := base
 		switch sp.Style {
 		case page.StyleCode:
 			// the normal color: the palette has no meaning for code
 		case page.StyleLink:
+			d := 0
+			if k < len(nums) {
+				d = nums[k]
+			}
+			k++
 			id, row := strings.CutPrefix(sp.URL, "#")
 			switch {
 			case !row && page.OpensOf(sp.URL) != "":
 				st += cStructure + ul
-				if n := a.linkNums[sp.URL]; n > 0 {
+				if n := d; n > 0 {
 					t = append(t, plainText(strconv.Itoa(n), base+bold+cStructure).hyperlink(sp.URL)...)
 				}
 				t = append(t, plainText(sp.Text, st).hyperlink(sp.URL)...)
@@ -76,7 +88,7 @@ func (a *app) inline(s, base string) text {
 				// plain
 			default:
 				st += cStructure + ul
-				if n := a.linkNums[id]; n > 0 {
+				if n := d; n > 0 {
 					t = append(t, rowCells(plainText(strconv.Itoa(n), base+bold+cStructure))...)
 				}
 				t = append(t, rowCells(plainText(sp.Text, st))...)

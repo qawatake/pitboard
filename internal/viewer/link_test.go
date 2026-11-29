@@ -5,6 +5,8 @@ import (
 	"os"
 	"strings"
 	"testing"
+
+	"github.com/qawatake/pitboard/internal/report"
 )
 
 func TestMidCut(t *testing.T) {
@@ -255,5 +257,160 @@ func TestAppLinkInAnItemTitle(t *testing.T) {
 	}
 	if pv.cur != "t" || a.msg != "" {
 		t.Errorf("cur %q msg %q", pv.cur, a.msg)
+	}
+}
+
+// Two links to the same URL in a title that wraps, written [text](url)
+// and bare: each its own digit, numbered on through the wrap, and both
+// open that URL.
+func TestSameURLTwiceInAWrappedTitle(t *testing.T) {
+	st := testStore(t)
+	title := "[アプリで開く](myapp://x) とても長い題がここに続いて、画面の幅では一行に入りきらずに折り返してしまうので、二つ目のリンクは下の段に来る。こちらも同じ所 myapp://x"
+	os.WriteFile(st.ReportPath(), []byte("<Title>題</Title>\n<Section title=\"s\">\n<Item id=\"t\">"+title+"\n  中身\n</Item>\n</Section>\n"), 0o644)
+	a := testApp(t, st)
+	a.t.w = 60
+	a.render()
+	pv := a.top()
+	pv.cur = "t"
+	var got []string
+	prev := startOpen
+	startOpen = func(u string) error { got = append(got, u); return nil }
+	t.Cleanup(func() { startOpen = prev })
+
+	ls, _ := screen(t, a)
+	if b := ls[len(ls)-1]; !strings.Contains(b, "g で 2 つのリンク") {
+		t.Errorf("hint line %q", b)
+	}
+	a.handle(key{r: 'g'})
+	ls, _ = screen(t, a)
+	one, two := rowOf(ls, "1アプリで開く"), rowOf(ls, "2myapp://x")
+	if one < 0 || two <= one {
+		t.Fatalf("digits not 1 then 2 on a lower line (%d, %d):\n%s", one, two, strings.Join(ls, "\n"))
+	}
+	a.handle(key{r: '1'})
+	a.handle(key{r: 'g'})
+	a.handle(key{r: '2'})
+	if strings.Join(got, " ") != "myapp://x myapp://x" {
+		t.Errorf("opened %q", got)
+	}
+}
+
+const sameLinesSrc = "<Title>題</Title>\n<Section title=\"s\">\n<Item id=\"t\">確認 myapp://y\n  - 確認 myapp://y\n  - 確認 myapp://y\n  - **頭**: a myapp://z\n  - a myapp://z\n</Item>\n</Section>\n"
+
+// Lines of one row with the same text (two content lines alike, one like
+// the title, one like a head word's body) each draw their own digits:
+// 1 to 5, each once.
+func TestSameTextLinesDrawTheirOwnDigits(t *testing.T) {
+	st := testStore(t)
+	os.WriteFile(st.ReportPath(), []byte(sameLinesSrc), 0o644)
+	a := testApp(t, st)
+	a.render()
+	pv := a.top()
+	pv.cur = "t"
+	pv.open["t"] = true
+	a.handle(key{r: 'g'})
+	ls, _ := screen(t, a)
+	body := strings.Join(ls[:len(ls)-2], "\n")
+	want := []string{"確認 1myapp://y", "確認 2myapp://y", "確認 3myapp://y", "4myapp://z", "a 5myapp://z"}
+	at := -1
+	for _, w := range want {
+		i := strings.Index(body, w)
+		if i <= at || strings.Count(body, w) != 1 {
+			t.Fatalf("%q not once, after the one before:\n%s", w, body)
+		}
+		at = i
+	}
+}
+
+const contentLineSrc = "<Title>題</Title>\n<Section title=\"s\">\n<Item id=\"t\" state=\"doing\" look=\"y\">作業 [PR](https://example.com/pr)\n  - 一つ目\n    - 飛ぶ: myapp://tab/x\n</Item>\n</Section>\n"
+
+// With the cursor on a line of an open Item's contents, g numbers the
+// Item's links as with the cursor on its title (1 the title's, 2 the
+// nested line's), the hint line leads with that line's URL, and its digit
+// hands the URL to the OS.
+func TestGOnAContentLine(t *testing.T) {
+	st := testStore(t)
+	os.WriteFile(st.ReportPath(), []byte(contentLineSrc), 0o644)
+	a := testApp(t, st)
+	a.render()
+	pv := a.top()
+	pv.open["t"] = true
+	var line *report.Node
+	report.WalkDeep(a.b.Report.Nodes, func(n *report.Node) {
+		if n.Text == "飛ぶ: myapp://tab/x" {
+			line = n
+		}
+	})
+	if line == nil || !line.Inner {
+		t.Fatalf("no content line: %+v", line)
+	}
+	var got []string
+	prev := startOpen
+	startOpen = func(u string) error { got = append(got, u); return nil }
+	t.Cleanup(func() { startOpen = prev })
+
+	digits := func() []string {
+		ls, _ := screen(t, a)
+		// without the cursor's >
+		return []string{strings.Replace(ls[rowOf(ls, "作業")], ">", " ", 1), strings.Replace(ls[rowOf(ls, "飛ぶ")], ">", " ", 1)}
+	}
+	pv.cur = "t"
+	a.handle(key{r: 'g'})
+	onTitle := digits()
+	a.handle(key{name: "esc"})
+	pv.cur = line.Key
+	ls, _ := screen(t, a)
+	if b := ls[len(ls)-1]; !strings.HasPrefix(strings.TrimSpace(b), "myapp://tab/x") {
+		t.Errorf("hint line %q", b)
+	}
+	a.handle(key{r: 'g'})
+	onLine := digits()
+	if !strings.Contains(onLine[0], "1PR") || !strings.Contains(onLine[1], "2myapp://tab/x") {
+		t.Fatalf("no digits with the cursor on the content line: %q", onLine)
+	}
+	if strings.Join(onLine, "\n") != strings.Join(onTitle, "\n") {
+		t.Errorf("digits differ: on the line %q, on the title %q", onLine, onTitle)
+	}
+	a.handle(key{r: '2'})
+	if strings.Join(got, " ") != "myapp://tab/x" || pv.cur != line.Key {
+		t.Errorf("opened %q, cur %q", got, pv.cur)
+	}
+}
+
+// With the cursor on a line nested under a top-level "- " row, g numbers
+// the row's links, that line's included (its link 2, its jump 3), and 2
+// opens that line's URL, the one the hint line shows.
+func TestGOnANestedListLine(t *testing.T) {
+	st := testStore(t)
+	os.WriteFile(st.ReportPath(), []byte("<Title>題</Title>\n<Section title=\"s\">\n<Item id=\"a\">前</Item>\n- 親 https://example.com/p\n  - 下 https://example.com/p/q [j](#a)\n</Section>\n"), 0o644)
+	a := testApp(t, st)
+	a.render()
+	pv := a.top()
+	var sub *report.Node
+	report.WalkDeep(a.b.Report.Nodes, func(n *report.Node) {
+		if n.Text == "下 https://example.com/p/q [j](#a)" {
+			sub = n
+		}
+	})
+	if sub == nil {
+		t.Fatal("no nested line")
+	}
+	var got []string
+	prev := startOpen
+	startOpen = func(u string) error { got = append(got, u); return nil }
+	t.Cleanup(func() { startOpen = prev })
+	pv.cur = sub.Key
+	ls, _ := screen(t, a)
+	if b := ls[len(ls)-1]; !strings.Contains(b, "example.com/p/q") {
+		t.Errorf("hint line %q", b)
+	}
+	a.handle(key{r: 'g'})
+	ls, _ = screen(t, a)
+	if p, q := ls[rowOf(ls, "親")], ls[rowOf(ls, "下")]; !strings.Contains(p, "1https://example.com/p") || !strings.Contains(q, "2https://example.com/p/q") || !strings.Contains(q, "3j") {
+		t.Fatalf("digits:\n%s", strings.Join(ls, "\n"))
+	}
+	a.handle(key{r: '2'})
+	if strings.Join(got, " ") != "https://example.com/p/q" {
+		t.Errorf("opened %q", got)
 	}
 }

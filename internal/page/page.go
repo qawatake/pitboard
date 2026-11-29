@@ -205,6 +205,9 @@ type Thing struct {
 	JumpKey string `json:",omitempty"`
 	// Links are a stop's jumps, in order (see LinksOf).
 	Links []Link `json:",omitempty"`
+	// Row is, on a line of a row's contents, that row's Key (LinkRow): g
+	// numbers the row's links with the cursor on the line too.
+	Row string `json:",omitempty"`
 	// Dest is where the line goes, shown at the left of the bar while the
 	// cursor is on it (DestOf; nil none).
 	Dest *Dest `json:",omitempty"`
@@ -402,7 +405,10 @@ func (b *Board) thing(n *report.Node, comments map[int]*Comment) *Thing {
 		t.Mark, t.Bar = b.MarkOf(n), b.LookBar(n)
 		t.Right = b.RightOf(n)
 		if t.Links = b.LinksOf(n); len(t.Links) > 0 {
-			b.rowLinks(t.Title, b.LinkNums(n))
+			b.rowLinks(t.Title, b.LinkNums(n)[n])
+		}
+		if n.Inner {
+			t.Row = LinkRow(n).Key
 		}
 		t.Dest = b.DestOf(n)
 		return t
@@ -415,15 +421,18 @@ func (b *Board) thing(n *report.Node, comments map[int]*Comment) *Thing {
 	t.Dest = b.DestOf(n)
 	if len(t.Links) > 0 {
 		nums := b.LinkNums(n)
-		b.rowLinks(t.Title, nums)
+		b.rowLinks(t.Title, nums[n])
 		var walk func(ts []*Thing)
 		walk = func(ts []*Thing) {
 			for _, c := range ts {
-				b.rowLinks(c.Title, nums)
+				if c.Node != nil {
+					b.rowLinks(c.Title, nums[c.Node])
+				}
 				walk(c.Subs)
 			}
 		}
 		walk(t.Body)
+		walk(t.Subs)
 	}
 	t.Seen = SeenOf(n)
 	t.Token = t.Seen.Token()
@@ -478,23 +487,29 @@ func (b *Board) comment(t *board.Thought) *Comment {
 }
 
 // rowLinks makes the jumps among spans what they are: a link to a
-// row in the report gets its Target (and its digit from nums); one to a
-// row no longer there is plain text. A link out that opens gets its
-// digit (nums by URL).
-func (b *Board) rowLinks(spans []Span, nums map[string]int) {
+// row in the report gets its Target; one to a row no longer there is
+// plain text. Each link (a jump, or a link out that opens) gets its digit
+// from nums, the digits of the line's links in order (LinkNums).
+func (b *Board) rowLinks(spans []Span, nums []int) {
+	k := 0 // which link span of the line
 	for i := range spans {
 		s := &spans[i]
 		if s.Style != StyleLink {
 			continue
 		}
+		d := 0
+		if k < len(nums) {
+			d = nums[k]
+		}
+		k++
 		if s.Target != "" {
-			s.Num = nums[s.Target]
+			s.Num = d
 			continue
 		}
 		id, ok := strings.CutPrefix(s.URL, "#")
 		if !ok {
 			if s.Opens != "" {
-				s.Num = nums[s.URL] // a link out: by its URL
+				s.Num = d
 			}
 			continue
 		}
@@ -502,7 +517,7 @@ func (b *Board) rowLinks(spans []Span, nums map[string]int) {
 			s.Style, s.URL = StylePlain, ""
 			continue
 		}
-		s.URL, s.Target, s.Num = "", id, nums[id]
+		s.URL, s.Target, s.Num = "", id, d
 	}
 }
 

@@ -31,7 +31,8 @@ func TestServeArgs(t *testing.T) {
 		"serve --port=70000":     "give a port number",
 		"serve --no-open=yes":    "takes no value",
 		"serve --open --no-open": "one of --open, --no-open",
-		"serve --rotate --stop":  "give one of",
+		"serve --stop --status":  "give one of",
+		"serve --rotate":         "unknown argument",
 	} {
 		err := run(append([]string{"-s", "abc"}, strings.Fields(args)...), io.Discard)
 		if err == nil || !strings.Contains(err.Error(), want) {
@@ -100,7 +101,8 @@ func serveCmd(t *testing.T, args ...string) string {
 	return strings.TrimSpace(b.String())
 }
 
-func login(t *testing.T, url string) *http.Response {
+// get asks for url as a browser would: no key, no cookie.
+func get(t *testing.T, url string) *http.Response {
 	t.Helper()
 	c := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	resp, err := c.Get(url)
@@ -114,7 +116,7 @@ func login(t *testing.T, url string) *http.Response {
 func TestServeBackground(t *testing.T) {
 	st, sd := serveBoard(t)
 	url := serveCmd(t, "--no-open")
-	if !strings.HasPrefix(url, "http://127.0.0.1:") || !strings.Contains(url, "/s/srv1/?t=") {
+	if !strings.HasPrefix(url, "http://127.0.0.1:") || !strings.HasSuffix(url, "/s/srv1/") {
 		t.Fatalf("url %q", url)
 	}
 	s, ok := runningServe(sd)
@@ -129,9 +131,9 @@ func TestServeBackground(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(st.Dir, "serve.json")); !os.IsNotExist(err) {
 		t.Errorf("serve.json in the session: %v", err)
 	}
-	// It answers, and the token works: to the board's page.
-	if resp := login(t, url); resp.StatusCode != http.StatusSeeOther || resp.Header.Get("Location") != "/s/srv1/" {
-		t.Fatalf("login: %v", resp.Status)
+	// It answers: the board's page, with no key.
+	if resp := get(t, url); resp.StatusCode != http.StatusOK {
+		t.Fatalf("page: %v", resp.Status)
 	}
 	// Again: the same server, the same URL.
 	if again := serveCmd(t, "--no-open"); again != url {
@@ -145,7 +147,7 @@ func TestServeBackground(t *testing.T) {
 	if s2, _ := runningServe(sd); s2.PID != s.PID {
 		t.Errorf("another server started: %d %d", s2.PID, s.PID)
 	}
-	if !strings.Contains(url2, fmt.Sprintf(":%d/s/srv2/?t=%s", s.Port, s.Token)) {
+	if url2 != fmt.Sprintf("http://127.0.0.1:%d/s/srv2/", s.Port) {
 		t.Errorf("second board %q", url2)
 	}
 	out := serveCmd(t, "--status")
@@ -154,9 +156,6 @@ func TestServeBackground(t *testing.T) {
 			t.Errorf("status lacks %q: %q", w, out)
 		}
 	}
-	if strings.Contains(out, s.Token) {
-		t.Errorf("status shows the token: %q", out)
-	}
 	if out := serveCmd(t, "--status", "--url"); !strings.Contains(out, url) || !strings.Contains(out, url2) {
 		t.Errorf("status --url %q", out)
 	}
@@ -164,8 +163,8 @@ func TestServeBackground(t *testing.T) {
 	if out := serveCmd(t, "-s", "srv2", "--forget"); !strings.Contains(out, "forgot srv2") {
 		t.Errorf("forget %q", out)
 	}
-	if resp := login(t, url2); resp.Header.Get("Location") != "/" {
-		t.Errorf("forgotten board still served: %s", resp.Header.Get("Location"))
+	if resp := get(t, url2); resp.StatusCode != http.StatusNotFound {
+		t.Errorf("forgotten board still served: %s", resp.Status)
 	}
 	t.Chdir(st.Base)
 	// Stop.
@@ -182,7 +181,7 @@ func TestServeBackground(t *testing.T) {
 		t.Errorf("stop again %q", out)
 	}
 	logb, _ := os.ReadFile(logPath(sd))
-	if strings.Contains(string(logb), s.Token) || !strings.Contains(string(logb), "listening") {
+	if !strings.Contains(string(logb), "listening") {
 		t.Errorf("log: %s", logb)
 	}
 	// Started again, it shows what was registered (not the forgotten one)
@@ -205,10 +204,10 @@ func TestServeStaleState(t *testing.T) {
 	old := filepath.Join(st.Dir, "serve.json")
 	os.WriteFile(old, []byte(`{"PID":1,"Port":1,"Token":"x"}`), 0o600)
 	url := serveCmd(t, "--no-open")
-	if strings.Contains(url, "t=old") {
+	if strings.Contains(url, ":1/") {
 		t.Fatalf("stale state reused: %s", url)
 	}
-	if s, ok := runningServe(sd); !ok || s.Token == "old" {
+	if s, ok := runningServe(sd); !ok || s.Token != "" || s.Port == 1 {
 		t.Errorf("state %+v", s)
 	}
 	if _, err := os.Stat(old); !os.IsNotExist(err) {
@@ -246,39 +245,45 @@ func writeStateFile(t *testing.T, p string, s serveState) {
 	}
 }
 
-// The background server stops by itself when no page is connected, but
-// not while one is.
-func TestServeIdles(t *testing.T) {
+// A server of an older pitboard (its URLs needed a key: serve.json holds
+// it) is stopped, and this one starts in its place; the key's file goes.
+func TestServeReplacesKeyedServer(t *testing.T) {
 	_, sd := serveBoard(t)
-	t.Setenv("PITBOARD_SERVE_IDLE", "600ms")
-	serveCmd(t, "--no-open")
-	s, _ := runningServe(sd)
-	// A page connected (its event stream) keeps it.
-	req, _ := http.NewRequest("GET", fmt.Sprintf("http://127.0.0.1:%d/s/srv1/api/events", s.Port), nil)
-	req.AddCookie(&http.Cookie{Name: "pitboard_" + strconv.Itoa(s.Port), Value: s.Token})
-	resp, err := http.DefaultClient.Do(req)
-	if err != nil || resp.StatusCode != 200 {
-		t.Fatalf("events: %v %v", resp, err)
+	old := exec.Command("sleep", "30")
+	if err := old.Start(); err != nil {
+		t.Fatal(err)
 	}
-	time.Sleep(1500 * time.Millisecond)
-	if !board.ProcessLive(s.PID, s.Start) {
-		t.Fatal("stopped with a page connected")
+	done := make(chan struct{})
+	go func() { old.Wait(); close(done) }()
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
 	}
-	resp.Body.Close()
-	for range 60 {
-		if !board.ProcessLive(s.PID, s.Start) {
-			break
-		}
-		time.Sleep(100 * time.Millisecond)
+	defer ln.Close()
+	go http.Serve(ln, http.NotFoundHandler()) // it answers, as a server does
+	port := ln.Addr().(*net.TCPAddr).Port
+	os.MkdirAll(sd, 0o700)
+	writeState(sd, serveState{PID: old.Process.Pid, Start: board.ProcessStart(old.Process.Pid), Port: port, Token: strings.Repeat("a", 64), Started: time.Now()})
+	os.WriteFile(tokenPath(sd), []byte(strings.Repeat("a", 64)+"\n"), 0o600)
+	if _, ok := runningServe(sd); !ok {
+		t.Fatal("the older server's state not taken")
 	}
-	if board.ProcessLive(s.PID, s.Start) {
-		t.Fatal("did not idle out")
+	url := serveCmd(t, "--no-open")
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		old.Process.Kill()
+		t.Fatal("the older server not stopped")
 	}
-	if _, err := os.Stat(statePath(sd)); !os.IsNotExist(err) {
-		t.Errorf("serve.json left after idling out: %v", err)
+	s, ok := runningServe(sd)
+	if !ok || s.PID == old.Process.Pid || s.Token != "" || url != s.boardURL("srv1") || strings.Contains(url, "?") {
+		t.Errorf("state %+v %v, url %s", s, ok, url)
 	}
-	if logb, _ := os.ReadFile(logPath(sd)); !strings.Contains(string(logb), "stopped (idle)") {
-		t.Errorf("log: %s", logb)
+	if _, err := os.Stat(tokenPath(sd)); !os.IsNotExist(err) {
+		t.Errorf("the key's file left: %v", err)
+	}
+	if b, _ := os.ReadFile(statePath(sd)); strings.Contains(string(b), "Token") {
+		t.Errorf("serve.json: %s", b)
 	}
 }
 

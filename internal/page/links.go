@@ -38,69 +38,87 @@ func (b *Board) Known(target string) bool {
 	return target != "" && report.ByID(b.Report.Nodes, target) != nil
 }
 
-// LinksOf is n's links, in order (its title, then its contents): row
-// links whose target is in the report, one per target (a link to n
-// itself is left out), and links out that open, one per URL; the first
-// MaxLinks numbered. A Door whose URL opens leads with that URL (its
-// title is the link).
+// LinkRow is the row whose links n's are: n, or for a line of a row's
+// contents (report.Node.Inner), that row. g numbers the same links, with
+// the same digits, wherever in the row the cursor is.
+func LinkRow(n *report.Node) *report.Node {
+	for n != nil && n.Inner {
+		n = n.Up
+	}
+	return n
+}
+
+// LinksOf is n's links (those of its row: LinkRow), in order (its
+// title, then its contents and the lines nested under it): jumps
+// whose target is in the report (a jump to n itself is left out), and
+// links out that open; the first MaxLinks numbered. Each is counted as
+// it is seen: two to the same place are two links (two digits, opening
+// the same thing). A Door whose URL opens leads with that URL (its title
+// is the link).
 func (b *Board) LinksOf(n *report.Node) []Link {
-	if n == nil || n.Inner {
-		return nil // a line of a body: its links are its row's
+	out, _ := b.links(n)
+	return out
+}
+
+// LinkNums is the digits of n's links as they are drawn (while g waits):
+// by line (n itself for its title, and each line of its contents), the
+// digit of each of its inline links (report.InlineLinks: the link spans
+// of page.Spans, in order), 0 for one that has none. A line with a head
+// word (HeadWord) has the same links in its body: the head holds none.
+func (b *Board) LinkNums(n *report.Node) map[*report.Node][]int {
+	_, nums := b.links(n)
+	return nums
+}
+
+// links is LinksOf and LinkNums.
+func (b *Board) links(n *report.Node) ([]Link, map[*report.Node][]int) {
+	if n = LinkRow(n); n == nil {
+		return nil, nil
 	}
 	var out []Link
-	seen := map[string]bool{}
+	nums := map[*report.Node][]int{}
+	num := func() int {
+		if len(out) <= MaxLinks {
+			return len(out)
+		}
+		return 0
+	}
 	if o := OpensOf(n.URL); n.Kind == report.KindDoor && o != "" {
 		out = append(out, Link{Text: report.PlainOf(n.Text), URL: n.URL, Opens: o})
-		seen[n.URL] = true
+		out[0].Num = num()
 	}
-	add := func(text string) {
-		for _, l := range report.InlineLinks(text) {
-			if seen[l.URL] {
+	add := func(line *report.Node) {
+		ls := report.InlineLinks(line.Text)
+		ds := make([]int, len(ls))
+		for i, l := range ls {
+			if id, row := strings.CutPrefix(l.URL, "#"); row {
+				if !b.Known(id) || id == n.ID {
+					continue
+				}
+				out = append(out, Link{Text: report.PlainOf(l.Text), Target: id})
+			} else if o := OpensOf(l.URL); o != "" {
+				out = append(out, Link{Text: report.PlainOf(l.Text), URL: l.URL, Opens: o, InText: true})
+			} else {
 				continue
 			}
-			if id, row := strings.CutPrefix(l.URL, "#"); row {
-				if b.Known(id) && id != n.ID {
-					seen[l.URL] = true
-					out = append(out, Link{Text: report.PlainOf(l.Text), Target: id})
-				}
-			} else if o := OpensOf(l.URL); o != "" {
-				seen[l.URL] = true
-				out = append(out, Link{Text: report.PlainOf(l.Text), URL: l.URL, Opens: o, InText: true})
-			}
+			ds[i] = num()
+			out[len(out)-1].Num = ds[i]
+		}
+		if len(ls) > 0 {
+			nums[line] = ds
 		}
 	}
-	add(n.Text)
+	add(n)
 	var walk func(ns []*report.Node)
 	walk = func(ns []*report.Node) {
 		for _, c := range ns {
-			add(c.Text)
+			add(c)
 			walk(c.Subs)
 		}
 	}
 	walk(n.Body)
-	for i := range out {
-		if i < MaxLinks {
-			out[i].Num = i + 1
-		}
-	}
-	return out
-}
-
-// LinkNums is the digit of each of n's links (for drawing it before the
-// link while g waits), by target for a jump and by URL for a link
-// out (an id has no ":", a URL that opens has one: they never meet).
-func (b *Board) LinkNums(n *report.Node) map[string]int {
-	out := map[string]int{}
-	for _, l := range b.LinksOf(n) {
-		switch {
-		case l.Num == 0:
-		case l.Target != "":
-			out[l.Target] = l.Num
-		default:
-			out[l.URL] = l.Num
-		}
-	}
-	return out
+	walk(n.Subs) // a list line's nested lines (a "- " row's, a numbered line's)
+	return out, nums
 }
 
 // LinkIndex is which of links digit r follows (-1: none).
@@ -212,10 +230,26 @@ type Dest struct {
 }
 
 // DestOf is where n goes (nil: nowhere to show). A Door's is its own path
-// or URL, whatever its title holds.
+// or URL, whatever its title holds. A line of a row's contents goes where
+// its own links out do (the row's other lines are not on it).
 func (b *Board) DestOf(n *report.Node) *Dest {
 	if n == nil {
 		return nil
+	}
+	if n.Inner {
+		var out []Dest
+		for _, l := range report.InlineLinks(n.Text) {
+			if o := OpensOf(l.URL); o != "" {
+				out = append(out, Dest{URL: l.URL, Opens: o})
+			}
+		}
+		switch len(out) {
+		case 0:
+			return nil
+		case 1:
+			return &out[0]
+		}
+		return &Dest{Word: fmt.Sprintf(WordLinksOut, len(out))}
 	}
 	if n.Kind == report.KindDoor {
 		if n.Path == "" && n.URL == "" {
