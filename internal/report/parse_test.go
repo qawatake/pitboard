@@ -608,8 +608,9 @@ func TestBareURLs(t *testing.T) {
 // Link is now Door, with no compatibility: <Link> is an error naming
 // <Door>, and a <Door> reads as a Link did.
 func TestLinkIsNowDoor(t *testing.T) {
-	nodes, probs, _ := Parse("<Section title=\"s\">\n<Link id=\"pr\" url=\"https://example.com/pull/1\">PR</Link>\n</Section>\n")
-	if len(probs) != 1 || probs[0].Line != 2 || !strings.Contains(probs[0].Msg, "<Link> is now <Door>") {
+	// A jump to it gets no error of its own: the row is there.
+	nodes, probs, _ := Parse("<Section title=\"s\">\n- see [PR](#pr)\n<Link id=\"pr\" path=\"docs/x.md\">PR</Link>\n</Section>\n")
+	if len(probs) != 1 || probs[0].Line != 3 || !strings.Contains(probs[0].Msg, "<Link> is now <Door>: rename the tag to <Door>, keeping its attributes") {
 		t.Errorf("problems %v", probs)
 	}
 	WalkDeep(nodes, func(n *Node) {

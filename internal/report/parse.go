@@ -333,8 +333,14 @@ func (p *reportParser) open(no int, raw, trim string) {
 	spec, known := parts[name]
 	if !known {
 		if name == "Link" {
-			// The old name of Door: no compatibility, only the way on.
-			p.errLost(no, "<Link> is now <Door> (same attributes): write <Door id=\"...\" url=\"...\">title</Door>")
+			// The old name of Door: no compatibility, only the way on. Its
+			// id still counts, so a jump to it says nothing more.
+			p.errLost(no, "<Link> is now <Door>: rename the tag to <Door>, keeping its attributes")
+			for _, a := range reAttr.FindAllStringSubmatch(attrText, -1) {
+				if a[1] == "id" && p.ids[a[2]] == 0 {
+					p.ids[a[2]] = no
+				}
+			}
 		} else {
 			p.errLost(no, "unknown part <%s> (parts: %s)", name, strings.Join(partNames, " "))
 		}

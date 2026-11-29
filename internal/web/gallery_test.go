@@ -421,7 +421,7 @@ const hiddenReport = `<Notice id="n1">隠したお知らせ</Notice>
 <Section title="節">
   <Item id="h1">隠した項目</Item>
   <Item id="v1">見えている項目</Item>
-  <Door id="h2" path="a/b.md">隠したリンク</Door>
+  <Door id="h2" path="a/b.md">隠した Door</Door>
   <Ask id="h3">隠した問い
     <Option key="a">はい</Option>
     <Option key="b">いいえ</Option>
@@ -452,7 +452,7 @@ const longReport = `<Notice id="long">とても長いお知らせの題がここ
     <Option key="a">ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZ</Option>
     <Option key="b">短い</Option>
   </Ask>
-  <Door id="longlink" url="https://example.com/a/very/long/path/that/has/no/spaces/at/all/and/keeps/going/for/a/while/until/it/overflows">長いリンク</Door>
+  <Door id="longlink" url="https://example.com/a/very/long/path/that/has/no/spaces/at/all/and/keeps/going/for/a/while/until/it/overflows">長い Door</Door>
   <Door id="app" url="myapp://some/place">アプリの画面</Door>
   - ただの行にも長い列 ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZ
 </Section>
@@ -487,7 +487,7 @@ const problemsReport = `<Title>誤りのある報告</Title>
   <Item>id の無い項目</Item>
   <Item id="ok" state="later">知らない状態</Item>
   <Bogus>知らない部品</Bogus>
-  <Door id="js" url="javascript:alert(1)">断る scheme のリンク</Door>
+  <Door id="js" url="javascript:alert(1)">断る scheme の Door</Door>
 
   段落の中の、断る scheme の [文中のリンク](javascript:history.back)
 </Section>

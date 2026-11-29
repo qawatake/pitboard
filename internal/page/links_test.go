@@ -82,7 +82,7 @@ func TestOpensOf(t *testing.T) {
 
 // A Door's URL is its first link (the title itself), told by ↗; a path's
 // Door has none, and a URL that does not open has none either.
-func TestLinkURLIsALink(t *testing.T) {
+func TestDoorURLIsALink(t *testing.T) {
 	b := open(t, `<Title>題</Title>
 <Section title="s">
   <Item id="other">もう一つ</Item>

@@ -214,7 +214,7 @@ func TestCheck(t *testing.T) {
 		{"bad look", `<Item id="a" look="n">x</Item>`, 1, "look"},
 		// re was dropped (FIX13): now an unknown attribute.
 		{"re is unknown", `<Item id="a" re="1">x</Item>`, 1, `no attribute "re"`},
-		{"Link is now Door", `<Link id="l" url="https://x">l</Link>`, 1, "<Link> is now <Door> (same attributes)"},
+		{"Link is now Door", `<Link id="l" url="https://x">l</Link>`, 1, "<Link> is now <Door>: rename the tag to <Door>, keeping its attributes"},
 		{"Door with both", `<Door id="l" path="a" url="https://x">l</Door>`, 1, "exactly one"},
 		{"Door with neither", `<Door id="l">l</Door>`, 1, "exactly one"},
 		{"Door url without a scheme", `<Door id="l" url="example.com/x">l</Door>`, 1, "scheme"},

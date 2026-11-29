@@ -165,9 +165,9 @@ type Thing struct {
 	Right Right     `json:",omitzero"`
 	State string    `json:",omitempty"` // an Item's: todo, doing, done
 	Note  string    `json:",omitempty"` // an Item's note: why its status (shown when opened)
-	Path  string    `json:",omitempty"` // a Link's file path, as written
-	URL   string    `json:",omitempty"` // a Link's URL
-	Opens Opens     `json:",omitempty"` // how a Link's URL opens (OpensOf)
+	Path  string    `json:",omitempty"` // a Door's file path, as written
+	URL   string    `json:",omitempty"` // a Door's URL
+	Opens Opens     `json:",omitempty"` // how a Door's URL opens (OpensOf)
 	At    time.Time `json:",omitzero"`  // a Notice's: when the AI put it up
 	// Comments are the comments written on it: those the AI is not done
 	// with, oldest first, then those done (Finished), oldest first. Under

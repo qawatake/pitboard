@@ -36,12 +36,12 @@ type Node struct {
 	Status string // short word on the right end
 	Reason string // note: why, shown when opened
 	Wait   string // Item: "you" when it cannot move on without the person
-	Look   string // Item / Link / Fold (/ Ask): "y" when the AI wants it read
+	Look   string // Item / Door / Fold (/ Ask): "y" when the AI wants it read
 	// At is when the AI put up a Notice (local time; zero when not given).
 	// Not part of what the line is: it never shows a hidden notice again.
 	At    time.Time
-	Path  string // Link: a file path, as written
-	URL   string // Link: its URL (check refuses one that does not open: Opens)
+	Path  string // Door: a file path, as written
+	URL   string // Door: its URL (check refuses one that does not open: Opens)
 	Lang  string // Code language ("diff" is colored)
 	Code  []string
 	Body  []*Node // shown when an item is opened: paragraphs, list lines, code

@@ -8,7 +8,7 @@ import (
 	"time"
 )
 
-const linkReport = `<Title>リンク</Title>
+const linkReport = `<Title>Door</Title>
 <Section title="読むもの">
   <Item id="a" state="todo">前の項目</Item>
   <Door id="p" path="docs/spec/SPEC.md">仕様</Door>
@@ -35,13 +35,13 @@ func body(v *viewer) []string {
 // SPEC.md "行き先": a Door is one line wherever the cursor is; where it goes
 // leads the hint line (the path as written; the URL shortened in the
 // middle, underlined, and a hyperlink to all of it).
-func TestLinkDestinationOnTheHintLine(t *testing.T) {
+func TestDoorDestinationOnTheHintLine(t *testing.T) {
 	t.Parallel()
 	v, _ := open(t, linkReport, 60, 16, "前の項目")
 	v.WaitCursorOn("前の項目")
 	before := body(v)
 	if strings.Contains(v.Bottom(), "docs/") {
-		t.Errorf("a destination off a Link: %q", v.Bottom())
+		t.Errorf("a destination off a Door: %q", v.Bottom())
 	}
 
 	v.MoveTo("仕様")
@@ -78,7 +78,7 @@ func TestLinkDestinationOnTheHintLine(t *testing.T) {
 // SPEC.md "Door の url": g and the digit hand a Door's URL to the OS's open
 // command (one argument, no shell); a path's Door has no digit; enter
 // opens nothing.
-func TestLinkOpensWithGAndItsDigit(t *testing.T) {
+func TestDoorOpensWithGAndItsDigit(t *testing.T) {
 	t.Parallel()
 	s := newSandbox(t)
 	bin := filepath.Join(s.home, "fakebin")
@@ -118,7 +118,7 @@ func TestLinkOpensWithGAndItsDigit(t *testing.T) {
 	v.MoveTo("仕様")
 	v.WaitBottom("docs/spec/SPEC.md")
 	if strings.Contains(v.Bottom(), "g 1") {
-		t.Errorf("a path's Link offers g 1: %q", v.Bottom())
+		t.Errorf("a path's Door offers g 1: %q", v.Bottom())
 	}
 }
 

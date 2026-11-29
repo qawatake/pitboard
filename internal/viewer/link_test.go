@@ -35,7 +35,7 @@ const linkSrc = `<Title>題</Title>
 // g on a Door with a URL: the digit before its title, 1 ↗ in the list;
 // the digit hands the URL to the OS (startOpen) and nothing moves, nor is
 // it remembered for g -. A command that cannot start is said.
-func TestLinkDigitOpensItsURL(t *testing.T) {
+func TestDoorDigitOpensItsURL(t *testing.T) {
 	st := testStore(t)
 	os.WriteFile(st.ReportPath(), []byte(linkSrc), 0o644)
 	a := testApp(t, st)
@@ -212,7 +212,7 @@ func TestInlineLinkOut(t *testing.T) {
 	pv.cur = "l"
 	ls, _ = screen(t, a)
 	if b := ls[len(ls)-1]; !strings.Contains(b, "example.com/l") {
-		t.Errorf("a Link's hint line %q", b)
+		t.Errorf("a Door's hint line %q", b)
 	}
 }
 

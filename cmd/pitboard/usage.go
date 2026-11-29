@@ -211,8 +211,8 @@ Manners:
     Settle the thought with "answered (in For you)". You may drop an
     answer the person replied to once you judge it settled. Jump to the
     row of work an answer mentions ([Add the CLI](#cli)), not restate it.
-  - Put a link in the line that needs it (in its contents, or a Door right
-    under it); never make a section of links.
+  - Put a link or a Door where the line needs it (a link in its contents,
+    a Door right under it); never make a section of them.
   - What arrives from the board is answered in the report; in the chat say
     only a line or two ("Answered in the report; now doing X"). What the
     person writes in the chat is answered in the chat.

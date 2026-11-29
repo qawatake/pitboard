@@ -9362,7 +9362,7 @@
         "Target": "h2",
         "Title": [
          {
-          "Text": "隠したリンク",
+          "Text": "隠した Door",
           "Style": "plain",
           "URL": ""
          }
@@ -11453,7 +11453,7 @@
         "Target": "longlink",
         "Title": [
          {
-          "Text": "長いリンク",
+          "Text": "長い Door",
           "Style": "plain",
           "URL": ""
          }
@@ -11472,7 +11472,7 @@
         "Opens": "tab",
         "Links": [
          {
-          "Text": "長いリンク",
+          "Text": "長い Door",
           "Target": "",
           "URL": "https://example.com/a/very/long/path/that/has/no/spaces/at/all/and/keeps/going/for/a/while/until/it/overflows",
           "Opens": "tab",
@@ -12015,7 +12015,7 @@
        {
         "Do": "link",
         "Key": "g 1",
-        "Word": "↗ 長いリンク"
+        "Word": "↗ 長い Door"
        }
       ],
       "Options": null,
@@ -12037,7 +12037,7 @@
        {
         "Do": "link",
         "Key": "g 1",
-        "Word": "↗ 長いリンク"
+        "Word": "↗ 長い Door"
        }
       ],
       "Options": null,
@@ -14272,7 +14272,7 @@
         "Target": "js",
         "Title": [
          {
-          "Text": "断る scheme のリンク",
+          "Text": "断る scheme の Door",
           "Style": "plain",
           "URL": ""
          }
