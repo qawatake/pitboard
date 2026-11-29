@@ -145,11 +145,13 @@ Writing report.md:
     Title     the page title, one line
     Section   title (required); top level only. Holds Item Ask Link Code
               Fold Look and text.
-    Fold      title (required), id. Like a Section, anywhere; starts closed.
+    Fold      title (required), id (optional). Like a Section, anywhere;
+              starts closed.
     Item      id (required), state = todo | doing | done, status, note,
               wait="you", look="y". First line: the item; the lines after
               it show when the person opens it.
-    Ask       id (required). First line: the question. Then 2+ Option.
+    Ask       id (required). First line: the question, clear without the
+              options. Then 2+ Option.
     Option    key (required, one letter a-z, unique in its Ask). One line.
     Link      id (required), path or url. One line: its title.
     Notice    id (required), at="YYYY-MM-DD HH:MM". Top level, 3 at most.
@@ -166,8 +168,8 @@ Writing report.md:
   place; wrap the next change in a new Look. Never mark progress lines.
 
 A layout to start from:
-  The layout is yours; from the top, as in the example:
-    1. The title only; no summary paragraph (it repeats and goes stale).
+  The layout is yours; from the top:
+    1. The title only; no summary (it repeats and goes stale).
     2. Notices, only when there is one (see Manners).
     3. "For you": what the person is to answer or do (Ask, Item with
        wait="you"), then your answers to what they asked. Empty: nothing
@@ -225,9 +227,9 @@ Manners:
     Option line (<Option key="a">, repeated in every Ask) matches many
     places. Run 'pitboard check' after every rewrite.
   - A report that fails check is not shown (the person sees the last one
-    that passed); it is your turn until you fix it. Meanwhile
-    'changes', 'settle', 'wait' and the
-    hooks end with "report.md has N problem(s). Run: pitboard -s ID check".
+    that passed); it is your turn until you fix it. Meanwhile 'changes',
+    'settle', 'wait' and the hooks end with "report.md has N problem(s).
+    Run: pitboard -s ID check".
 
 Reading 'changes':
   It prints only what the person sent, and nothing twice:
@@ -243,8 +245,9 @@ Reading 'changes':
   an id, 'on line "TEXT" in ID' on a line of text in it. Open an image's
   path (Read). hide: the person no longer needs that line;
   unhide: they want to see it again (keep it). The text in parentheses is
-  the title the person saw; "→ now: ..." means you rewrote it since. Lines starting with
-  retract, edit or unretract, and every detail: pitboard help changes.
+  the title the person saw; "→ now: ..." means you rewrote it since.
+  Lines starting with retract, edit or unretract, and every detail:
+  pitboard help changes.
 
 Thoughts:
   (The board calls them comments; commands and their output say thought.)
@@ -258,9 +261,10 @@ Thoughts:
     pitboard -s ID settle --doing 50 "looking into it" --done 51 "answered"
   Settle --doing at once when work takes long, and --done with the result
   when it is finished (rewrite its answer line too): the board shows
-  "AI の番" (your turn) meanwhile (pitboard help changes). 'changes' and 'wait'
-  end with the numbers still --doing or --hold (open: 186 201 (oldest
-  2h)); 'pitboard -s ID open' lists them: doing 186 (12m): the comments…
+  "AI の番" (your turn) meanwhile (pitboard help changes). 'changes' and
+  'wait' end with the numbers still --doing or --hold (open: 186 201
+  (oldest 2h)); 'pitboard -s ID open' lists them:
+    doing 186 (12m): the comments…
 
 Send:
   The person answers at their own pace, then sends it all at once (s on the
@@ -340,10 +344,10 @@ Parts (anything else is an error):
             The head says what can be done with it: ▸ / ▾ when it opens (it
             has contents or a note), a faint · when it does not, ✓ when done.
   Ask       id (required). First line: the question, written to make sense
-            without the options. Then 2 or more Option. The board shows an Ask closed, as its first line only, until
-            the person opens it. (look="y" is allowed but adds nothing: an
-            Ask is marked anyway.) ask="y" on an Item was removed: write an
-            Ask.
+            without the options. Then 2 or more Option. The board shows
+            an Ask closed, as its first line only, until the person opens
+            it. (look="y" is allowed but adds nothing: an Ask is marked
+            anyway.) ask="y" on an Item was removed: write an Ask.
   Option    key (required, one letter a-z, unique in its Ask; not one of
             the viewer's own keys {viewerKeys}). One line. Keys y and n are
             fine when they read naturally.

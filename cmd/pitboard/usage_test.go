@@ -89,7 +89,7 @@ func TestHelpKeepsWhatEverySessionNeeds(t *testing.T) {
     row's id (<Item id="x")`, "</Item>, </Fold>", `<Option key="a">, repeated in every Ask`,
 		"Run 'pitboard check' after every rewrite",
 		// The commands that end with the problem line (not path or open).
-		"'changes', 'settle', 'wait' and the\n    hooks end with \"report.md has N problem(s)",
+		"Meanwhile 'changes',\n    'settle', 'wait' and the hooks end with \"report.md has N problem(s).",
 		// Notices.
 		"not for ordinary questions",
 		// Settling.
