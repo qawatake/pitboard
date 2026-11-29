@@ -257,3 +257,65 @@ func TestAppLinkInAnItemTitle(t *testing.T) {
 		t.Errorf("cur %q msg %q", pv.cur, a.msg)
 	}
 }
+
+// Two links to the same URL in a title that wraps, written [text](url)
+// and bare: each its own digit, numbered on through the wrap, and both
+// open that URL.
+func TestSameURLTwiceInAWrappedTitle(t *testing.T) {
+	st := testStore(t)
+	title := "[アプリで開く](myapp://x) とても長い題がここに続いて、画面の幅では一行に入りきらずに折り返してしまうので、二つ目のリンクは下の段に来る。こちらも同じ所 myapp://x"
+	os.WriteFile(st.ReportPath(), []byte("<Title>題</Title>\n<Section title=\"s\">\n<Item id=\"t\">"+title+"\n  中身\n</Item>\n</Section>\n"), 0o644)
+	a := testApp(t, st)
+	a.t.w = 60
+	a.render()
+	pv := a.top()
+	pv.cur = "t"
+	var got []string
+	prev := startOpen
+	startOpen = func(u string) error { got = append(got, u); return nil }
+	t.Cleanup(func() { startOpen = prev })
+
+	ls, _ := screen(t, a)
+	if b := ls[len(ls)-1]; !strings.Contains(b, "g で 2 つのリンク") {
+		t.Errorf("hint line %q", b)
+	}
+	a.handle(key{r: 'g'})
+	ls, _ = screen(t, a)
+	one, two := rowOf(ls, "1アプリで開く"), rowOf(ls, "2myapp://x")
+	if one < 0 || two <= one {
+		t.Fatalf("digits not 1 then 2 on a lower line (%d, %d):\n%s", one, two, strings.Join(ls, "\n"))
+	}
+	a.handle(key{r: '1'})
+	a.handle(key{r: 'g'})
+	a.handle(key{r: '2'})
+	if strings.Join(got, " ") != "myapp://x myapp://x" {
+		t.Errorf("opened %q", got)
+	}
+}
+
+const sameLinesSrc = "<Title>題</Title>\n<Section title=\"s\">\n<Item id=\"t\">確認 myapp://y\n  - 確認 myapp://y\n  - 確認 myapp://y\n  - **頭**: a myapp://z\n  - a myapp://z\n</Item>\n</Section>\n"
+
+// Lines of one row with the same text (two content lines alike, one like
+// the title, one like a head word's body) each draw their own digits:
+// 1 to 5, each once.
+func TestSameTextLinesDrawTheirOwnDigits(t *testing.T) {
+	st := testStore(t)
+	os.WriteFile(st.ReportPath(), []byte(sameLinesSrc), 0o644)
+	a := testApp(t, st)
+	a.render()
+	pv := a.top()
+	pv.cur = "t"
+	pv.open["t"] = true
+	a.handle(key{r: 'g'})
+	ls, _ := screen(t, a)
+	body := strings.Join(ls[:len(ls)-2], "\n")
+	want := []string{"確認 1myapp://y", "確認 2myapp://y", "確認 3myapp://y", "4myapp://z", "a 5myapp://z"}
+	at := -1
+	for _, w := range want {
+		i := strings.Index(body, w)
+		if i <= at || strings.Count(body, w) != 1 {
+			t.Fatalf("%q not once, after the one before:\n%s", w, body)
+		}
+		at = i
+	}
+}

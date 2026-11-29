@@ -23,23 +23,26 @@ const linksSrc = `<Title>題</Title>
 </Fold>
 `
 
-// LinksOf: in order, one per target, not to itself; Follow opens every
-// Fold around the target; Thing spans carry Target and the digit.
+// LinksOf: in order, each counted as seen (two to one row are two), not
+// to itself; Follow opens every Fold around the target; Thing spans carry
+// Target and the digit.
 func TestJumps(t *testing.T) {
 	b := open(t, linksSrc)
 	a := find(b.Page(false).Things, "a")
-	if len(a.Links) != 3 || a.Links[0] != (Link{Text: "作業", Target: "work", Num: 1}) || a.Links[1].Target != "other" || a.Links[2].Num != 3 {
+	if len(a.Links) != 4 || a.Links[0] != (Link{Text: "作業", Target: "work", Num: 1}) || a.Links[1] != (Link{Text: "作業 again", Target: "work", Num: 2}) || a.Links[2].Target != "other" || a.Links[3].Num != 4 {
 		t.Fatalf("links %+v", a.Links)
 	}
-	var tgt Span
+	var nums []int
 	for _, s := range a.Title {
 		if s.Target == "work" {
-			tgt = s
-			break
+			if s.URL != "" || s.Style != StyleLink {
+				t.Errorf("title span %+v", s)
+			}
+			nums = append(nums, s.Num)
 		}
 	}
-	if tgt.Num != 1 || tgt.URL != "" || tgt.Style != StyleLink {
-		t.Errorf("title span %+v", tgt)
+	if !slices.Equal(nums, []int{1, 2}) {
+		t.Errorf("title span digits %v", nums)
 	}
 	f, ok := b.Follow("work")
 	if !ok || f.Key == "" || len(f.Open) != 2 || f.Hidden {
@@ -96,7 +99,7 @@ func TestDoorURLIsALink(t *testing.T) {
 	if len(ls) != 2 || ls[0].URL != "myapp://some/place" || ls[0].Opens != OpensApp || ls[0].Num != 1 || ls[1].Target != "other" || ls[1].Num != 2 {
 		t.Fatalf("links %+v", ls)
 	}
-	if b.URLNum(u) != 1 || b.LinkNums(u)["other"] != 2 || b.LinkNums(u)["myapp://some/place"] != 1 || len(b.LinkNums(u)) != 2 {
+	if b.URLNum(u) != 1 || !slices.Equal(b.LinkNums(u)[u], []int{2}) || len(b.LinkNums(u)) != 1 {
 		t.Errorf("nums %d %v", b.URLNum(u), b.LinkNums(u))
 	}
 	if w := b.LinkHintWord(ls[0], LinkHintMax); w != "↗ アプリ 別" {
@@ -121,8 +124,9 @@ func TestDoorURLIsALink(t *testing.T) {
 }
 
 // A link out in the text is one of the line's links, in the order they
-// appear (title, then contents) among the jumps, one per URL; one
-// with no scheme or a refused one is not. With one, the line goes where
+// appear (title, then contents) among the jumps, each counted as seen
+// (the same URL twice is two links); one with no scheme or a refused one
+// is not. With one, the line goes where
 // it does (Dest); with more, only how many.
 func TestInlineLinksOut(t *testing.T) {
 	b := open(t, `<Title>題</Title>
@@ -149,17 +153,17 @@ func TestInlineLinksOut(t *testing.T) {
 	for _, l := range ls {
 		g = append(g, got{l.URL, l.Target, l.InText, l.Num})
 	}
-	want := []got{{"https://example.com/pull/1", "", true, 1}, {"", "other", false, 2}, {"myapp://some/place", "", true, 3}}
+	want := []got{{"https://example.com/pull/1", "", true, 1}, {"", "other", false, 2}, {"myapp://some/place", "", true, 3}, {"https://example.com/pull/1", "", true, 4}}
 	if !slices.Equal(g, want) {
 		t.Fatalf("links %+v, want %+v", g, want)
 	}
 	if ls[0].Opens != OpensTab || ls[2].Opens != OpensApp || ls[0].Text != "PR" {
 		t.Errorf("links %+v", ls)
 	}
-	if n := b.LinkNums(a); n["https://example.com/pull/1"] != 1 || n["myapp://some/place"] != 3 || b.URLNum(a) != 0 {
+	if n := b.LinkNums(a); !slices.Equal(n[a], []int{1, 2}) || !slices.Equal(n[a.Body[0]], []int{3, 4, 0}) || b.URLNum(a) != 0 {
 		t.Errorf("nums %v %d", n, b.URLNum(a))
 	}
-	if d := b.DestOf(a); d == nil || d.Word != "g で 2 つのリンク" || d.URL != "" {
+	if d := b.DestOf(a); d == nil || d.Word != "g で 3 つのリンク" || d.URL != "" {
 		t.Errorf("dest %+v", d)
 	}
 	if d := b.DestOf(report.ByID(b.Report.Nodes, "one")); d == nil || *d != (Dest{URL: "https://example.com/pull/1", Opens: OpensTab}) {
@@ -212,7 +216,64 @@ func TestInlineLinksOut(t *testing.T) {
 		}
 	}
 	walk(p.Things)
-	if !slices.Equal(nums, []int{1, 2, 3, 1, 0}) {
+	if !slices.Equal(nums, []int{1, 2, 3, 4, 0}) {
+		t.Errorf("span digits %v", nums)
+	}
+}
+
+// The same URL twice in a title, as [text](url) and bare: two links, two
+// digits on the spans the browser draws (1 and 2), one URL.
+func TestSameURLTwiceIsTwoLinks(t *testing.T) {
+	b := open(t, "<Title>題</Title>\n<Section title=\"s\">\n<Item id=\"t\">[アプリで開く](myapp://x) と、同じ所 myapp://x\n  **頭**: [中](myapp://x)\n</Item>\n</Section>\n")
+	it := find(b.Page(false).Things, "t")
+	if len(it.Links) != 3 || it.Links[0].URL != "myapp://x" || it.Links[1].URL != "myapp://x" || it.Links[1].Num != 2 || it.Links[2].Num != 3 {
+		t.Fatalf("links %+v", it.Links)
+	}
+	var nums []int
+	for _, s := range it.Title {
+		if s.Style == StyleLink {
+			nums = append(nums, s.Num)
+		}
+	}
+	for _, c := range it.Body {
+		for _, s := range c.Title {
+			if s.Style == StyleLink {
+				nums = append(nums, s.Num)
+			}
+		}
+	}
+	if !slices.Equal(nums, []int{1, 2, 3}) {
+		t.Errorf("span digits %v", nums)
+	}
+	if d := b.DestOf(report.ByID(b.Report.Nodes, "t")); d == nil || d.Word != "g で 3 つのリンク" {
+		t.Errorf("dest %+v", d)
+	}
+}
+
+// Lines of one row with the same text (two content lines alike, one like
+// the title, one like a head word's body): the spans the browser draws
+// carry 1 to 5, each once.
+func TestSameTextLinesGetTheirOwnDigits(t *testing.T) {
+	b := open(t, "<Title>題</Title>\n<Section title=\"s\">\n<Item id=\"t\">確認 myapp://y\n  - 確認 myapp://y\n  - 確認 myapp://y\n  - **頭**: a myapp://z\n  - a myapp://z\n</Item>\n</Section>\n")
+	it := find(b.Page(false).Things, "t")
+	var nums []int
+	var walk func(ts []*Thing)
+	collect := func(ss []Span) {
+		for _, s := range ss {
+			if s.Style == StyleLink {
+				nums = append(nums, s.Num)
+			}
+		}
+	}
+	walk = func(ts []*Thing) {
+		for _, c := range ts {
+			collect(c.Title)
+			walk(c.Subs)
+		}
+	}
+	collect(it.Title)
+	walk(it.Body)
+	if !slices.Equal(nums, []int{1, 2, 3, 4, 5}) {
 		t.Errorf("span digits %v", nums)
 	}
 }
