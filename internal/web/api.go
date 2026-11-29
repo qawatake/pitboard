@@ -134,7 +134,9 @@ func (b *hosted) handlePage(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.Write(body)
 	// The person's page shows these rows now (see board.Store.RememberShown).
-	if !b.gallery && b.st != nil {
+	// Only for the page's own fetch: TabHeader is a header another site's
+	// page cannot send here (guard).
+	if !b.gallery && b.st != nil && r.Header.Get(TabHeader) != "" {
 		b.st.RememberShown()
 	}
 }

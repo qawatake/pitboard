@@ -23,36 +23,35 @@ import (
 
 // 'pitboard serve' shows boards in a browser. There is one server per
 // user, in the background: serve starts it if it is not running, then
-// registers the board (a call with the server's token) and opens its page,
-// /s/<id>/. Running it for another session or project adds that board;
-// nothing restarts. The server keeps its state in the user's state
-// directory ($XDG_STATE_HOME/pitboard or ~/.local/state/pitboard):
-// token (the key of its URLs and cookies; 0600; made once, kept across
-// restarts so an open tab comes back by itself, new with --rotate),
-// serve.json (pid, when the process started, port, token; 0600) while it
-// runs, serve.log (never the token), and boards.json (the boards
-// registered, restored when it starts again). It stops by itself when no
-// page has been connected for serveIdle.
-
-// serveIdle is how long a background server waits with no page connected
-// before it stops ($PITBOARD_SERVE_IDLE overrides it, for tests).
-const serveIdle = 30 * time.Minute
+// registers the board (a call with the server's own Origin, as its pages
+// make) and opens its page, /s/<id>/. Running it for another session or
+// project adds that board; nothing restarts. The URLs carry no key: the
+// server refuses another Host, and any change without its own Origin
+// (internal/web). The server keeps its state in the user's state directory
+// ($XDG_STATE_HOME/pitboard or ~/.local/state/pitboard): serve.json (pid,
+// when the process started, port; 0600) while it runs, serve.log, and
+// boards.json (the boards registered, restored when it starts again). It
+// runs until serve --stop (or the user's session ends); it never stops by
+// itself.
 
 // detachedEnv marks the background server's own process.
 const detachedEnv = "PITBOARD_SERVE_DETACHED"
 
 // serveState is serve.json.
 type serveState struct {
-	PID     int
-	Start   string // when the process started (ps), to tell a reused pid apart
-	Port    int
-	Token   string
+	PID   int
+	Start string // when the process started (ps), to tell a reused pid apart
+	Port  int
+	// Token is what a server of an older pitboard kept here (the key its
+	// URLs carried): such a server is stopped and started again.
+	Token   string `json:",omitempty"`
 	Started time.Time
 }
 
-func (s serveState) url() string { return fmt.Sprintf("http://127.0.0.1:%d/?t=%s", s.Port, s.Token) }
+func (s serveState) origin() string { return fmt.Sprintf("http://127.0.0.1:%d", s.Port) }
+func (s serveState) url() string    { return s.origin() + "/" }
 func (s serveState) boardURL(id string) string {
-	return fmt.Sprintf("http://127.0.0.1:%d/s/%s/?t=%s", s.Port, id, s.Token)
+	return fmt.Sprintf("%s/s/%s/", s.origin(), id)
 }
 
 // stateDir is where the server keeps its state ($XDG_STATE_HOME/pitboard,
@@ -76,42 +75,9 @@ func stateDir() (string, error) {
 func statePath(dir string) string    { return filepath.Join(dir, "serve.json") }
 func logPath(dir string) string      { return filepath.Join(dir, "serve.log") }
 func registryPath(dir string) string { return filepath.Join(dir, "boards.json") }
-func tokenPath(dir string) string    { return filepath.Join(dir, "token") }
 
-// readToken is the kept token, if there is a good one: a regular file,
-// not a link, of this user, 0600 or tighter, holding 64 hex digits.
-func readToken(dir string) (string, bool) {
-	p := tokenPath(dir)
-	fi, err := os.Lstat(p)
-	if err != nil || !fi.Mode().IsRegular() || fi.Mode().Perm()&^0o600 != 0 {
-		return "", false
-	}
-	if sys, ok := fi.Sys().(*syscall.Stat_t); !ok || int(sys.Uid) != os.Getuid() {
-		return "", false
-	}
-	b, err := os.ReadFile(p)
-	if err != nil {
-		return "", false
-	}
-	t := strings.TrimSpace(string(b))
-	return t, web.ValidToken(t)
-}
-
-// serveToken is the kept token; one is made when there is none (or it is
-// not good), or with rotate.
-func serveToken(dir string, rotate bool) (string, error) {
-	if t, ok := readToken(dir); ok && !rotate {
-		return t, nil
-	}
-	t, err := web.NewToken()
-	if err != nil {
-		return "", err
-	}
-	if err := web.WritePrivate(tokenPath(dir), []byte(t+"\n")); err != nil {
-		return "", fmt.Errorf("serve: token: %w", err)
-	}
-	return t, nil
-}
+// tokenPath is the key an older pitboard kept: removed when found.
+func tokenPath(dir string) string { return filepath.Join(dir, "token") }
 
 func readState(p string) (serveState, bool) {
 	var s serveState
@@ -121,7 +87,7 @@ func readState(p string) (serveState, bool) {
 	}
 	// Start is how a pid is told from a reused one: without it, a live
 	// process of that pid is never taken for the server.
-	return s, s.Start != "" && board.ProcessLive(s.PID, s.Start) && s.Port > 0 && s.Token != ""
+	return s, s.Start != "" && board.ProcessLive(s.PID, s.Start) && s.Port > 0
 }
 
 // runningServe is the server, if one runs (a stale file is ignored).
@@ -172,10 +138,10 @@ func removeState(dir string) {
 type serveArgs struct {
 	o                                web.Options
 	foreground, stop, status, forget bool
-	showURL, help, rotate            bool
+	showURL, help                    bool
 }
 
-const serveUsage = "usage: pitboard [-s SESSION] serve [--port N] [--open | --no-open] [--foreground] | serve --stop | serve --status [--url] | [-s SESSION] serve --forget | serve --rotate"
+const serveUsage = "usage: pitboard [-s SESSION] serve [--port N] [--open | --no-open] [--foreground] | serve --stop | serve --status [--url] | [-s SESSION] serve --forget"
 
 // serveHelp is 'pitboard serve -h'.
 const serveHelp = serveUsage + `
@@ -191,17 +157,15 @@ const serveHelp = serveUsage + `
   --stop          stop the server
   --status        show the server and its boards (--url: with their URLs)
   --forget        take the board of -s SESSION off the server
-  --rotate        make a new key: every URL and cookie given so far stops
-                  working; a running server is started again with it
   --gallery       with --foreground, for scripts/web-gallery.sh only: a page
                   may be put in a state by ?ui= and the clock is fixed
 
-The server keeps token, serve.json, serve.log and boards.json in
-$XDG_STATE_HOME/pitboard/ (or ~/.local/state/pitboard/), and stops by itself
-after 30 minutes with no page open. The key (token) stays the same across
-restarts, so a URL or a bookmark (http://127.0.0.1:7482/s/<id>/, once
-opened with ?t=) and an open tab keep working; --stop and stopping by itself
-keep it, --rotate changes it. 'pitboard help browser' says more.
+The server keeps serve.json, serve.log and boards.json in
+$XDG_STATE_HOME/pitboard/ (or ~/.local/state/pitboard/), and runs until
+--stop (or you log out). A board's URL is always the same
+(http://127.0.0.1:7482/s/<id>/), with no key: bookmark it, and an open tab
+comes back by itself after a restart. Only pages of the server itself may
+change a board. 'pitboard help browser' says more.
 `
 
 func parseServe(args []string) (serveArgs, error) {
@@ -225,8 +189,6 @@ func parseServe(args []string) (serveArgs, error) {
 			err = flag(&a.o.Open, false)
 		case "--open", "-open":
 			err = flag(&a.o.ForceOpen, true)
-		case "--rotate", "-rotate":
-			err = flag(&a.rotate, true)
 		case "--foreground", "-foreground":
 			err = flag(&a.foreground, true)
 		case "--stop", "-stop":
@@ -268,13 +230,13 @@ func parseServe(args []string) (serveArgs, error) {
 		return a, errors.New("serve: --gallery only with --foreground")
 	}
 	n := 0
-	for _, b := range []bool{a.stop, a.status, a.forget, a.rotate} {
+	for _, b := range []bool{a.stop, a.status, a.forget} {
 		if b {
 			n++
 		}
 	}
 	if n > 1 {
-		return a, errors.New("serve: give one of --stop, --status, --forget, --rotate")
+		return a, errors.New("serve: give one of --stop, --status, --forget")
 	}
 	return a, nil
 }
@@ -314,10 +276,7 @@ func runServe(base string, st *board.Store, args []string, out io.Writer) error 
 		}
 		return serveForget(dir, st, out)
 	}
-	if a.rotate && a.foreground {
-		return errors.New("serve: --rotate and --foreground: rotate first, then serve --foreground")
-	}
-	if st != nil && !isDir(st.Dir) && !a.rotate {
+	if st != nil && !isDir(st.Dir) {
 		return fmt.Errorf("no session %q yet (pitboard -s %s path creates it)", st.Session, st.Session)
 	}
 	if a.foreground {
@@ -333,38 +292,19 @@ func runServe(base string, st *board.Store, args []string, out io.Writer) error 
 	}
 	s, ok := runningServe(dir)
 	running := ok && answers(s.Port)
-	if a.rotate {
-		if _, err := serveToken(dir, true); err != nil {
-			unlock()
-			return err
-		}
-		if !running {
-			unlock()
-			fmt.Fprintln(out, "new key: the URLs and cookies given so far no longer work (no serve running)")
-			return nil
-		}
-		// Started again with the new key, on the port it had if it is free.
+	if running && s.Token != "" {
+		// An older pitboard's server, whose URLs need its key: this one
+		// takes its place, on its port when that is free again.
 		if err := serveStop(dir, io.Discard); err != nil {
 			unlock()
 			return err
 		}
-		if a.o.Port == web.PortDefault {
+		if a.o.Port == web.PortDefault && portFree(s.Port) {
 			a.o.Port = s.Port
-			if !portFree(s.Port) {
-				a.o.Port = web.PortDefault
-			}
 		}
 		running = false
-		fmt.Fprintln(out, "new key: the URLs and cookies given so far no longer work; serve started again")
-		if st != nil && !isDir(st.Dir) {
-			st = nil
-		}
 	}
 	if !running {
-		if _, err := serveToken(dir, false); err != nil {
-			unlock()
-			return err
-		}
 		if s, err = startBackground(dir, a.o.Port); err != nil {
 			unlock()
 			return err
@@ -432,8 +372,8 @@ func isDir(p string) bool {
 	return err == nil && fi.IsDir()
 }
 
-// call sends the server a request with its token (the command line's
-// way in: no page has it).
+// call sends the server a request, with the server's own Origin as its
+// pages do (a change without it is refused).
 func call(s serveState, method, path string, body any, out any) error {
 	var rd io.Reader
 	if body != nil {
@@ -444,7 +384,7 @@ func call(s serveState, method, path string, body any, out any) error {
 	if err != nil {
 		return err
 	}
-	req.Header.Set("Authorization", "Bearer "+s.Token)
+	req.Header.Set("Origin", s.origin())
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
@@ -488,35 +428,27 @@ func tightenState(dir string) {
 		}
 	}
 	fix(dir, 0o700, true)
-	for _, n := range []string{"serve.log", "serve.lock", "serve.json", "boards.json", "token"} {
+	for _, n := range []string{"serve.log", "serve.lock", "serve.json", "boards.json"} {
 		fix(filepath.Join(dir, n), 0o600, false)
 	}
 }
 
 // serveForeground serves until ctrl+c (or, for the background process,
-// SIGTERM or idling out), keeping serve.json while it runs.
+// SIGTERM), keeping serve.json while it runs.
 func serveForeground(dir string, bs []*board.Store, o web.Options, out io.Writer) error {
 	detached := os.Getenv(detachedEnv) == "1"
 	tightenState(dir)
+	os.Remove(tokenPath(dir)) // an older pitboard's key: no URL needs it now
 	o.Out, o.Boards, o.Registry = out, bs, registryPath(dir)
 	if detached {
-		// Its output is the log: the URL (the token) never goes there.
+		// Its output is the log.
 		o.Out, o.Open = nil, false
-		o.Idle = serveIdle
-		if d, err := time.ParseDuration(os.Getenv("PITBOARD_SERVE_IDLE")); err == nil && d > 0 {
-			o.Idle = d
-		}
 	}
 	if s, ok := runningServe(dir); ok && s.PID != os.Getpid() && answers(s.Port) {
 		return fmt.Errorf("serve: already running (pid %d, port %d); pitboard serve --stop stops it", s.PID, s.Port)
 	}
-	tok, err := serveToken(dir, false)
-	if err != nil {
-		return err
-	}
-	o.Token = tok
-	o.Listening = func(port int, token string) {
-		s := serveState{PID: os.Getpid(), Start: board.ProcessStart(os.Getpid()), Port: port, Token: token, Started: time.Now()}
+	o.Listening = func(port int) {
+		s := serveState{PID: os.Getpid(), Start: board.ProcessStart(os.Getpid()), Port: port, Started: time.Now()}
 		if err := writeState(dir, s); err != nil {
 			fmt.Fprintln(os.Stderr, "pitboard: serve.json:", err)
 		}
@@ -527,7 +459,7 @@ func serveForeground(dir string, bs []*board.Store, o web.Options, out io.Writer
 	defer removeState(dir)
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	err = web.Run(ctx, o)
+	err := web.Run(ctx, o)
 	if detached {
 		fmt.Fprintf(os.Stderr, "%s pitboard serve: stopped (%v)\n", time.Now().Format(time.RFC3339), errOrNone(err, ctx))
 	}
@@ -535,13 +467,10 @@ func serveForeground(dir string, bs []*board.Store, o web.Options, out io.Writer
 }
 
 func errOrNone(err error, ctx context.Context) string {
-	switch {
-	case err != nil:
+	if err != nil {
 		return err.Error()
-	case ctx.Err() != nil:
-		return "signal"
 	}
-	return "idle"
+	return "signal"
 }
 
 // startBackground starts the server as a process of its own and waits

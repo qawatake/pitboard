@@ -3,7 +3,6 @@ package main
 import (
 	"fmt"
 	"net/http"
-	"os"
 	"strconv"
 	"strings"
 	"sync"
@@ -13,13 +12,11 @@ import (
 	"github.com/qawatake/pitboard/internal/web"
 )
 
-// cookieGet asks the server at port for path with the cookie tok only (a
-// tab that outlived a restart).
-func cookieGet(t *testing.T, port int, path, tok string) int {
+// plainGet asks the server at port for path with nothing but the request
+// (a tab that outlived a restart, a bookmark).
+func plainGet(t *testing.T, port int, path string) int {
 	t.Helper()
-	req, _ := http.NewRequest("GET", fmt.Sprintf("http://127.0.0.1:%d%s", port, path), nil)
-	req.AddCookie(&http.Cookie{Name: "pitboard_" + strconv.Itoa(port), Value: tok})
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := http.Get(fmt.Sprintf("http://127.0.0.1:%d%s", port, path))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -27,94 +24,36 @@ func cookieGet(t *testing.T, port int, path, tok string) int {
 	return resp.StatusCode
 }
 
-// WEB8: the token is made once (0600) and kept: a restart (stop, idling
-// out) keeps the URL and the old cookie; --rotate makes a new one,
-// restarts the running server, and the old cookie no longer works.
-func TestServeTokenKept(t *testing.T) {
+// A board's URL is the same across a restart (on the same port), and it
+// and its calls work with no key: a bookmark, or a tab left open.
+func TestServeURLKept(t *testing.T) {
 	_, sd := serveBoard(t)
 	url := serveCmd(t, "--no-open")
 	s, _ := runningServe(sd)
-	fi, err := os.Lstat(tokenPath(sd))
-	if err != nil || fi.Mode().Perm() != 0o600 {
-		t.Fatalf("token file: %v %v", fi, err)
-	}
-	if tok, ok := readToken(sd); !ok || tok != s.Token {
-		t.Fatalf("token file %q, server %q", tok, s.Token)
-	}
 	serveCmd(t, "--stop")
-	if _, ok := readToken(sd); !ok {
-		t.Fatal("--stop deleted the token")
-	}
-	// Started again on the same port: the same URL, and the old cookie works.
 	again := serveCmd(t, "--no-open", "--port", strconv.Itoa(s.Port))
-	if again != url {
+	if again != url || again != fmt.Sprintf("http://127.0.0.1:%d/s/srv1/", s.Port) {
 		t.Errorf("after restart %q, want %q", again, url)
 	}
-	if c := cookieGet(t, s.Port, "/s/srv1/api/page", s.Token); c != 200 {
-		t.Errorf("old cookie after restart: %d", c)
+	if c := plainGet(t, s.Port, "/s/srv1/api/page"); c != 200 {
+		t.Errorf("page after restart: %d", c)
 	}
-	// Rotate: started again with a new key; the old cookie is refused.
-	out := serveCmd(t, "--rotate", "--no-open", "--port", strconv.Itoa(s.Port))
-	if !strings.Contains(out, "new key") {
-		t.Errorf("rotate said %q", out)
-	}
-	s2, ok := runningServe(sd)
-	if !ok || s2.PID == s.PID || s2.Token == s.Token || s2.Port != s.Port {
-		t.Fatalf("after rotate %+v (was pid %d port %d)", s2, s.PID, s.Port)
-	}
-	if tok, _ := readToken(sd); tok != s2.Token {
-		t.Errorf("token file not rotated")
-	}
-	if c := cookieGet(t, s.Port, "/s/srv1/api/page", s.Token); c != 403 {
-		t.Errorf("old cookie after rotate: %d", c)
-	}
-	if c := cookieGet(t, s2.Port, "/s/srv1/api/page", s2.Token); c != 200 {
-		t.Errorf("new cookie: %d", c)
-	}
-	if !strings.Contains(out, s2.boardURL("srv1")) {
-		t.Errorf("rotate did not print the new URL: %q", out)
-	}
-	// Rotate with no server: only the key changes.
-	serveCmd(t, "--stop")
-	if out := serveCmd(t, "--rotate"); !strings.Contains(out, "no serve running") {
-		t.Errorf("rotate, none running: %q", out)
-	}
-	if tok, _ := readToken(sd); tok == s2.Token {
-		t.Error("not rotated with no server")
-	}
-	if _, ok := runningServe(sd); ok {
-		t.Error("rotate started a server")
-	}
-}
-
-// A token file that is not good (loose, a link, not hex) is not used.
-func TestServeTokenFile(t *testing.T) {
-	d := t.TempDir()
-	tok, err := serveToken(d, false)
+	// A change from the command line's way (its Origin) goes through; one
+	// without an Origin does not.
+	req, _ := http.NewRequest("POST", fmt.Sprintf("http://127.0.0.1:%d/s/srv1/api/act", s.Port), strings.NewReader(`{"action":"undo"}`))
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if again, _ := serveToken(d, false); again != tok {
-		t.Error("not kept")
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusForbidden {
+		t.Errorf("POST without Origin: %d", resp.StatusCode)
 	}
-	os.Chmod(tokenPath(d), 0o644)
-	if _, ok := readToken(d); ok {
-		t.Error("a 0644 token taken")
-	}
-	os.Chmod(tokenPath(d), 0o600)
-	os.WriteFile(tokenPath(d), []byte("nothex\n"), 0o600)
-	if _, ok := readToken(d); ok {
-		t.Error("a bad token taken")
-	}
-	if fresh, _ := serveToken(d, false); fresh == tok || len(fresh) != 64 {
-		t.Errorf("not remade: %q", fresh)
-	}
-	os.Remove(tokenPath(d))
-	other := t.TempDir() + "/tok"
-	os.WriteFile(other, []byte(tok+"\n"), 0o600)
-	os.Symlink(other, tokenPath(d))
-	if _, ok := readToken(d); ok {
-		t.Error("a link taken")
+	s2, _ := runningServe(sd)
+	var r web.Result
+	if err := call(s2, http.MethodPost, "/s/srv1/api/act", web.Act{Action: "undo"}, &r); err != nil {
+		t.Errorf("POST with its Origin: %v", err)
 	}
 }
 
@@ -134,7 +73,6 @@ func TestServeOpensOnce(t *testing.T) {
 	s, _ := runningServe(sd)
 	// A tab: its event stream.
 	req, _ := http.NewRequest("GET", fmt.Sprintf("http://127.0.0.1:%d/s/srv1/api/events", s.Port), nil)
-	req.AddCookie(&http.Cookie{Name: "pitboard_" + strconv.Itoa(s.Port), Value: s.Token})
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		t.Fatal(err)
@@ -155,7 +93,6 @@ func TestServeOpensOnce(t *testing.T) {
 			time.Sleep(100 * time.Millisecond)
 			if s2, ok := runningServe(sd); ok {
 				req, _ := http.NewRequest("GET", fmt.Sprintf("http://127.0.0.1:%d/s/srv1/api/events", s2.Port), nil)
-				req.AddCookie(&http.Cookie{Name: "pitboard_" + strconv.Itoa(s2.Port), Value: s2.Token})
 				if r, err := http.DefaultClient.Do(req); err == nil {
 					t.Cleanup(func() { r.Body.Close() })
 					return
