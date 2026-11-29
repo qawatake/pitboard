@@ -376,3 +376,41 @@ func TestGOnAContentLine(t *testing.T) {
 		t.Errorf("opened %q, cur %q", got, pv.cur)
 	}
 }
+
+// With the cursor on a line nested under a top-level "- " row, g numbers
+// the row's links, that line's included (its link 2, its jump 3), and 2
+// opens that line's URL, the one the hint line shows.
+func TestGOnANestedListLine(t *testing.T) {
+	st := testStore(t)
+	os.WriteFile(st.ReportPath(), []byte("<Title>題</Title>\n<Section title=\"s\">\n<Item id=\"a\">前</Item>\n- 親 https://example.com/p\n  - 下 https://example.com/p/q [j](#a)\n</Section>\n"), 0o644)
+	a := testApp(t, st)
+	a.render()
+	pv := a.top()
+	var sub *report.Node
+	report.WalkDeep(a.b.Report.Nodes, func(n *report.Node) {
+		if n.Text == "下 https://example.com/p/q [j](#a)" {
+			sub = n
+		}
+	})
+	if sub == nil {
+		t.Fatal("no nested line")
+	}
+	var got []string
+	prev := startOpen
+	startOpen = func(u string) error { got = append(got, u); return nil }
+	t.Cleanup(func() { startOpen = prev })
+	pv.cur = sub.Key
+	ls, _ := screen(t, a)
+	if b := ls[len(ls)-1]; !strings.Contains(b, "example.com/p/q") {
+		t.Errorf("hint line %q", b)
+	}
+	a.handle(key{r: 'g'})
+	ls, _ = screen(t, a)
+	if p, q := ls[rowOf(ls, "親")], ls[rowOf(ls, "下")]; !strings.Contains(p, "1https://example.com/p") || !strings.Contains(q, "2https://example.com/p/q") || !strings.Contains(q, "3j") {
+		t.Fatalf("digits:\n%s", strings.Join(ls, "\n"))
+	}
+	a.handle(key{r: '2'})
+	if strings.Join(got, " ") != "https://example.com/p/q" {
+		t.Errorf("opened %q", got)
+	}
+}

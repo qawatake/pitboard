@@ -432,6 +432,7 @@ func (b *Board) thing(n *report.Node, comments map[int]*Comment) *Thing {
 			}
 		}
 		walk(t.Body)
+		walk(t.Subs)
 	}
 	t.Seen = SeenOf(n)
 	t.Token = t.Seen.Token()

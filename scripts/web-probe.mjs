@@ -65,6 +65,8 @@
 //              cursor on a line of an open Item's contents, g shows the
 //              Item's digits and the line's digit opens its URL; a row
 //              whose text starts another's plus / shows no digit for it
+//              too; on a line nested under a "- " row, g numbers the
+//              row's links, that line's included
 //   writes     the page's own writes (an answer, a comment) carry the
 //              server's Origin and go through (the server takes a change
 //              only with it), at 127.0.0.1 and at localhost
@@ -209,6 +211,8 @@ ${items(30)}
 </Item>
 - see https://example.com/a
 - see https://example.com/a/b
+- 親 https://example.com/p
+  - 下 https://example.com/p/q [j](#t)
 </Section>
 `,
 };
@@ -745,12 +749,20 @@ tests.linkclick = async () => {
   check('linkclick: its digit opens the line\'s URL', (await opened()).at(-1) === 'myapp://tab/x', JSON.stringify(await opened()));
   // A row whose text is another's plus "/…" is not that row's line.
   // (the cursor's title is cut at 24 characters: the second "see" row)
-  if (await goTo('see https', 10)) await key('j');
+  // (the hidden digit sits inside the title's text: match a word alone)
+  if (await goTo('see', 10)) await key('j');
   check('linkclick: set up (rows alike)', await ev(`const c = document.querySelector('.row.cur > .rowbtn'); return !!c && c.textContent.includes('example.com/a/b')`), 'never reached the row');
   await key('g');
   const alike = await ev(`return [...document.querySelectorAll('.linknum')].filter((e) => e.getClientRects().length).map((e) => e.textContent + e.nextSibling.textContent)`);
   check('linkclick: only the cursor\'s row shows digits', JSON.stringify(alike) === '["1https://example.com/a/b"]', JSON.stringify(alike));
   await key('Escape');
+  // A line nested under a "- " row: the row's digits, that line's too.
+  check('linkclick: set up (nested line)', await goTo('下', 10), 'never reached the nested line');
+  await key('g');
+  const nested = await ev(`return [...document.querySelectorAll('.linknum')].filter((e) => e.getClientRects().length).map((e) => e.textContent + e.nextSibling.textContent)`);
+  check('linkclick: g on a nested line numbers the row\'s links', JSON.stringify(nested) === '["1https://example.com/p","2https://example.com/p/q","3j"]', JSON.stringify(nested));
+  await key('2');
+  check('linkclick: 2 opens the nested line\'s URL', (await opened()).at(-1) === 'https://example.com/p/q', JSON.stringify(await opened()));
 };
 
 tests.writes = async () => {

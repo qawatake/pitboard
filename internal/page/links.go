@@ -49,7 +49,7 @@ func LinkRow(n *report.Node) *report.Node {
 }
 
 // LinksOf is n's links (those of its row: LinkRow), in order (its
-// title, then its contents): jumps
+// title, then its contents and the lines nested under it): jumps
 // whose target is in the report (a jump to n itself is left out), and
 // links out that open; the first MaxLinks numbered. Each is counted as
 // it is seen: two to the same place are two links (two digits, opening
@@ -117,6 +117,7 @@ func (b *Board) links(n *report.Node) ([]Link, map[*report.Node][]int) {
 		}
 	}
 	walk(n.Body)
+	walk(n.Subs) // a list line's nested lines (a "- " row's, a numbered line's)
 	return out, nums
 }
 
