@@ -61,7 +61,7 @@ func TestHelpTopicsHoldWhatMovedOut(t *testing.T) {
 			`"AI の番" from their send until you`, "fails 'pitboard check' or is missing", "doing 186 (12m):"},
 		"send":    {"PITBOARD_SEND", "herdr agent prompt", "tmux send-keys", "The Stop hook now waits"},
 		"hooks":   {"pitboard hook post-tool", `"asyncRewake": true, "timeout": 86400`},
-		"browser": {"serve --stop", "7482", "serve --forget", "with no key"},
+		"browser": {"serve --stop", "7482", "serve --forget", "with no key", "same machine are trusted"},
 	}
 	for name, ws := range want {
 		var out strings.Builder

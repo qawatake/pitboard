@@ -594,7 +594,9 @@ or project, it adds that board to the same server; nothing restarts. The
 index (/) lists every board added. It listens on 127.0.0.1 only, answers
 only to 127.0.0.1 or localhost as the address, and takes a change (a
 comment, an answer, a key) only from its own pages: another site open in
-the browser cannot write to the board. An open tab comes back by itself
+the browser cannot write to the board. That is all it guards: other users
+and programs on the same machine are trusted (whatever reaches 127.0.0.1
+can read and write every board). An open tab comes back by itself
 after a restart, and serve then opens no second one.
 Its port is 7482 ("PITB" on a phone keypad), or the next free one up to
 7491, else any free one; --port N is exact.
