@@ -470,7 +470,8 @@ const problemsReport = `<Title>誤りのある報告</Title>
   <Item id="ok" state="later">知らない状態</Item>
   <Bogus>知らない部品</Bogus>
   <Link id="js" url="javascript:alert(1)">断る scheme のリンク</Link>
-  - 断る scheme の [文中のリンク](javascript:history.back)
+
+  段落の中の、断る scheme の [文中のリンク](javascript:history.back)
 </Section>
 `
 

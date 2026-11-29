@@ -12792,7 +12792,7 @@
      "5 行目: state \"later\": use todo, doing or done",
      "6 行目: unknown part \u003cBogus\u003e (parts: Title Section Item Ask Option Link Fold Notice Code)",
      "7 行目: url \"javascript:alert(1)\": scheme \"javascript\" can't be opened (use http(s) or an app's own scheme)",
-     "8 行目: url \"javascript:history.back\": scheme \"javascript\" can't be opened (use http(s) or an app's own scheme)"
+     "9 行目: url \"javascript:history.back\": scheme \"javascript\" can't be opened (use http(s) or an app's own scheme)"
     ],
     "Partial": true,
     "ProblemHead": "報告に書き方の誤りがあります (読めた所までを出しています)",
@@ -12916,12 +12916,12 @@
         "URL": "javascript:alert(1)"
        },
        {
-        "Kind": "list",
-        "Key": "-1:断る scheme の [文中のリンク](javascript:history.back)",
-        "Target": "Line|\n断る scheme の [文中のリンク](javascript:history.back)",
+        "Kind": "para",
+        "Key": "p1:段落の中の、断る scheme の [文中のリンク](javascript:history.back)",
+        "Target": "Line|\n段落の中の、断る scheme の [文中のリンク](javascript:history.back)",
         "Title": [
          {
-          "Text": "断る scheme の ",
+          "Text": "段落の中の、断る scheme の ",
           "Style": "plain",
           "URL": ""
          },
@@ -12931,16 +12931,15 @@
           "URL": "javascript:history.back"
          }
         ],
-        "Stop": true,
+        "Line": true,
         "Actions": {
          "Options": null,
          "Comment": true,
-         "Hide": true,
+         "Hide": false,
          "Read": false
         },
-        "Sign": "·",
-        "OpenSign": "·",
-        "Token": "tok-Line|\n断る scheme の [文中のリンク](javascript:history.back)"
+        "Token": "tok-Line|\n段落の中の、断る scheme の [文中のリンク](javascript:history.back)",
+        "Gap": true
        }
       ],
       "Jump": 1,
@@ -13112,42 +13111,6 @@
     }
    },
    "Offers": {
-    "-1:断る scheme の [文中のリンク](javascript:history.back)": {
-     "Closed": {
-      "Hints": [
-       {
-        "Do": "comment",
-        "Key": "c",
-        "Word": "行に書く"
-       },
-       {
-        "Do": "hide",
-        "Key": "x",
-        "Word": "隠す"
-       }
-      ],
-      "Options": null,
-      "Recheck": 0,
-      "Locked": false
-     },
-     "Open": {
-      "Hints": [
-       {
-        "Do": "comment",
-        "Key": "c",
-        "Word": "行に書く"
-       },
-       {
-        "Do": "hide",
-        "Key": "x",
-        "Word": "隠す"
-       }
-      ],
-      "Options": null,
-      "Recheck": 0,
-      "Locked": false
-     }
-    },
     "h1:節": {
      "Closed": {
       "Hints": [
@@ -13239,6 +13202,32 @@
         "Do": "hide",
         "Key": "x",
         "Word": "隠す"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     }
+    },
+    "p1:段落の中の、断る scheme の [文中のリンク](javascript:history.back)": {
+     "Closed": {
+      "Hints": [
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     },
+     "Open": {
+      "Hints": [
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
        }
       ],
       "Options": null,
