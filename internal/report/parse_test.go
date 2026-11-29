@@ -536,3 +536,29 @@ func TestOpens(t *testing.T) {
 		t.Errorf("problems\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
 }
+
+// A URL with a space or a control character is refused, in a Link's url
+// and in an inline link with a scheme (a relative path is not a URL).
+func TestUncleanURL(t *testing.T) {
+	src := "<Link id=\"l\" url=\"https://e/a b\">t</Link>\n" +
+		"<Link id=\"m\" url=\"myapp://x\ty\">t</Link>\n" +
+		"a [x](https://e/a b) [p](docs/a b.md) [ok](https://e/a%20b)\n"
+	_, probs, _ := Parse(src)
+	var got []string
+	for _, p := range probs {
+		got = append(got, fmt.Sprintf("%d: %s", p.Line, p.Msg))
+	}
+	want := []string{
+		`1: url "https://e/a b": a URL can't have spaces or control characters (write a space as %20)`,
+		`2: url "myapp://x\ty": a URL can't have spaces or control characters (write a space as %20)`,
+		`3: url "https://e/a b": a URL can't have spaces or control characters (write a space as %20)`,
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("problems\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+	for u, want := range map[string]bool{"https://e/a%20b": false, "https://e/　": true, "https://e/\x7f": true, "https://日本.jp/": false} {
+		if Unclean(u) != want {
+			t.Errorf("Unclean(%q) = %v", u, !want)
+		}
+	}
+}

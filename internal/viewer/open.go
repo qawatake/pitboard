@@ -27,4 +27,6 @@ var startOpen = func(url string) error {
 }
 
 // openURL opens an outside link (a Link's URL, g and its digit).
-func (a *app) openURL(url string) error { return startOpen(url) }
+// It is the URL the title's OSC 8 carries (safeURL), so the click and the
+// digit open the same thing.
+func (a *app) openURL(url string) error { return startOpen(safeURL(url)) }

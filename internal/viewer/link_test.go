@@ -87,3 +87,33 @@ func TestLinkDigitOpensItsURL(t *testing.T) {
 		t.Errorf("a path's Link has links %+v", a.jumpLinks)
 	}
 }
+
+// A row link in a Link's title stays the row's: the URL's OSC 8 and
+// underline cover the rest of the title, not it (a click on it is not the
+// URL's, as in the browser). The digit opens what the OSC 8 carries
+// (safeURL).
+func TestLinkTitleRowLinkAndSafeURL(t *testing.T) {
+	st := testStore(t)
+	os.WriteFile(st.ReportPath(), []byte("<Title>題</Title>\n<Section title=\"s\">\n<Item id=\"a\">前</Item>\n<Link id=\"u\" url=\"myapp://x\x01y\">開く [前の行](#a)</Link>\n</Section>\n"), 0o644)
+	a := testApp(t, st)
+	a.render()
+	pv := a.top()
+	n := pv.nodeAt("u")
+	body := a.linkTitle(pv, n, a.inline(n.Text, cStructure))
+	for _, c := range body {
+		inRow := strings.ContainsRune("前の行", c.r)
+		if inRow != (c.link == "") {
+			t.Errorf("%q: link %q", c.r, c.link)
+		}
+	}
+	var got []string
+	prev := startOpen
+	startOpen = func(u string) error { got = append(got, u); return nil }
+	t.Cleanup(func() { startOpen = prev })
+	pv.cur = "u"
+	a.handle(key{r: 'g'})
+	a.handle(key{r: '1'})
+	if len(got) != 1 || got[0] != "myapp://xy" {
+		t.Errorf("opened %q", got)
+	}
+}

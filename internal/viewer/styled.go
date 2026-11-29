@@ -14,6 +14,7 @@ type cell struct {
 	r    rune
 	st   string
 	link string // a URL: the cell is part of an OSC 8 hyperlink
+	row  bool   // part of a row link ([text](#id)) or its digit
 }
 
 type text []cell
@@ -66,13 +67,23 @@ func (a *app) inline(s, base string) text {
 			default:
 				st += cStructure + ul
 				if n := a.linkNums[id]; n > 0 {
-					t = append(t, plainText(strconv.Itoa(n), base+bold+cStructure)...)
+					t = append(t, rowCells(plainText(strconv.Itoa(n), base+bold+cStructure))...)
 				}
+				t = append(t, rowCells(plainText(sp.Text, st))...)
+				continue
 			}
 		case page.StyleBold:
 			st += bold
 		}
 		t = append(t, plainText(sp.Text, st)...)
+	}
+	return t
+}
+
+// rowCells marks t as a row link's (a Link's URL does not cover it).
+func rowCells(t text) text {
+	for i := range t {
+		t[i].row = true
 	}
 	return t
 }

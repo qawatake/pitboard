@@ -152,6 +152,12 @@ func (p *reportParser) errShut(line int, url string) {
 	p.errf(line, "url %q: scheme %q can't be opened (use http(s) or an app's own scheme)", url, Scheme(url))
 }
 
+// errUnclean is errf for a URL with a space or a control character
+// (Unclean).
+func (p *reportParser) errUnclean(line int, url string) {
+	p.errf(line, "url %q: a URL can't have spaces or control characters (write a space as %%20)", url)
+}
+
 // errLost is errf for a problem that leaves something out of the screen.
 func (p *reportParser) errLost(line int, format string, args ...any) {
 	p.probs = append(p.probs, Problem{Line: line, Msg: fmt.Sprintf(format, args...), lost: true})
@@ -257,8 +263,11 @@ func (p *reportParser) line(no int, raw string) {
 	// An inline link with no scheme (a relative path) is fine: it does
 	// not open. One with a scheme that cannot be opened is an error.
 	for _, u := range LinkURLs(trim) {
-		if Scheme(u) != "" && !Opens(u) {
+		switch {
+		case Scheme(u) != "" && !Opens(u):
 			p.errShut(no, u)
+		case Scheme(u) != "" && Unclean(u):
+			p.errUnclean(no, u)
 		}
 	}
 	p.indent = len(raw) - len(strings.TrimLeft(raw, " \t"))
@@ -394,6 +403,8 @@ func (p *reportParser) open(no int, raw, trim string) {
 			p.errf(no, "url %q: write a URL with its scheme (https://… or an app's own, e.g. myapp://…)", n.URL)
 		case n.URL != "" && !Opens(n.URL):
 			p.errShut(no, n.URL)
+		case Unclean(n.URL):
+			p.errUnclean(no, n.URL)
 		}
 	case "Code":
 		n.Kind, n.Lang = KindCode, attrs["lang"]

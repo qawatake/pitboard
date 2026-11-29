@@ -29,7 +29,10 @@ export function items(cx, key) {
     if (!l.Num) continue;
     const to = i.things.get(i.byTarget.get(l.Target));
     const b = key(cx, { Do: 'follow', Key: String(l.Num), Word: '' });
-    b.replaceChildren(keyLabel(String(l.Num), ''), el('span', 'jtitle', to ? plain(to.Title) : l.Text));
+    // An outside link (a Link's URL) is told from a row by ↗, as the
+    // terminal's list does.
+    const w = l.URL ? '↗ ' + l.Text : to ? plain(to.Title) : l.Text;
+    b.replaceChildren(keyLabel(String(l.Num), ''), el('span', 'jtitle', w));
     out.push(b);
   }
   if ((cx.ui.back || []).length) out.push(key(cx, { Do: 'back', Key: '-', Word: cx.words('back') }));

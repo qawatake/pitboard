@@ -654,10 +654,14 @@ func (a *app) linkTitle(pv *view, n *report.Node, body text) text {
 	}
 	out := make(text, len(body))
 	for i, c := range body {
-		if !strings.Contains(c.st, ul) {
-			c.st += ul
+		if !c.row {
+			// A row link in the title stays the row's: a click on it is
+			// not the URL's (as in the browser).
+			if !strings.Contains(c.st, ul) {
+				c.st += ul
+			}
+			c.link = n.URL
 		}
-		c.link = n.URL
 		out[i] = c
 	}
 	if a.jumping && n.Key == pv.cur {
