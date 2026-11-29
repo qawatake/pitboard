@@ -42,8 +42,8 @@ func TestPrintable(t *testing.T) {
 	}
 }
 
-func TestLinkURL(t *testing.T) {
-	nodes, probs, _ := report.Parse(`<Link id="pr" url="https://example.com/a?b=1">PR</Link>`)
+func TestDoorURL(t *testing.T) {
+	nodes, probs, _ := report.Parse(`<Door id="pr" url="https://example.com/a?b=1">PR</Door>`)
 	if len(probs) > 0 || report.ByID(nodes, "pr").URL != "https://example.com/a?b=1" {
 		t.Fatalf("link: %v %+v", probs, report.ByID(nodes, "pr"))
 	}
@@ -53,11 +53,11 @@ func TestLinkURL(t *testing.T) {
 	}
 }
 
-// A Link's URL is a hyperlink only when it opens (page.OpensOf): an app's
+// A Door's URL is a hyperlink only when it opens (page.OpensOf): an app's
 // own scheme is one, javascript: is not (check refuses it, but the viewer
 // still draws the report). Both are shown on the hint line (dest).
-func TestLinkURLOpensOnlyWhenItMay(t *testing.T) {
-	nodes, _, _ := report.Parse("<Link id=\"t\" url=\"myapp://some/place\">tab</Link>\n<Link id=\"j\" url=\"javascript:alert(1)\">js</Link>\n")
+func TestDoorURLOpensOnlyWhenItMay(t *testing.T) {
+	nodes, _, _ := report.Parse("<Door id=\"t\" url=\"myapp://some/place\">tab</Door>\n<Door id=\"j\" url=\"javascript:alert(1)\">js</Door>\n")
 	a := &app{t: &term{w: 80, h: 30, out: io.Discard}, lopen: map[int]bool{}}
 	line := func(id string) string { return a.dest(report.ByID(nodes, id)).String() }
 	if s := line("t"); !strings.Contains(s, "\x1b]8;;myapp://some/place\x1b\\") {

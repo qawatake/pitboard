@@ -342,12 +342,12 @@ button.rowlink:focus-visible { outline: 2px solid var(--structure); outline-offs
 .open > .rowbtn > .title :is(.hw, strong.b) { font-weight: 700; }
 :is(h1, h2, .para.head, .heading > .rowbtn > .title) :is(.hw, strong.b) { font-weight: inherit; }
 .done > .rowbtn > .title { color: var(--quiet); }
-/* A Link: one line, its title a link (structure), underlined when its
+/* A Door: one line, its title a link (structure), underlined when its
    URL opens (a path's is not: it is not opened). Where it goes is on the
    left of the bar while the cursor is on it (.dest). */
-.k-link > .rowbtn > .title { color: var(--structure); }
-.k-link > .rowbtn > .title.out { text-decoration: underline; text-underline-offset: .15em; cursor: pointer; }
-/* A link out in the text looks as a Link's URL does: structure, always
+.k-door > .rowbtn > .title { color: var(--structure); }
+.k-door > .rowbtn > .title.out { text-decoration: underline; text-underline-offset: .15em; cursor: pointer; }
+/* A link out in the text looks as a Door's URL does: structure, always
    underlined (one that does not open: only colored). */
 .link { color: var(--structure); }
 .link.out { text-decoration: underline; text-underline-offset: .15em; cursor: pointer; }
@@ -495,7 +495,7 @@ button.rowlink:focus-visible { outline: 2px solid var(--structure); outline-offs
 .bar button:disabled, .bar button.need:disabled { color: var(--quiet); font-weight: 400; cursor: default; }
 .bar kbd, .sheet kbd, .viewer kbd { font-weight: 700; }
 .bar .b-comments { margin-left: auto; }
-/* Where the cursor's Link goes: faint, one line, at most half the bar;
+/* Where the cursor's Door goes: faint, one line, at most half the bar;
    too long, its middle gives way (the head is cut, the end kept). */
 .bar .dest { display: inline-flex; min-width: 0; max-width: 50%; color: var(--quiet); white-space: nowrap; }
 .bar a.dest { text-decoration: underline; text-underline-offset: .15em; }

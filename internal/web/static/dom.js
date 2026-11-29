@@ -21,10 +21,10 @@ export function anchor(a, url, opens) {
 }
 
 // spans draws inline text (page.Span): bold, code, links; "\n" breaks
-// the line. A row link (Target: [text](#id)) goes to that row: a button
+// the line. A jump (Target: [text](#id)) goes to that row: a button
 // of its own outside a row's button, inside one a span the click still
 // finds (data-link). A link out opens only where the server says it may
-// (s.Opens), as a Link's URL does: an <a> outside a row's button, inside
+// (s.Opens), as a Door's URL does: an <a> outside a row's button, inside
 // one a span the click still finds (data-href); one that does not open
 // is only colored. A link's digit (Num) is drawn before it, shown only
 // while g waits on its line (CSS: .row.nums).
@@ -66,7 +66,7 @@ export function spans(parent, ss, inButton) {
 
 export const plain = (ss) => (ss || []).map((s) => s.Text).join('');
 
-// openOut opens an outside link (a Link's URL, or one in the text: a
+// openOut opens an outside link (a Door's URL, or one in the text: a
 // click on it, g and its digit) as an anchor to it would (anchor: the
 // server's Opens).
 export function openOut(url, opens) {

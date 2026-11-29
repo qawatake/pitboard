@@ -69,7 +69,7 @@ func (a *app) helpRows() []row {
 		{"", "報告のいちばん上からさらに k で、上に固定されたお知らせへ"},
 		{"", "日本語入力のままでも、ctrl+n ctrl+p と全角の英字 (ｊ ｙ など) が効く"},
 		{"g", "節へ飛ぶ: お知らせ・節・いちばん外の折りたたみに a b c … が付く。その字で、そこの最初の行へ (見出しを画面の上に)。esc でやめる"},
-		{"g 1 … 9", "カーソルの行の中のリンクを、出てくる順に 1 から。その数字で、別の行を指すものは指す行へ (折りたたみは開く)、URL のリンク (↗) は外のアプリで開く"},
+		{"g 1 … 9", "カーソルの行の中のジャンプとリンクに、出てくる順に 1 から。その数字で、ジャンプ (→) は指す行へ (折りたたみは開く)、リンクと Door の URL (↗) は外のアプリで開く"},
 		{"gg", "報告のいちばん上の行へ (お知らせには行かない)"},
 		{"G", "報告のいちばん下の行へ"},
 		{"g -", "戻る: g で飛ぶ前の行へ (飛ぶたびに覚え、新しい順に戻る。gg・G も)"},
@@ -264,14 +264,14 @@ func (a *app) bottom() []string {
 		keys = append(keys, x)
 	}
 	// m q H work everywhere: the list of keys (?) tells them; m is also
-	// shown, since writing works wherever the cursor is. On a Link, where
+	// shown, since writing works wherever the cursor is. On a Door, where
 	// it goes leads the line.
 	return a.oneLineLead(keys, a.dest(n), nil, right)
 }
 
 // dest is where the cursor's line goes (page.DestOf), at the left of the
-// hint line (a browser's status line): a Link's path as written, or a URL
-// (a Link's, or the one link out of a line) underlined and a hyperlink
+// hint line (a browser's status line): a Door's path as written, or a URL
+// (a Door's, or the one link out of a line) underlined and a hyperlink
 // (all of it, however shortened) when it opens; with more than one link
 // out, only how many. It takes half the line at most: http(s):// goes
 // first, then the middle (…). nil when there is nothing to show.
@@ -385,7 +385,7 @@ func (a *app) oneLineKeep(keys []hint, keep, right text) []string {
 	return a.oneLineLead(keys, nil, keep, right)
 }
 
-// oneLineLead is oneLineKeep with lead (where a Link goes) at the left,
+// oneLineLead is oneLineKeep with lead (where a Door goes) at the left,
 // before the keys: they take what it leaves.
 func (a *app) oneLineLead(keys []hint, lead, keep, right text) []string {
 	// The keys after the line's own, and the ones kept to the end, are

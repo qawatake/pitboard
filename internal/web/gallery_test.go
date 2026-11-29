@@ -359,8 +359,8 @@ inbox を広げた pitboard を作る。いまは **報告の書き方** を決�
 </Section>
 
 <Section title="見せたいもの">
-  <Link id="spec" path="docs/spec/SPEC.md">最小版の仕様</Link>
-  <Link id="pr" url="https://example.com/pull/1">プルリクエスト</Link>
+  <Door id="spec" path="docs/spec/SPEC.md">最小版の仕様</Door>
+  <Door id="pr" url="https://example.com/pull/1">プルリクエスト</Door>
   <Item id="refs">[設計メモ](https://example.com/design) を読む
     差分は [プルリクエスト 2](https://example.com/pull/2)、画面は [アプリ](myapp://some/place) で。
   </Item>
@@ -421,7 +421,7 @@ const hiddenReport = `<Notice id="n1">隠したお知らせ</Notice>
 <Section title="節">
   <Item id="h1">隠した項目</Item>
   <Item id="v1">見えている項目</Item>
-  <Link id="h2" path="a/b.md">隠したリンク</Link>
+  <Door id="h2" path="a/b.md">隠した Door</Door>
   <Ask id="h3">隠した問い
     <Option key="a">はい</Option>
     <Option key="b">いいえ</Option>
@@ -452,8 +452,8 @@ const longReport = `<Notice id="long">とても長いお知らせの題がここ
     <Option key="a">ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZ</Option>
     <Option key="b">短い</Option>
   </Ask>
-  <Link id="longlink" url="https://example.com/a/very/long/path/that/has/no/spaces/at/all/and/keeps/going/for/a/while/until/it/overflows">長いリンク</Link>
-  <Link id="app" url="myapp://some/place">アプリの画面</Link>
+  <Door id="longlink" url="https://example.com/a/very/long/path/that/has/no/spaces/at/all/and/keeps/going/for/a/while/until/it/overflows">長い Door</Door>
+  <Door id="app" url="myapp://some/place">アプリの画面</Door>
   - ただの行にも長い列 ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZ
 </Section>
 `
@@ -487,7 +487,7 @@ const problemsReport = `<Title>誤りのある報告</Title>
   <Item>id の無い項目</Item>
   <Item id="ok" state="later">知らない状態</Item>
   <Bogus>知らない部品</Bogus>
-  <Link id="js" url="javascript:alert(1)">断る scheme のリンク</Link>
+  <Door id="js" url="javascript:alert(1)">断る scheme の Door</Door>
 
   段落の中の、断る scheme の [文中のリンク](javascript:history.back)
 </Section>
@@ -840,7 +840,7 @@ func TestSecretLike(t *testing.T) {
 }
 
 // A report check refuses is still drawn, but its javascript: links (a
-// Link's url, an inline link) are not marked as opening: the page makes
+// Door's url, an inline link) are not marked as opening: the page makes
 // an <a href> only from that mark (the gallery checks the DOM for it).
 func TestRefusedSchemesDoNotOpen(t *testing.T) {
 	f := makeFixtures(t)

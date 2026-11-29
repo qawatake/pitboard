@@ -40,7 +40,7 @@ func ShortSession(st *Store) string {
 //	waiting       the pid of the process waiting for the person's send
 //	stophook      left by `pitboard hook stop`: the Stop hook is installed
 type Store struct {
-	Base    string // the directory holding .pitboard/; Link paths are relative to it
+	Base    string // the directory holding .pitboard/; Door paths are relative to it
 	Session string
 	Dir     string
 }

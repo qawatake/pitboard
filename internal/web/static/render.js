@@ -20,7 +20,7 @@ import * as notice from './parts/notice.js';
 import * as section from './parts/section.js';
 import * as item from './parts/item.js';
 import * as ask from './parts/ask.js';
-import * as link from './parts/link.js';
+import * as door from './parts/door.js';
 import * as fold from './parts/fold.js';
 import * as text from './parts/text.js';
 import * as code from './parts/code.js';
@@ -35,7 +35,7 @@ import * as image from './layers/image.js';
 
 // The modules, for the gallery: the parts of the report, the layers of
 // the page.
-export const PARTS = { notice, section, item, ask, link, fold, text, code, comment };
+export const PARTS = { notice, section, item, ask, door, fold, text, code, comment };
 export const LAYERS = { bar, goto, editor, help, comments, image, banners };
 
 export function newMemo() {
@@ -185,7 +185,7 @@ function rowOf(cx, t, opts) {
   switch (t.Kind) {
     case 'notice': return notice.draw(cx, t, opts);
     case 'ask': return ask.draw(cx, t, opts);
-    case 'link': return link.draw(cx, t, opts);
+    case 'door': return door.draw(cx, t, opts);
     case 'fold': return fold.draw(cx, t, opts);
     case 'list': return text.listRow(cx, t, opts);
     default: return item.draw(cx, t, opts);

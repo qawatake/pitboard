@@ -14,7 +14,7 @@ type cell struct {
 	r    rune
 	st   string
 	link string // a URL: the cell is part of an OSC 8 hyperlink
-	row  bool   // part of a row link ([text](#id)) or its digit
+	row  bool   // part of a jump ([text](#id)) or its digit
 }
 
 type text []cell
@@ -46,11 +46,11 @@ func inline(s, base string) text {
 	return t
 }
 
-// inline is inline (the free function) on the board: a row link
+// inline is inline (the free function) on the board: a jump
 // ([text](#id)) to a row in the report is drawn as a link (structure,
 // underlined), and while g waits on its line, its digit goes right before
 // it; one to a row no longer there is plain text. A link out that opens
-// is drawn as a Link's URL is: underlined, a hyperlink (OSC 8) to its
+// is drawn as a Door's URL is: underlined, a hyperlink (OSC 8) to its
 // URL, its digit before it while g waits; one with no scheme is only
 // colored (it is not opened).
 func (a *app) inline(s, base string) text {
@@ -90,7 +90,7 @@ func (a *app) inline(s, base string) text {
 	return t
 }
 
-// rowCells marks t as a row link's (a Link's URL does not cover it).
+// rowCells marks t as a jump's (a Door's URL does not cover it).
 func rowCells(t text) text {
 	for i := range t {
 		t[i].row = true

@@ -81,7 +81,7 @@ const answerHead = page.AnswerHead
 // otherwise opening wins over the kind.
 func markOf(k report.Kind, canOpen, open bool) text {
 	switch {
-	case k == report.KindLink:
+	case k == report.KindDoor:
 		return plainText("→", cStructure)
 	case k == report.KindDone:
 		return plainText("✓", dim)
@@ -224,7 +224,7 @@ func (a *app) rows(pv *view) []row {
 			switch n.Kind {
 			case report.KindDone:
 				base = dim
-			case report.KindLink:
+			case report.KindDoor:
 				base = cStructure
 			}
 			// While g waits, the cursor line's links carry their digits.
@@ -241,7 +241,7 @@ func (a *app) rows(pv *view) []row {
 				base = bold + cStructure
 			}
 			body, right := a.inline(n.Text, base).capped(titleCap), a.right(pv, n)
-			if n.Kind == report.KindLink {
+			if n.Kind == report.KindDoor {
 				body = a.linkTitle(pv, n, body)
 			}
 			nav := pv.navigable(n)
@@ -642,7 +642,7 @@ func (a *app) thoughtRow(n *report.Node, t *board.Thought, ind int) []row {
 	return rows
 }
 
-// linkTitle is a Link's title, its one line: where it goes is not drawn
+// linkTitle is a Door's title, its one line: where it goes is not drawn
 // in the report (the hint line shows it while the cursor is on it: dest),
 // so the line is the same wherever the cursor is. A URL that opens makes
 // the title itself the link, underlined and a hyperlink where the
@@ -655,8 +655,8 @@ func (a *app) linkTitle(pv *view, n *report.Node, body text) text {
 	out := make(text, len(body))
 	for i, c := range body {
 		if !c.row && c.link == "" {
-			// A row link in the title stays the row's, a link out its
-			// own URL's: a click on it is not the Link's (as in the
+			// A jump in the title stays the row's, a link out its
+			// own URL's: a click on it is not the Door's (as in the
 			// browser).
 			if !strings.Contains(c.st, ul) {
 				c.st += ul
