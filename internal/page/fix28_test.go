@@ -12,7 +12,7 @@ import (
 // board, open before or opened now, whatever else holds: after the AI
 // answered, after it settled everything, and before anything was sent.
 func TestTurnBrokenOrMissing(t *testing.T) {
-	t.Setenv("PITBOARD_SEND", "true")
+	UseSendTarget(t, SendTarget{Command: "true"})
 	b := open(t, src)
 	rewrite(t, b, time.Now().Add(-time.Hour))
 	b.Changed()

@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"os/exec"
+	"testing"
 	"time"
 )
 
@@ -17,6 +18,17 @@ import (
 // imeTimeout is how long the command may run before it is cut off.
 const imeTimeout = 2 * time.Second
 
+// imeCommand gives the command to run. Inside a test binary it gives
+// nothing, whatever the environment says: the person running the tests may
+// have exported a command that presses real keys, and many tests close an
+// editor or a field. Tests that want a command set imeCommand themselves.
+var imeCommand = func() string {
+	if testing.Testing() {
+		return ""
+	}
+	return os.Getenv("PITBOARD_IME_OFF")
+}
+
 // imeRan is told when the command has ended (tests wait on it).
 var imeRan func()
 
@@ -24,7 +36,7 @@ var imeRan func()
 // its output is discarded and a failure is ignored (the viewer goes on as
 // it would without it).
 func imeOff() {
-	sh := os.Getenv("PITBOARD_IME_OFF")
+	sh := imeCommand()
 	if sh == "" {
 		return
 	}

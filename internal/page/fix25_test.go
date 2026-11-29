@@ -10,7 +10,7 @@ import (
 // A rewrite with problems (Fixing) is not shown, so it is not the AI's
 // answer: the turn stays the AI's until a good version comes.
 func TestTurnWhileFixing(t *testing.T) {
-	t.Setenv("PITBOARD_SEND", "true")
+	UseSendTarget(t, SendTarget{Command: "true"})
 	b := open(t, src)
 	rewrite(t, b, time.Now().Add(-time.Hour))
 	b.Changed()
@@ -39,7 +39,7 @@ func TestTurnWhileFixing(t *testing.T) {
 
 // The turn is on the page whatever the report is: missing or empty too.
 func TestTurnWithoutReport(t *testing.T) {
-	t.Setenv("PITBOARD_SEND", "true")
+	UseSendTarget(t, SendTarget{Command: "true"})
 	b := open(t, src)
 	if _, err := b.Comment("", "", "どう？"); err != nil {
 		t.Fatal(err)

@@ -9,8 +9,17 @@ import (
 	"time"
 )
 
-// imeCount sets $PITBOARD_IME_OFF (to a command that adds a line to a file,
-// or unset) and returns how many times it has run, waiting a little for
+// useIMECommand makes imeOff run sh ("" for none) instead of reading
+// $PITBOARD_IME_OFF, which tests never read.
+func useIMECommand(t *testing.T, sh string) {
+	t.Helper()
+	prev := imeCommand
+	imeCommand = func() string { return sh }
+	t.Cleanup(func() { imeCommand = prev })
+}
+
+// imeCount gives imeOff a command (one that adds a line to a file, or none)
+// and returns how many times it has run, waiting a little for
 // runs in flight.
 func imeCount(t *testing.T, set bool) func() int {
 	t.Helper()
@@ -20,9 +29,9 @@ func imeCount(t *testing.T, set bool) func() int {
 	imeRan = func() { ran <- struct{}{} }
 	t.Cleanup(func() { imeRan = prev })
 	if set {
-		t.Setenv("PITBOARD_IME_OFF", "echo off >> "+out)
+		useIMECommand(t, "echo off >> "+out)
 	} else {
-		t.Setenv("PITBOARD_IME_OFF", "")
+		useIMECommand(t, "")
 	}
 	runs := 0
 	return func() int {
@@ -123,7 +132,7 @@ func TestIMEOffFailureIsQuiet(t *testing.T) {
 	prev := imeRan
 	imeRan = func() { ran <- struct{}{} }
 	t.Cleanup(func() { imeRan = prev })
-	t.Setenv("PITBOARD_IME_OFF", "echo nope >&2; exit 3")
+	useIMECommand(t, "echo nope >&2; exit 3")
 	a := testApp(t, testStore(t))
 	writeComment(a, "あ")
 	a.handle(key{name: "enter"})
@@ -134,5 +143,23 @@ func TestIMEOffFailureIsQuiet(t *testing.T) {
 	}
 	if a.msg != "" {
 		t.Errorf("a failing command: %q", a.msg)
+	}
+}
+
+// Tests never run the person's $PITBOARD_IME_OFF: it may press real keys,
+// and closing the editor or the find field would run it.
+func TestIMEOffEnvIgnoredInTests(t *testing.T) {
+	mark := filepath.Join(t.TempDir(), "ran")
+	t.Setenv("PITBOARD_IME_OFF", "touch "+mark)
+	a := testApp(t, testStore(t))
+	writeComment(a, "あ")
+	a.handle(key{name: "enter"})
+	writeComment(a, "い")
+	a.handle(key{name: "esc"})
+	a.handle(key{r: '/'})
+	a.handle(key{name: "esc"})
+	time.Sleep(500 * time.Millisecond) // a command in flight would be done by now
+	if _, err := os.Stat(mark); err == nil {
+		t.Fatal("$PITBOARD_IME_OFF ran inside a test")
 	}
 }

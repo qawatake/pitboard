@@ -24,7 +24,7 @@ type helpTopic struct {
 
 var topics = []helpTopic{
 	{"format", "every part and attribute, colors, ids, text rules; read when check reports a problem", formatText},
-	{"changes", "every line 'changes' prints: retract, edit, unretract, \"→ now:\"; read when one arrives", changesText},
+	{"changes", "every line 'changes' prints (retract, edit, \"→ now:\"), \"AI の番\"; read when one arrives", changesText},
 	{"send", "wait in detail, PITBOARD_SEND, herdr, tmux; read when a send does not reach you or the person asks how it does", sendText},
 	{"hooks", "the Claude Code hooks (~/.claude/settings.json); read when the person wants them installed", hooksText},
 	{"browser", "pitboard serve; read when the person would rather see the board in a browser", browserText},
@@ -73,24 +73,21 @@ Manners, Reading 'changes', Thoughts, Send, Topics (read with
 'pitboard help TOPIC' when the situation named there comes up).
 
 Usage:
-  pitboard [-s SESSION] [view]     the viewer (without -s: the most recently updated session)
-                                   (-s may also come after the command)
+  pitboard [-s SESSION] [view]     the viewer (without -s: the latest session; -s may follow the command)
   pitboard [-s SESSION] serve      the same board in a browser (pitboard help browser)
-  pitboard -s SESSION path         print the path of the session's report.md (write the report there)
-  pitboard -s SESSION check        check report.md; prints problems with line numbers, exit 1 if any,
-                                   and warnings about removed rows (they do not change the exit code)
+  pitboard -s SESSION path         print the path of the session's report.md
+  pitboard -s SESSION check        check report.md; prints problems with line numbers, exit 1 if any
   pitboard -s SESSION changes      print what the person has sent since the last call, one per line
   pitboard -s SESSION settle N [--doing|--hold|--done] TEXT
                                    set thought N's state and what you did with it
                                    (several: --STATE N TEXT --STATE N TEXT ...)
   pitboard -s SESSION open         list the thoughts still --doing or --hold (nothing if none)
   pitboard -s SESSION wait [--timeout DURATION]
-                                   wait until the person sends, then print what
-                                   'changes' prints (see Send)
+                                   wait for the person's send, then print what 'changes' prints
   pitboard hook post-tool|stop     for Claude Code hooks (pitboard help hooks)
   pitboard help [TOPIC]            one topic of this manual (the list is at the end)
   pitboard -h                      this help
-  pitboard --skill                 print the Claude Code skill (SKILL.md); it points here
+  pitboard --skill                 print the Claude Code skill (SKILL.md)
 
 The board holds what must not scroll away in the chat: where things stand,
 what the person must decide, what they should look at. You (the AI) write
@@ -102,26 +99,20 @@ Starting:
   1. Your session id is your Claude Code session id: the last directory but
      one of your scratchpad path (.../<project>/<session-id>/scratchpad).
      In commands, write only its first 8 characters (ID below), e.g.
-     -s 0a1b2c3d for 0a1b2c3d-4e5f-...: the form pitboard itself prints.
-     ($PITBOARD_SESSION may stand for -s; a unique prefix of an existing
-     session is enough.)
+     -s 0a1b2c3d for 0a1b2c3d-4e5f-... ($PITBOARD_SESSION may stand for
+     -s; a unique prefix of an existing session is enough).
   2. 'pitboard -s ID path' prints where the report goes (the first call
      makes the board in the nearest .pitboard/ above, or here). Write that
-     file with Edit/Write. Commands find the board from the current
-     directory upwards.
+     file with Edit/Write. Commands find the board from here upwards.
   3. Ask the person to open the viewer beside the chat: pitboard -s ID
 
 Writing report.md:
-  A line starting with <Name ...> opens a part and </Name> closes it (tags go
-  at the start of a line, indentation is fine; part names start with a
-  capital letter). Every other line is text: paragraphs and "- " list lines
-  (2 spaces per level), with inline Markdown (` + "`code`" + `, **bold**,
-  [title](url), url as on Link); [text](#id) links to the row with that id. Attributes are
-  name="value"; write " as &quot;. (Text rules in full: pitboard help format.)
+  A line starting with <Name ...> opens a part and </Name> closes it.
+  Every other line is text: paragraphs and "- " list lines (2 spaces per
+  level), with inline Markdown (` + "`code`" + `, **bold**, [title](url));
+  [text](#id) links to the row with that id. Attributes are name="value";
+  write " as &quot;. (Tags and text in full: pitboard help format.)
 
-    <Notice id="reopen" at="2026-11-23 21:46">Reopen pitboard
-      I installed a new version: quit with q and run pitboard again.
-    </Notice>
     <Title>Build the minimal pitboard</Title>
 
     <Section title="For you">
@@ -136,13 +127,8 @@ Writing report.md:
     </Section>
 
     <Section title="In progress">
-      <Item id="impl" state="doing">Implement the viewer
-        <Code lang="diff">
-        -old
-        +new
-        </Code>
-      </Item>
-      <Link id="pr" url="https://github.com/OWNER/REPO/pull/1">The pull request</Link>
+      <Item id="impl" state="doing">Implement the viewer</Item>
+      <Link id="pr" url="https://example.com/pull/1">The pull request</Link>
       <Item id="cli" status="queued">Add the CLI
         <Look>
           Moved after the hook: it needs the hook.
@@ -155,27 +141,23 @@ Writing report.md:
       <Item id="r-chat" state="done">Rule: in the chat, one or two lines; details go on the board</Item>
     </Fold>
 
-  Parts (anything else is an error; every attribute: pitboard help format):
+  Parts (anything else is an error; every attribute and rule: pitboard help format):
     Title     the page title, one line
-    Section   title (required). Holds Item Ask Link Code Fold Look and text.
-              At the top level only.
-    Fold      title (required), id (optional). Holds what a Section holds;
-              may be at the top, in a Section or in a Fold. Starts closed.
-    Item      id (required), state = todo | doing | done, status (a short
-              word at the right end), note, wait="you", look="y". First
-              line: the item; the lines after it (text, Code) show when
-              the person opens it.
-    Ask       id (required). First line: the question, written to make sense
-              without the options (the board shows it closed). Then 2 or
-              more Option.
+    Section   title (required); top level only. Holds Item Ask Link Code
+              Fold Look and text.
+    Fold      title (required), id (optional). Like a Section, anywhere;
+              starts closed.
+    Item      id (required), state = todo | doing | done, status, note,
+              wait="you", look="y". First line: the item; the lines after
+              it show when the person opens it.
+    Ask       id (required). First line: the question, clear without the
+              options. Then 2+ Option.
     Option    key (required, one letter a-z, unique in its Ask). One line.
-    Link      id (required), path or url (one of them). One line: its title.
-    Notice    id (required), at="YYYY-MM-DD HH:MM". Shown above the page, in
-              yellow. At the top level only, 3 at most.
+    Link      id (required), path or url. One line: its title.
+    Notice    id (required), at="YYYY-MM-DD HH:MM". Top level, 3 at most.
     Code      lang (optional; "diff" is colored). Raw until </Code>.
     Look      wraps whole lines of text and Code; tag at their depth.
-  id: 1-16 of a-z 0-9 -, unique in the page. The person answers an Ask,
-  writes thoughts on any row with an id, hides lines and says they read them.
+  id: 1-16 of a-z 0-9 -, unique in the page.
 
   Marks: a yellow ● beside each Ask not answered yet; a green ● beside a
   look="y" line (its title, state, status or note) and whole lines you
@@ -186,20 +168,16 @@ Writing report.md:
   place; wrap the next change in a new Look. Never mark progress lines.
 
 A layout to start from:
-  The layout is yours; this is a starting point. From the top:
-    1. The title only: what this board is about. No summary paragraph under
-       it: it repeats the sections below and goes stale.
+  The layout is yours; from the top:
+    1. The title only; no summary (it repeats and goes stale).
     2. Notices, only when there is one (see Manners).
-    3. "For you": first what the person is to answer or do (Ask, Item with
-       wait="you"); under them, your answers to what they asked. (When it
-       is empty, they know they need do nothing.)
-    4. "In progress": what you are doing now (state="doing"; the board says
-       作業中 itself) and next, with a status only for something else:
-       waiting on you, queued, on hold.
-    5. "Decided": in a Fold, one per line: each decision with its reason,
-       and the person's standing rules on how to work with them. It is your
-       memory as much as theirs: after a resume or a summary of your
-       context, read it before acting.
+    3. "For you": what the person is to answer or do (Ask, Item with
+       wait="you"), then your answers to what they asked. Empty: nothing
+       for them to do.
+    4. "In progress": what you do now (state="doing") and next.
+    5. "Decided": a Fold, one decision per line with its reason, and the
+       person's standing rules. It is your memory too: read it after a
+       resume or a summary of your context.
   The more a section needs the person's hand, the higher it goes; leave out
   an empty one.
 
@@ -212,28 +190,26 @@ Manners:
     words ("- **head**: body"), nesting for what you compare. One list line
     says one thing.
   - Whatever needs the person's decision or check goes near the top, as an
-    Ask (with Options that say what each choice means, e.g. "install it" /
-    "look at it first") or an Item with wait="you". Never only in the chat:
+    Ask (its Options say what each choice means: "install it" / "look at
+    it first") or an Item with wait="you". Never only in the chat:
     decisions, answers and requests to the person go in the report too.
   - A Notice is for what the person must know first: the tools or the
     environment need something from them (reopen the viewer, set something
     up), or your work is stuck; not for ordinary questions or answers. Its
     title says what they are to do; steps go in its contents. Give it
-    at="..." from date '+%Y-%m-%d %H:%M' (a new time when you rewrite it to
-    tell something anew; a new at alone does not show a hidden Notice
-    again: change its title too). Remove it once done.
+    at="..." from date '+%Y-%m-%d %H:%M' (to tell it anew: pitboard help
+    format). Remove it once done.
   - Write a status only to say something else than 作業中 (a doing Item
     shows it itself), never "done". Drop a done line from "In progress"
     (git keeps the history).
   - Questions: when the person asks something in a thought, answer at the
     bottom of "For you" with <Item id="a-..." look="y">, titled "> " and
-    their question (shortened at a clause boundary, never mid-sentence).
-    Its first line of contents is your conclusion in one sentence; details
-    follow. One answer Item may cover several thoughts asking the same
-    thing. Settle the thought with "answered (in For you)". You may drop an
-    answer the person replied to once you judge it settled. When an answer
-    says work is queued or in progress, link to that row ([Add the CLI](#cli))
-    instead of restating it.
+    their question (shortened at a clause boundary). Its first line of
+    contents is your conclusion in one sentence; details follow.
+    One answer Item may cover several thoughts asking the same thing.
+    Settle the thought with "answered (in For you)". You may drop an
+    answer the person replied to once you judge it settled. Link to the
+    row of work an answer mentions ([Add the CLI](#cli)), not restate it.
   - Put a link in the line that needs it (in its contents, or a Link right
     under it); never make a section of links.
   - What arrives from the board is answered in the report; in the chat say
@@ -244,17 +220,16 @@ Manners:
     have acted on its answer (the answer stops showing), and when it is
     settled drop it, keeping what was decided as one line in "Decided".
   - When "hide" arrives for a line, drop it unless you still use it
-    yourself; always drop an answer the person hid. A row removed while the
-    person still had business with it is warned of once ("warning: row
-    ... was removed but ..."): put it back if removing it was wrong.
+    yourself; always drop an answer the person hid. On "warning: row ...
+    was removed but ...", put it back if removing it was wrong.
   - Edit report.md with the Edit tool, its old_string unique: include the
     row's id (<Item id="x"). A bare close tag (</Item>, </Fold>) or an
     Option line (<Option key="a">, repeated in every Ask) matches many
     places. Run 'pitboard check' after every rewrite.
-  - A report that fails check is not shown: the person keeps seeing the last
-    one that passed, with a line saying you are fixing it, and it is your
-    turn until you fix it. Meanwhile 'changes', 'settle', 'wait' and the
-    hooks end with "report.md has N problem(s). Run: pitboard -s ID check".
+  - A report that fails check is not shown (the person sees the last one
+    that passed); it is your turn until you fix it. Meanwhile 'changes',
+    'settle', 'wait' and the hooks end with "report.md has N problem(s).
+    Run: pitboard -s ID check".
 
 Reading 'changes':
   It prints only what the person sent, and nothing twice:
@@ -264,59 +239,51 @@ Reading 'changes':
       continues here (the following lines of a thought are indented)
     thought 9: like this one? [Image #3]
       image 3: /abs/path/.pitboard/ID/images/3.png
-    thought 10 on fold "Decided (1)": keep this rule
-    thought 11 on line "Retries are capped at 3." in hook: why 3?
     hide (2): Drop the log / Implement the vie…
     unhide (1): Drop the log
-  answer: the option chosen, with its text. thought N: "on ID" when written
-  on that row (with its title then), 'on fold "TITLE"' on a Fold without
-  an id, 'on line "TEXT" in ID' on a line of text (a paragraph, heading,
-  list line, a line of an Item's contents) inside that row (no "in" at the
-  top; 'in fold "TITLE"' in a Fold without an id). An image's path follows its thought: open it (Read). hide: the
-  person no longer needs to see that line; unhide: they want to see it
-  again (nothing to do but keep it). The
-  text in parentheses is the title the person saw: "→ now: ..." after it
-  means you rewrote the line since; think about which one they meant.
+  thought N: "on ID" on that row, 'on fold "TITLE"' on a Fold without
+  an id, 'on line "TEXT" in ID' on a line of text in it. Open an image's
+  path (Read). hide: the person no longer needs that line;
+  unhide: they want to see it again (keep it). The text in parentheses is
+  the title the person saw; "→ now: ..." means you rewrote it since.
   Lines starting with retract, edit or unretract, and every detail:
-  pitboard help changes ('changes' says so when one comes).
+  pitboard help changes.
 
 Thoughts:
   (The board calls them comments; commands and their output say thought.)
   Settle every thought you received, never leave one:
-    pitboard -s ID settle N TEXT        (e.g. "made it a todo", "answered",
-                                         "noted", "not doing it")
+    pitboard -s ID settle N TEXT        (e.g. "answered", "not doing it")
   A state goes before TEXT: --done (the default), --doing (working on it)
   or --hold (put off, say why); the latest settle counts. Without a state
   first, every word after N is its text ('settle 9 fixed 5 bugs' settles 9
   with "fixed 5 bugs"). Several in one call only with a state before each
   number (two states for one thought are an error):
     pitboard -s ID settle --doing 50 "looking into it" --done 51 "answered"
-  The board shows the person "AI の番" (your turn) from their send until
-  you rewrite the report or settle (--done or --hold) every thought it
-  carried, and while a thought is --doing; so settle --doing at once when
-  work takes long, and --done with the result when it is finished (rewrite
-  its answer line too). It is also "AI の番" whenever report.md fails
-  'pitboard check' or is missing: fix it.
-  What 'changes' and 'wait' print ends with the numbers still --doing or
-  --hold (open: 186 201 (oldest 2h)); 'pitboard -s ID open' lists them,
-  one a line: doing 186 (12m): the comments pane sits too low…
+  Settle --doing at once when work takes long, and --done with the result
+  when it is finished (rewrite its answer line too): the board shows
+  "AI の番" (your turn) meanwhile (pitboard help changes). 'changes' and
+  'wait' end with the numbers still --doing or --hold (open: 186 201
+  (oldest 2h)); 'pitboard -s ID open' lists them:
+    doing 186 (12m): the comments…
 
 Send:
   The person answers at their own pace, then sends it all at once (s on the
   board). How it reaches you:
-  1. With the Claude Code hooks (pitboard help hooks), by itself. You cannot
-     tell beforehand whether they are installed, so:
-  2. Before every stop, run 'pitboard -s ID wait' in the background (in
-     Claude Code: Bash with run_in_background). It ends with what was sent,
-     and you are woken. Stop doing so once its output says the Stop hook
-     waits instead.
-  3. When a line "pitboard: N sent. Run: pitboard -s ID changes" arrives in
-     the chat, run that command and act on what it prints.
-  Details, and how the viewer types that line (PITBOARD_SEND, herdr, tmux):
-  pitboard help send.
+  1. With the Claude Code hooks (pitboard help hooks), by itself. You
+     cannot tell whether they are installed, so:
+  2. Before every stop, run 'pitboard -s ID wait' in the background (Bash
+     with run_in_background); it ends with what was sent and wakes you.
+     Stop once its output says the Stop hook waits instead.
+  3. When "pitboard: N sent. Run: pitboard -s ID changes" arrives in the
+     chat, run that command and act on what it prints.
+  Details: pitboard help send.
 `
 
 const formatText = `pitboard help format: the report format in full
+
+Tags: a line starting with <Name ...> opens a part and </Name> closes it.
+  Tags go at the start of a line (indentation is fine); part names start
+  with a capital letter. Attributes are name="value"; write " as &quot;.
 
 Text (paragraphs, an Item's contents, text in a Section or Fold):
     lines between blank lines     one paragraph (lines are joined); a blank
@@ -331,12 +298,16 @@ Text (paragraphs, an Item's contents, text in a Section or Fold):
                                   starts a paragraph of its own
     **...** alone on a line       a small heading (a blank line above it)
     two spaces or \ at the end    a line break (the next line is not joined)
+    ` + "`code`" + `, **bold**              inline Markdown
     [text](#id)                   a link to the row with that id (an Item,
                                   Ask, Link, Notice or Fold of this report;
                                   check refuses one no row has). In a title
                                   or contents. The person follows it with g
                                   and its digit (1-9, the line's links in
                                   order), and comes back with g -
+    [title](url)                  a link out: a URL as on Link (check
+                                  refuses the schemes Link refuses), or a
+                                  relative path (fine, but not opened)
   Indentation counts from the first text line of the part (of an Item: its
   first line of contents). In a Section or Fold, only a first-level "- "
   line can be hidden by the person (with its nested lines); nested and
@@ -349,7 +320,13 @@ Parts (anything else is an error):
             first line is the title, the lines after it (text and Code) what
             opening it shows. At the top level only, 3 at most. The board
             shows it above the page, in yellow, however far the person
-            scrolls; the title is never cut.
+            scrolls; the title is never cut. E.g.
+              <Notice id="reopen" at="2026-11-23 21:46">Reopen pitboard
+                I installed a new version: quit with q and run pitboard again.
+              </Notice>
+            When you rewrite it to tell something anew, give it a new at;
+            a new at alone does not show a Notice the person hid again:
+            change its title too.
   Title     the page title, one line
   Section   title="..." (required). Holds Item Ask Link Code Fold Look and text.
             Not inside another Section or a Fold.
@@ -369,18 +346,18 @@ Parts (anything else is an error):
             (text and Code only).
             The head says what can be done with it: ▸ / ▾ when it opens (it
             has contents or a note), a faint · when it does not, ✓ when done.
-  Ask       id (required). First line: the question. Then 2 or more Option.
-            The board shows an Ask closed, as its first line only, until
-            the person opens it. (look="y" is allowed but adds nothing: an
-            Ask is marked anyway.) ask="y" on an Item was removed: write an
-            Ask.
+  Ask       id (required). First line: the question, written to make sense
+            without the options. Then 2 or more Option. The board shows
+            an Ask closed, as its first line only, until the person opens
+            it. (look="y" is allowed but adds nothing: an Ask is marked
+            anyway.) ask="y" on an Item was removed: write an Ask.
   Option    key (required, one letter a-z, unique in its Ask; not one of
             the viewer's own keys {viewerKeys}). One line. Keys y and n are
             fine when they read naturally.
   Link      id (required), and exactly one of path (a file, shown as
             written) or url (a URL with a scheme: https://..., or an app's
             own, e.g. myapp://...; not javascript: data: vbscript:
-            file: blob: about:). One line: its title.
+            file: blob: filesystem: about:). One line: its title.
             The board draws one line, the title (a URL's underlined: a
             click, or g and its digit, opens it); the path or URL shows
             on the key line while the cursor is on it. Files are not
@@ -388,8 +365,8 @@ Parts (anything else is an error):
             look="y" as on Item.
   Fold      title (required), id (optional; keeps it open when folds above
             it are added or removed), look="y" (as on Item; read means
-            everything it holds). Holds what a Section holds. Starts
-            closed.
+            everything it holds). Holds what a Section holds; may be at
+            the top, in a Section or in a Fold. Starts closed.
   Code      lang (optional; "diff" is colored). Raw until </Code>; the
             indentation of the <Code> tag is removed from its lines.
   Look      no attributes. Wraps whole lines of text and Code inside an
@@ -429,6 +406,14 @@ Marks: the board puts a yellow ● beside each Ask not answered yet (on
   A Look counts as one in the unread count, however many lines it wraps.
   Leave a read <Look> in place (it shows nothing once read; removing it
   marks nothing either); rewrite inside it and it is unread again.
+
+check: a report that fails it is not shown; the person keeps seeing the
+  last one that passed, with a line saying you are fixing it. check also
+  warns (without changing its exit code) of a row removed while the person
+  still had business with it (an Ask not answered, a mark not read, a
+  comment not done): "warning: row ... was removed but ...". check repeats
+  it each time; the next other command says it once, and then it is
+  forgotten. Put the row back if removing it was wrong.
 
 Hidden lines: the viewer hides a line by what it says: when you change its
   title, state or status, it shows again as new. Changing only its
@@ -495,6 +480,13 @@ answer now; when an earlier answer stands again, that one is told as an
 answer instead.
 Taking back a rewrite is an "edit thought N" with the text before it.
 Whatever the person takes back before you were told it is never told.
+
+Your turn: the board shows the person "AI の番" from their send until you
+rewrite the report or settle (--done or --hold) every thought it carried,
+and while a thought is --doing. It is also "AI の番" whenever report.md
+fails 'pitboard check' or is missing. 'pitboard -s ID open' lists the
+thoughts still --doing or --hold, one a line, oldest first:
+    doing 186 (12m): the comments pane sits too low…
 
 The board shows, at the right end of a line, the state of the person's
 latest input on it: 未送信 (not sent), 送信済 (sent), 既読 (you read it),

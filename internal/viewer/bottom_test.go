@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/qawatake/pitboard/internal/board"
+	"github.com/qawatake/pitboard/internal/page"
 	"github.com/qawatake/pitboard/internal/report"
 )
 
@@ -99,7 +100,7 @@ func TestUnsentMark(t *testing.T) {
 	}
 	a.in, a.view = nil, viewReport
 	// s clears it, and it is the AI's turn: no count of what was sent.
-	t.Setenv("PITBOARD_SEND", "true")
+	page.UseSendTarget(t, page.SendTarget{Command: "true"})
 	a.handle(key{r: 's'})
 	ls, _ = screen(t, a)
 	if strings.Contains(ls[0], "未送信") || strings.Contains(ls[0], "送信済") || !strings.HasSuffix(ls[0], "AI の番") {
