@@ -3,6 +3,7 @@ package viewer
 import (
 	"fmt"
 	"github.com/qawatake/pitboard/internal/page"
+	"github.com/qawatake/pitboard/internal/report"
 	"os"
 	"path/filepath"
 	"strings"
@@ -68,7 +69,7 @@ func (a *app) helpRows() []row {
 		{"", "報告のいちばん上からさらに k で、上に固定されたお知らせへ"},
 		{"", "日本語入力のままでも、ctrl+n ctrl+p と全角の英字 (ｊ ｙ など) が効く"},
 		{"g", "節へ飛ぶ: お知らせ・節・いちばん外の折りたたみに a b c … が付く。その字で、そこの最初の行へ (見出しを画面の上に)。esc でやめる"},
-		{"g 1 … 9", "カーソルの行の中のリンク (別の行を指すもの) を、出てくる順に 1 から。その数字で、指す行へ (折りたたみは開く)"},
+		{"g 1 … 9", "カーソルの行の中のリンクを、出てくる順に 1 から。その数字で、別の行を指すものは指す行へ (折りたたみは開く)、URL のリンク (↗) は外のアプリで開く"},
 		{"gg", "報告のいちばん上の行へ (お知らせには行かない)"},
 		{"G", "報告のいちばん下の行へ"},
 		{"g -", "戻る: g で飛ぶ前の行へ (飛ぶたびに覚え、新しい順に戻る。gg・G も)"},
@@ -263,8 +264,60 @@ func (a *app) bottom() []string {
 		keys = append(keys, x)
 	}
 	// m q H work everywhere: the list of keys (?) tells them; m is also
-	// shown, since writing works wherever the cursor is.
-	return a.oneLine(keys, right)
+	// shown, since writing works wherever the cursor is. On a Link, where
+	// it goes leads the line.
+	return a.oneLineLead(keys, a.dest(n), nil, right)
+}
+
+// dest is where the cursor's Link goes, at the left of the hint line (a
+// browser's status line): its path as written, or its URL underlined and
+// a hyperlink (all of it, however shortened) when it opens. It takes half
+// the line at most: http(s):// goes first, then the middle (…). nil for
+// any other line.
+func (a *app) dest(n *report.Node) text {
+	if n == nil || n.Kind != report.KindLink {
+		return nil
+	}
+	room := max(a.room(0, nil)/2, 8)
+	if n.Path != "" {
+		return plainText(midCut(n.Path, room), dim)
+	}
+	s := n.URL
+	if width(s) > room {
+		for _, p := range []string{"https://", "http://"} {
+			if rest, ok := strings.CutPrefix(s, p); ok {
+				s = rest
+				break
+			}
+		}
+	}
+	t := plainText(midCut(s, room), dim+ul)
+	if page.OpensOf(n.URL) != "" {
+		t = t.hyperlink(n.URL)
+	}
+	return t
+}
+
+// midCut shortens s to w cells by cutting its middle out for "…" (the
+// start and the end of a URL say the most).
+func midCut(s string, w int) string {
+	s = strings.Join(strings.Fields(clean(s)), " ")
+	if width(s) <= w {
+		return s
+	}
+	r := []rune(s)
+	hw := (w - 1) / 2
+	i, acc := 0, 0
+	for i < len(r) && acc+runeWidth(r[i]) <= hw {
+		acc += runeWidth(r[i])
+		i++
+	}
+	j, tw := len(r), 0
+	for j > i && acc+tw+runeWidth(r[j-1]) <= w-1 {
+		tw += runeWidth(r[j-1])
+		j--
+	}
+	return string(r[:i]) + "…" + string(r[j:])
 }
 
 // wordWaitNarrow is the word of "j k" (move first) on a narrow line, in
@@ -320,6 +373,12 @@ func (a *app) oneLine(keys []hint, right text) []string {
 // every key: the keys, "m 書く" and "? キー" included, are left out before
 // it is.
 func (a *app) oneLineKeep(keys []hint, keep, right text) []string {
+	return a.oneLineLead(keys, nil, keep, right)
+}
+
+// oneLineLead is oneLineKeep with lead (where a Link goes) at the left,
+// before the keys: they take what it leaves.
+func (a *app) oneLineLead(keys []hint, lead, keep, right text) []string {
 	// The keys after the line's own, and the ones kept to the end, are
 	// page's (Bar): the same on every screen.
 	more, tailHints := a.b.Bar(a.top().showHidden)
@@ -384,7 +443,7 @@ func (a *app) oneLineKeep(keys []hint, keep, right text) []string {
 		}
 		return out
 	}
-	fits := func(ks []hint, r text) bool { return keyHints(ks).width() <= a.room(0, r) }
+	fits := func(ks []hint, r text) bool { return join(lead, keyHints(ks)).width() <= a.room(0, r) }
 	for lvl := 0; lvl <= rankC; lvl++ {
 		var ks []hint
 		for _, k := range keys {
@@ -408,7 +467,7 @@ func (a *app) oneLineKeep(keys []hint, keep, right text) []string {
 			cand = append(cand, tl...)
 			for _, r := range []text{join(keep, right), keep} { // right goes before any key
 				if fits(cand, r) {
-					return []string{a.compose(false, 0, nil, keyHints(cand), r)}
+					return []string{a.compose(false, 0, nil, join(lead, keyHints(cand)), r)}
 				}
 			}
 		}
@@ -418,7 +477,7 @@ func (a *app) oneLineKeep(keys []hint, keep, right text) []string {
 		// last.
 		for i := range tail {
 			if cand := tail[i+1:]; len(cand) > 0 && fits(cand, keep) {
-				return []string{a.compose(false, 0, nil, keyHints(cand), keep)}
+				return []string{a.compose(false, 0, nil, join(lead, keyHints(cand)), keep)}
 			}
 		}
 		// Alone: as the body, where it has the most room (cut only on the
@@ -438,10 +497,10 @@ func (a *app) oneLineKeep(keys []hint, keep, right text) []string {
 	}
 	for _, cand := range [][]hint{append(append([]hint{}, must...), q), must} {
 		if len(must) > 0 && fits(cand, nil) {
-			return []string{a.compose(false, 0, nil, keyHints(cand), nil)}
+			return []string{a.compose(false, 0, nil, join(lead, keyHints(cand)), nil)}
 		}
 	}
-	return []string{a.compose(false, 0, nil, keyHints([]hint{q}), nil)}
+	return []string{a.compose(false, 0, nil, join(lead, keyHints([]hint{q})), nil)}
 }
 
 // packKeys lays the key hints out on one line beside right, or on two. Hints

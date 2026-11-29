@@ -2855,7 +2855,16 @@
         "OpenSign": "→",
         "Token": "tok-pr",
         "URL": "https://example.com/pull/1",
-        "Opens": "tab"
+        "Opens": "tab",
+        "Links": [
+         {
+          "Text": "プルリクエスト",
+          "Target": "",
+          "URL": "https://example.com/pull/1",
+          "Opens": "tab",
+          "Num": 1
+         }
+        ]
        },
        {
         "Kind": "code",
@@ -4337,6 +4346,11 @@
         "Do": "hide",
         "Key": "x",
         "Word": "隠す"
+       },
+       {
+        "Do": "link",
+        "Key": "g 1",
+        "Word": "↗ プルリクエスト"
        }
       ],
       "Options": null,
@@ -4354,6 +4368,11 @@
         "Do": "hide",
         "Key": "x",
         "Word": "隠す"
+       },
+       {
+        "Do": "link",
+        "Key": "g 1",
+        "Word": "↗ プルリクエスト"
        }
       ],
       "Options": null,
@@ -5607,6 +5626,11 @@
        "Do": "hide",
        "Key": "x",
        "Word": "隠す"
+      },
+      {
+       "Do": "link",
+       "Key": "g 1",
+       "Word": "↗ プルリクエスト"
       }
      ],
      "Options": null,
@@ -6430,6 +6454,11 @@
        "Do": "hide",
        "Key": "x",
        "Word": "隠す"
+      },
+      {
+       "Do": "link",
+       "Key": "g 1",
+       "Word": "↗ プルリクエスト"
       }
      ],
      "Options": null,
@@ -10890,7 +10919,16 @@
         "OpenSign": "→",
         "Token": "tok-longlink",
         "URL": "https://example.com/a/very/long/path/that/has/no/spaces/at/all/and/keeps/going/for/a/while/until/it/overflows",
-        "Opens": "tab"
+        "Opens": "tab",
+        "Links": [
+         {
+          "Text": "長いリンク",
+          "Target": "",
+          "URL": "https://example.com/a/very/long/path/that/has/no/spaces/at/all/and/keeps/going/for/a/while/until/it/overflows",
+          "Opens": "tab",
+          "Num": 1
+         }
+        ]
        },
        {
         "Kind": "link",
@@ -10914,7 +10952,16 @@
         "OpenSign": "→",
         "Token": "tok-app",
         "URL": "myapp://some/place",
-        "Opens": "app"
+        "Opens": "app",
+        "Links": [
+         {
+          "Text": "アプリの画面",
+          "Target": "",
+          "URL": "myapp://some/place",
+          "Opens": "app",
+          "Num": 1
+         }
+        ]
        },
        {
         "Kind": "list",
@@ -11198,6 +11245,11 @@
         "Do": "hide",
         "Key": "x",
         "Word": "隠す"
+       },
+       {
+        "Do": "link",
+        "Key": "g 1",
+        "Word": "↗ アプリの画面"
        }
       ],
       "Options": null,
@@ -11215,6 +11267,11 @@
         "Do": "hide",
         "Key": "x",
         "Word": "隠す"
+       },
+       {
+        "Do": "link",
+        "Key": "g 1",
+        "Word": "↗ アプリの画面"
        }
       ],
       "Options": null,
@@ -11386,6 +11443,11 @@
         "Do": "hide",
         "Key": "x",
         "Word": "隠す"
+       },
+       {
+        "Do": "link",
+        "Key": "g 1",
+        "Word": "↗ 長いリンク"
        }
       ],
       "Options": null,
@@ -11403,6 +11465,11 @@
         "Do": "hide",
         "Key": "x",
         "Word": "隠す"
+       },
+       {
+        "Do": "link",
+        "Key": "g 1",
+        "Word": "↗ 長いリンク"
        }
       ],
       "Options": null,

@@ -9,7 +9,7 @@ import { connect, Offline, Gone } from './net.js';
 import { createApp, newMemo, render, fit, pad } from './render.js';
 import * as S from './state.js';
 import { intentOf } from './keys.js';
-import { plain } from './dom.js';
+import { openOut, plain } from './dom.js';
 import * as editorLayer from './layers/editor.js';
 import * as barLayer from './layers/bar.js';
 
@@ -425,6 +425,14 @@ function followLink(target) {
   if (r) r.scrollIntoView({ block: 'center' });
 }
 
+// goLink follows a link of the cursor's line: a row link to its row, an
+// outside one (a Link's URL) opened, nothing moving (not remembered for
+// g -: it leaves the page).
+function goLink(l) {
+  if (l.URL) openOut(l.URL, l.Opens);
+  else followLink(l.Target);
+}
+
 // toEdge is g g (d -1) and G (d 1): the cursor on the report's first
 // line or its last (the page moved it: it settles), the page scrolled to
 // that end; a last line taller than the view shows its head. Where it was
@@ -779,8 +787,8 @@ function doAct(what, key) {
     case 'stop': closeEditor(); break;
     case 'endGoto': set(S.endGoto(ui)); focusCur(); break;
     case 'jumpTo': { const t = S.jumpOf(page, key); set(S.endGoto(ui)); if (t) goTo(t); break; }
-    case 'follow': { const l = S.linkOf(page, ui, key); set(S.endGoto(ui)); if (l) followLink(l.Target); break; }
-    case 'link': { const t = S.index(page).things.get(ui.cur); const l = t && (t.Links || [])[0]; if (l) followLink(l.Target); break; }
+    case 'follow': { const l = S.linkOf(page, ui, key); set(S.endGoto(ui)); if (l) goLink(l); break; }
+    case 'link': { const t = S.index(page).things.get(ui.cur); const l = t && (t.Links || [])[0]; if (l) goLink(l); break; }
     case 'back': set(S.endGoto(ui)); goBack(); break;
     case 'top': set(S.endGoto(ui)); toEdge(-1); break;
     case 'closeHelp': closeHelp(); break;
@@ -807,7 +815,7 @@ function run(it, e) {
       set(S.endGoto(ui));
       if (it.key === '-') goBack();
       else if (it.key === 'g') toEdge(-1);
-      else if (l) followLink(l.Target);
+      else if (l) goLink(l);
       else if (t) goTo(t);
       else focusCur();
       return;
@@ -931,6 +939,8 @@ function start() {
     if (go) { e.stopPropagation(); goToComment(Number(go.dataset.go)); return; }
     const link = tg.closest('[data-link]');
     if (link && ui.mode !== 'editor') { e.stopPropagation(); e.preventDefault(); followLink(link.dataset.link); return; }
+    const out = tg.closest('[data-href]');
+    if (out && ui.mode !== 'editor') { e.stopPropagation(); e.preventDefault(); openOut(out.dataset.href, out.dataset.opens); return; }
     const a = tg.closest('[data-act]');
     if (a && a.tagName === 'BUTTON') { e.stopPropagation(); doAct(a.dataset.act, a.dataset.key); return; }
     if (tg === $('.help')) { closeHelp(); return; }

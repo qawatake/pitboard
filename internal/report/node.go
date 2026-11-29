@@ -5,6 +5,7 @@ import (
 	"regexp"
 	"strings"
 	"time"
+	"unicode"
 )
 
 // The report (named parts, see parse.go) is read into a tree of nodes.
@@ -569,6 +570,13 @@ func Scheme(url string) string {
 func Opens(url string) bool {
 	s := Scheme(url)
 	return s != "" && !shutSchemes[s]
+}
+
+// Unclean says whether url has a space or a control character in it: the
+// terminal could not put it in OSC 8 as written (it drops them), so check
+// refuses it and the screens never see two versions of one URL.
+func Unclean(url string) bool {
+	return strings.ContainsFunc(url, func(r rune) bool { return r <= 0x20 || r == 0x7f || unicode.IsSpace(r) || unicode.IsControl(r) })
 }
 
 // IsWeb says whether url is an http(s) URL (one the browser opens in a

@@ -10,7 +10,7 @@
 // left out in page's order (DropRank), the terminal's: fit() does that
 // once the bar is laid out.
 
-import { el, keyLabel, plain } from '../dom.js';
+import { dest, el, fitDest, keyLabel, plain } from '../dom.js';
 import { cursorComment, index, offerOf, panelOrder, searching } from '../state.js';
 import * as goto from './goto.js';
 
@@ -68,6 +68,9 @@ export function items(cx) {
   if (ui.panel && !searching(ui) && page.Find && panelOrder(page).length >= 2) out.push(key(cx, page.Find));
   // The way back to the report, as the terminal's (after the comment's keys).
   if (ui.panel && page.ToReport) out.push(key(cx, page.ToReport));
+  // On a Link: where it goes leads the bar (never left out: it is cut in
+  // the middle instead).
+  if (t && !ui.panel && t.Kind === 'link') out.push(dest(t));
   if (t && !ui.panel) {
     const o = offerOf(ui);
     for (const h of (o && o.Hints) || []) {
@@ -141,7 +144,9 @@ export function fit(foot) {
   const hints = bar.querySelector('.hints');
   const most = foot.clientWidth >= 900 ? 1 : 2;
   const lines = () => new Set([...bar.children, ...hints.children]
-    .filter((x) => !x.hidden && x.getClientRects().length && x.className !== 'hints')
+    // A Link's destination leads the first line (its box is not as tall
+    // as a key's, so its top is not theirs: it is not counted).
+    .filter((x) => !x.hidden && x.getClientRects().length && x.className !== 'hints' && !x.classList.contains('dest'))
     .map((x) => Math.round(x.getBoundingClientRect().top))).size;
   for (const x of hints.querySelectorAll('.more')) x.remove();
   if (bar.classList.contains('jumps')) {
@@ -165,10 +170,22 @@ export function fit(foot) {
   const keys = [...bar.querySelectorAll('.hints > [data-rank]')];
   for (const k of keys) k.hidden = false;
   const order = keys.map((k, i) => ({ k, r: Number(k.dataset.rank), i })).sort((a, b) => a.r - b.r || b.i - a.i);
-  for (const { k } of order) {
-    if (lines() <= most) break;
-    k.hidden = true;
-  }
+  // A Link's destination never adds a line to the bar: the keys are fit
+  // without it first, then more go until it fits on as many lines.
+  const d = hints.querySelector('.dest');
+  if (d) d.hidden = true;
+  const drop = (n) => {
+    for (const { k } of order) {
+      if (lines() <= n) break;
+      k.hidden = true;
+    }
+  };
+  drop(most);
+  if (!d) return;
+  const n = lines();
+  d.hidden = false;
+  drop(n);
+  fitDest(d);
 }
 
 const at = (cur, extra) => ({ cur, ...extra });
@@ -210,4 +227,6 @@ export const variants = [
   { name: 'refusal: settlingClear', ui: at('hook'), refusal: 'settlingClear' },
   { name: 'refusal: settlingShow', ui: at('hook'), refusal: 'settlingShow' },
   { name: 'refusal: tooLong', ui: at('hook'), refusal: 'tooLong' },
+  { name: 'a Link: where it goes on the left, g 1 ↗', ui: at('pr'), responsive: true },
+  { name: 'a Link to a path: where it goes on the left', ui: at('spec') },
 ];

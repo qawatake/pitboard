@@ -358,8 +358,10 @@ Parts (anything else is an error):
             written) or url (a URL with a scheme: https://..., or an app's
             own, e.g. myapp://...; not javascript: data: vbscript:
             file: blob: filesystem: about:). One line: its title.
-            The board shows the path or URL under the title; it does not
-            open files. Put what must be read in the board in Code.
+            The board draws one line, the title (a URL's underlined: a
+            click, or g and its digit, opens it); the path or URL shows
+            on the key line while the cursor is on it. Files are not
+            opened: put what must be read in the board in Code.
             look="y" as on Item.
   Fold      title (required), id (optional; keeps it open when folds above
             it are added or removed), look="y" (as on Item; read means

@@ -1,19 +1,23 @@
-// Link: a title and where it goes, always shown under it on the title's
-// text edge (a URL is a link when the server says it opens: t.Opens; a
-// path is text). The viewer itself does not open it.
+// Link: one line, its title. A URL that opens (the server says so:
+// t.Opens) makes the title itself the link, underlined: a click on it
+// opens it (data-href: the row's button holds the title, so it is a span
+// the click still finds, as a row link's is), and while g waits its digit
+// goes before it. A path's title is not underlined: the viewer does not
+// open it. Where it goes shows at the left of the bar while the cursor is
+// on it (layers/bar.js), so the line is the same wherever the cursor is.
 
-import { anchor, el } from '../dom.js';
+import { el } from '../dom.js';
 import { row } from './row.js';
 
 export function draw(cx, t, opts) {
   return row(cx, t, opts, (box) => {
-    const tg = el('div', 'target');
-    if (t.Opens) {
-      tg.appendChild(anchor(el('a', '', t.URL), t.URL, t.Opens));
-    } else {
-      tg.textContent = t.URL || t.Path;
-    }
-    box.appendChild(tg);
+    if (!t.Opens) return;
+    const title = box.querySelector(':scope > .rowbtn > .title');
+    title.classList.add('out');
+    title.dataset.href = t.URL;
+    title.dataset.opens = t.Opens;
+    const l = (t.Links || []).find((x) => x.URL);
+    if (l && l.Num) title.prepend(el('span', 'linknum jumpkey', String(l.Num)));
   });
 }
 

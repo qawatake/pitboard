@@ -1,0 +1,123 @@
+package e2e_test
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+)
+
+const linkReport = `<Title>リンク</Title>
+<Section title="読むもの">
+  <Item id="a" state="todo">前の項目</Item>
+  <Link id="p" path="docs/spec/SPEC.md">仕様</Link>
+  <Link id="u" url="https://example.com/owner/repo/pull/12345/files/and/more">プルリクエスト</Link>
+  <Link id="m" url="myapp://some/place">アプリの場所</Link>
+  <Item id="b" state="todo">後の項目</Item>
+</Section>
+`
+
+// body is the screen without the cursor's column and the hint line: what
+// must not move when the cursor does.
+func body(v *viewer) []string {
+	ls := v.Lines()
+	out := make([]string, 0, len(ls))
+	for _, l := range ls[:len(ls)-1] {
+		if strings.HasPrefix(l, ">") {
+			l = " " + l[1:]
+		}
+		out = append(out, l)
+	}
+	return out
+}
+
+// SPEC.md "行き先": a Link is one line wherever the cursor is; where it goes
+// leads the hint line (the path as written; the URL shortened in the
+// middle, underlined, and a hyperlink to all of it).
+func TestLinkDestinationOnTheHintLine(t *testing.T) {
+	t.Parallel()
+	v, _ := open(t, linkReport, 60, 16, "前の項目")
+	v.WaitCursorOn("前の項目")
+	before := body(v)
+	if strings.Contains(v.Bottom(), "docs/") {
+		t.Errorf("a destination off a Link: %q", v.Bottom())
+	}
+
+	v.MoveTo("仕様")
+	v.WaitBottom("docs/spec/SPEC.md")
+	if !strings.HasPrefix(strings.TrimSpace(v.Bottom()), "docs/spec/SPEC.md") {
+		t.Errorf("the path does not lead the hint line: %q", v.Bottom())
+	}
+	if r, c := v.Find("docs/spec/SPEC.md"); v.AttrAt(r, c).ul || !v.AttrAt(r, c).dim {
+		t.Errorf("the path: %+v, want faint, not underlined", v.AttrAt(r, c))
+	}
+	if got := body(v); strings.Join(got, "\n") != strings.Join(before, "\n") {
+		t.Errorf("the report moved with the cursor:\n%s\nwas\n%s", strings.Join(got, "\n"), strings.Join(before, "\n"))
+	}
+
+	v.MoveTo("プルリクエスト")
+	v.WaitBottom("…")
+	b := strings.TrimSpace(v.Bottom())
+	if !strings.HasPrefix(b, "example.com/") || strings.Contains(b, "https://") || !strings.Contains(b, "/more") {
+		t.Errorf("the URL is not shortened in the middle: %q", b)
+	}
+	if r, c := v.Find("example.com/"); r != 15 || !v.AttrAt(r, c).ul {
+		t.Errorf("the URL on the hint line is not underlined (row %d)", r)
+	}
+	if n := strings.Count(v.Raw(), "\x1b]8;;https://example.com/owner/repo/pull/12345/files/and/more\x1b\\"); n < 2 {
+		t.Errorf("the shortened URL is not a hyperlink to all of it")
+	}
+	if got := body(v); strings.Join(got, "\n") != strings.Join(before, "\n") {
+		t.Errorf("the report moved with the cursor:\n%s", strings.Join(got, "\n"))
+	}
+	v.MoveTo("後の項目")
+	v.Until("no destination", func() bool { return !strings.Contains(v.Bottom(), "example.com") })
+}
+
+// SPEC.md "外へのリンク": g and the digit hand a Link's URL to the OS's open
+// command (one argument, no shell); a path's Link has no digit; enter
+// opens nothing.
+func TestLinkOpensWithGAndItsDigit(t *testing.T) {
+	t.Parallel()
+	s := newSandbox(t)
+	bin := filepath.Join(s.home, "fakebin")
+	if err := os.Mkdir(bin, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	opened := filepath.Join(s.home, "opened")
+	for _, name := range []string{"open", "xdg-open"} {
+		writeFile(t, filepath.Join(bin, name), "#!/bin/sh\nprintf '%s\\n' \"$#\" \"$@\" >> "+opened+"\n")
+		if err := os.Chmod(filepath.Join(bin, name), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	s.env["PATH"] = bin + ":" + s.env["PATH"]
+	ss := s.session("abcdef12345")
+	ss.write(linkReport)
+	v := ss.view(80, 20)
+	v.WaitFor("アプリの場所")
+	read := func() string {
+		b, _ := os.ReadFile(opened)
+		return string(b)
+	}
+
+	v.MoveTo("アプリの場所")
+	v.WaitBottom("myapp://some/place")
+	v.Keys("enter")
+	time.Sleep(200 * time.Millisecond)
+	if got := read(); got != "" {
+		t.Errorf("enter opened %q", got)
+	}
+	v.Keys("g")
+	v.WaitBottom("1 ↗ アプリの場所")
+	v.Keys("1")
+	v.Until("myapp://some/place opened", func() bool { return read() == "1\nmyapp://some/place\n" })
+	v.WaitCursorOn("アプリの場所") // nothing moved
+
+	v.MoveTo("仕様")
+	v.WaitBottom("docs/spec/SPEC.md")
+	if strings.Contains(v.Bottom(), "g 1") {
+		t.Errorf("a path's Link offers g 1: %q", v.Bottom())
+	}
+}
