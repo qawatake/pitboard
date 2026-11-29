@@ -9,8 +9,13 @@ import (
 //
 //	MarkWaiting  an Ask not answered yet (on what it says now): no option
 //	             chosen and no comment written on it
-//	MarkNew      unread: the AI marked the line look="y", and the person
+//	MarkNew      unread: the AI marked the line look="y", or wrapped
+//	             lines of text in <Look> (report.Look), and the person
 //	             has not looked at what it says now
+//
+// A Look is unread as one: its first line in view (LookHead) gets the ●,
+// the others a bar (LookBar), and the Item (or Fold) it is in gets the ●
+// on its row too, as a Fold gets what it holds.
 //
 // Only the person says a line is read: by answering it, writing on it,
 // hiding it, Read or ReadAll (never by looking or opening). What a line says is
@@ -57,8 +62,55 @@ func (b *Board) IsNew(n *report.Node) bool {
 	return k != "" && !b.Viewed[board.HashKey(k)]
 }
 
-// MarkViewed records that the person looked at ns, and returns the hashes
-// that were not recorded before.
+// lineHidden says whether line n is out of view for being hidden: n
+// itself, or a list line it is nested under.
+func (b *Board) lineHidden(n *report.Node) bool {
+	for u := n; u != nil; u = u.Up {
+		if b.IsHidden(u) {
+			return true
+		}
+		if u.Kind != report.KindPlain {
+			return false
+		}
+	}
+	return false
+}
+
+// LookHead is the first line of Look l in view: where its ● goes, and
+// where space takes the cursor. nil when none is (its lines, or the row
+// it is in, hidden).
+func (b *Board) LookHead(l *report.Look) *report.Node {
+	for u := l.Row; u != nil; u = u.Up {
+		if b.IsHidden(u) {
+			return nil
+		}
+	}
+	for _, n := range l.Lines {
+		if !b.lineHidden(n) {
+			return n
+		}
+	}
+	return nil
+}
+
+// LookNew says whether Look l is unread: the person has not read what it
+// says now (and it is in view).
+func (b *Board) LookNew(l *report.Look) bool {
+	if l == nil || b.Store == nil || b.LookHead(l) == nil {
+		return false
+	}
+	return !b.Viewed[board.HashKey(l.Key)]
+}
+
+// LookBar says whether line n is in an unread Look and not its first line
+// in view: it gets a bar (│) in the mark's column, so the person sees how
+// far the Look goes.
+func (b *Board) LookBar(n *report.Node) bool {
+	return b.MarkOf(n) == MarkNew && n.Wrap != nil && b.LookHead(n.Wrap) != n
+}
+
+// MarkViewed records that the person looked at ns (and the Looks they are
+// in), and returns the hashes that were not recorded before.
 func (b *Board) MarkViewed(ns ...*report.Node) []string {
 	if !b.CanWrite() {
 		return nil
@@ -68,14 +120,19 @@ func (b *Board) MarkViewed(ns ...*report.Node) []string {
 		if n == nil {
 			continue
 		}
-		k := ViewKey(n)
-		if k == "" {
-			continue
+		ks := []string{ViewKey(n)}
+		if n.Wrap != nil {
+			ks = append(ks, n.Wrap.Key)
 		}
-		h := board.HashKey(k)
-		if !b.Viewed[h] {
-			b.Viewed[h] = true
-			hs = append(hs, h)
+		for _, k := range ks {
+			if k == "" {
+				continue
+			}
+			h := board.HashKey(k)
+			if !b.Viewed[h] {
+				b.Viewed[h] = true
+				hs = append(hs, h)
+			}
 		}
 	}
 	if err := b.Store.AddViewed(hs); err == nil {
@@ -108,9 +165,26 @@ func (b *Board) MarkOf(n *report.Node) Mark {
 			}
 		}
 		rec(n.Kids)
+		if m == MarkNone && len(b.UnreadIn(n)) > 0 {
+			m = MarkNew // a Look in it (in a line of text, or an Item's)
+		}
 		return m
 	}
 	switch {
+	case b.Waiting(n):
+		return MarkWaiting
+	case len(b.UnreadIn(n)) > 0:
+		return MarkNew
+	}
+	return MarkNone
+}
+
+// ownMark is the mark of n's row itself, without what it holds (a Fold's
+// lines, an Item's Looks): what space goes to and the counts count.
+func (b *Board) ownMark(n *report.Node) Mark {
+	switch {
+	case b.IsHidden(n):
+		return MarkNone
 	case b.Waiting(n):
 		return MarkWaiting
 	case b.IsNew(n):
@@ -119,8 +193,11 @@ func (b *Board) MarkOf(n *report.Node) Mark {
 	return MarkNone
 }
 
-// UnreadIn is what makes n's MarkNew: n if unread, and for a Fold, the
-// unread lines it holds (not hidden ones, nor ones waiting).
+// UnreadIn is what makes n's MarkNew: n if unread; for a line of text, n
+// if its Look is unread; for an Item, the first line of each unread Look
+// in it; and for a Fold, the unread lines it holds (not hidden ones, nor
+// ones waiting) and the first line of each unread Look in it. Marking them
+// viewed (MarkViewed) reads them all.
 func (b *Board) UnreadIn(n *report.Node) []*report.Node {
 	if b.IsHidden(n) {
 		return nil
@@ -129,7 +206,19 @@ func (b *Board) UnreadIn(n *report.Node) []*report.Node {
 	if b.IsNew(n) {
 		out = append(out, n)
 	}
-	if n.Kind == report.KindDetails {
+	looks := func(ls []*report.Look) {
+		for _, l := range ls {
+			if b.LookNew(l) {
+				out = append(out, b.LookHead(l))
+			}
+		}
+	}
+	switch {
+	case n.Wrap != nil:
+		if !b.lineHidden(n) && b.LookNew(n.Wrap) {
+			out = append(out, n)
+		}
+	case n.Kind == report.KindDetails:
 		var rec func(ns []*report.Node)
 		rec = func(ns []*report.Node) {
 			for _, c := range ns {
@@ -145,12 +234,16 @@ func (b *Board) UnreadIn(n *report.Node) []*report.Node {
 			}
 		}
 		rec(n.Kids)
+		looks(report.Looks(n.Kids)) // in its text, and in the Items it holds
+	case n.Kind != report.KindQuestion && n.Kind != report.KindLink:
+		looks(report.LooksIn(n)) // an Item's
 	}
 	return out
 }
 
 // Marked is a line the person can be taken to, in the order of the page,
-// with its mark and the Folds around it.
+// with its mark and the lines to open to show it: the Folds around it,
+// and for a line of an Item's body, the Item.
 type Marked struct {
 	Node  *report.Node
 	Mark  Mark
@@ -158,11 +251,12 @@ type Marked struct {
 	Folds []*report.Node
 }
 
-// Lines is every line that can be marked or pointed at once Folds are
-// open, in the order of the page (notices where they are written), with
-// its mark: what "next marked line" walks through. Hidden lines are left
-// out unless showHidden, and so is what is inside an Ask. A Fold's own
-// mark here is only its own unread; what it holds counts on its own.
+// Lines is every row that can be marked or pointed at once Folds are
+// open, and the first line of each unread Look, in the order of the page
+// (notices where they are written), with its mark: what "next marked
+// line" walks through. Hidden lines are left out unless showHidden, and
+// so is what is inside an Ask. A Fold's or an Item's own mark here is
+// only its own unread; what it holds counts on its own.
 func (b *Board) Lines(showHidden bool) []Marked {
 	var out []Marked
 	var rec func(ns []*report.Node, folds []*report.Node)
@@ -172,26 +266,50 @@ func (b *Board) Lines(showHidden bool) []Marked {
 				continue
 			}
 			if report.Row(n) && n.Key != "" {
-				m := MarkNone
-				switch {
-				case n.Kind != report.KindDetails:
-					m = b.MarkOf(n)
-				case !b.IsHidden(n) && b.IsNew(n):
-					m = MarkNew
+				m := b.ownMark(n)
+				if b.headOfNew(n) {
+					m = max(m, MarkNew)
 				}
 				you := n.Wait == "you" && !b.IsHidden(n)
 				out = append(out, Marked{Node: n, Mark: m, You: you, Folds: folds})
+			} else if b.headOfNew(n) {
+				out = append(out, Marked{Node: n, Mark: MarkNew, Folds: folds})
+			}
+			inner := folds
+			if n.Kind == report.KindDetails || len(n.Body) > 0 {
+				inner = append(append([]*report.Node{}, folds...), n)
+			}
+			b.looksUnder(n.Subs, folds, &out)
+			if n.Kind != report.KindNotice {
+				b.looksUnder(n.Body, inner, &out)
 			}
 			switch n.Kind {
 			case report.KindSection:
 				rec(n.Kids, folds)
 			case report.KindDetails:
-				rec(n.Kids, append(append([]*report.Node{}, folds...), n))
+				rec(n.Kids, inner)
 			}
 		}
 	}
 	rec(b.Report.Nodes, nil)
 	return out
+}
+
+// headOfNew says whether n is the first line in view of an unread Look.
+func (b *Board) headOfNew(n *report.Node) bool {
+	return n.Wrap != nil && b.LookNew(n.Wrap) && b.LookHead(n.Wrap) == n
+}
+
+// looksUnder adds to out the first line of each unread Look among lines
+// ns (of a body, or nested under a list line) and the lines nested under
+// them, with the lines to open on the way (folds).
+func (b *Board) looksUnder(ns []*report.Node, folds []*report.Node, out *[]Marked) {
+	for _, n := range ns {
+		if b.headOfNew(n) {
+			*out = append(*out, Marked{Node: n, Mark: MarkNew, Folds: folds})
+		}
+		b.looksUnder(n.Subs, folds, out)
+	}
 }
 
 // allHidden says whether every one of ns is hidden (a Section whose lines

@@ -65,6 +65,73 @@ type Node struct {
 	// nth is which line n is among the lines of text with the same target
 	// (the same text in the same row), 1 for the first: see Target.
 	nth int
+	// Wrap is the <Look> a line of text (a paragraph, a list line, code)
+	// is in, nil when none.
+	Wrap *Look
+}
+
+// Look is lines of text the AI wrapped in <Look>...</Look>: what it wants
+// the person to look at in a line (what it changed in an answer, say).
+// Unread as one, until the person reads it; read, it shows nothing.
+type Look struct {
+	// Lines is the lines it wraps, in the order of the report (list lines
+	// nested under one of them too, when they are in it).
+	Lines []*Node
+	// Row is the part whose row the Look is in (an Item, a Fold, a Link:
+	// as Anchor), nil when none.
+	Row *Node
+	// Key is what it says, for "unread": the target of its row, and all
+	// its lines (a second Look saying the same in the same row: "#2").
+	Key  string
+	line int
+}
+
+// lookKeys sets the Row and Key of every Look in the report.
+func lookKeys(nodes []*Node) {
+	seen := map[string]int{}
+	for _, l := range Looks(nodes) {
+		l.Row = anchorRow(l.Lines[0])
+		target := ""
+		if l.Row != nil {
+			target = Target(l.Row)
+		}
+		var b strings.Builder
+		for _, n := range l.Lines {
+			b.WriteString("\n" + lineKey(n))
+		}
+		k := target + b.String()
+		seen[k]++
+		pre := "Look|"
+		if seen[k] > 1 {
+			pre = fmt.Sprintf("Look#%d|", seen[k])
+		}
+		l.Key = pre + k
+	}
+}
+
+// Looks is every <Look> in nodes (with lines), in the order of the
+// report.
+func Looks(nodes []*Node) []*Look {
+	var out []*Look
+	seen := map[*Look]bool{}
+	WalkDeep(nodes, func(n *Node) {
+		if l := n.Wrap; l != nil && !seen[l] {
+			seen[l] = true
+			out = append(out, l)
+		}
+	})
+	return out
+}
+
+// LooksIn is the Looks whose row is n (Look.Row), in order.
+func LooksIn(n *Node) []*Look {
+	var out []*Look
+	for _, l := range Looks([]*Node{n}) {
+		if l.Row == n {
+			out = append(out, l)
+		}
+	}
+	return out
 }
 
 func (n *Node) item() bool {
@@ -352,12 +419,20 @@ const lineTarget = "Line|"
 // Anchor is the target of the nearest row around n that is a part (an
 // Item, Ask, Notice, Link or Fold; "" for none).
 func Anchor(n *Node) string {
-	for u := n.Up; u != nil; u = u.Up {
-		if Row(u) && u.Kind != KindPlain {
-			return Target(u)
-		}
+	if u := anchorRow(n); u != nil {
+		return Target(u)
 	}
 	return ""
+}
+
+// anchorRow is the nearest row around n that is a part (nil for none).
+func anchorRow(n *Node) *Node {
+	for u := n.Up; u != nil; u = u.Up {
+		if Row(u) && u.Kind != KindPlain {
+			return u
+		}
+	}
+	return nil
 }
 
 // LineOf is, for the target of a line of text, the target of the row it
