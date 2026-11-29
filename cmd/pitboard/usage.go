@@ -304,8 +304,9 @@ Text (paragraphs, an Item's contents, text in a Section or Fold):
                                   Ask, Door, Notice or Fold of this report;
                                   check refuses one no row has). In a title
                                   or contents. The person follows it with g
-                                  and its digit (1-9: the line's jumps and
-                                  links in order), and comes back with g -
+                                  and its digit (1-9: the jumps and links
+                                  of the line's part, title then contents,
+                                  in order), and comes back with g -
     [title](url)                  a link: out of the board, to a URL as on
                                   Door (check refuses the schemes Door
                                   refuses, and spaces), or a relative path
@@ -370,9 +371,11 @@ Parts (anything else is an error):
   Door      id (required), and exactly one of path (a file, shown as
             written) or url (a URL with a scheme: https://..., or an app's
             own, e.g. myapp://...; not javascript: data: vbscript:
-            file: blob: filesystem: about:). One line: its title.
-            A way out of the board, nothing more (no button). It was
-            called Link: <Link> is now an error.
+            file: blob: filesystem: about:). One line: its title, with
+            no link or jump in it (one place to go: put another in a Door
+            of its own, or in an Item's text). A way out of the board,
+            nothing more (no button). It was called Link: <Link> is now
+            an error.
             The board draws one line, the title (a URL's underlined: a
             click, or g and its digit, opens it); the path or URL shows
             on the key line while the cursor is on it. Files are not

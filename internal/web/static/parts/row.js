@@ -108,12 +108,12 @@ export function row(cx, t, opts, add) {
   if (cx.collect) cx.collect.push(...(c.lines || []));
   if (c.kids) patch(c.kids, cx.things(t.Kids));
   // While g waits, the links of the cursor's row show their digits, the
-  // cursor on its title or on a line of its contents (which names its
-  // row: Row, page.LinkRow).
+  // cursor on its title or on a line of its text (a line names its row:
+  // Row, page.LinkRow; a "- " row in a Fold is the Fold's too).
   let on = false;
   if (cx.ui.mode === 'goto' && (t.Links || []).length) {
     const ct = index(cx.page).things.get(cx.ui.cur);
-    on = cx.ui.cur === t.Key || !!(ct && ct.Row === t.Key);
+    on = !!ct && (ct.Row || ct.Key) === (t.Row || t.Key);
   }
   c.box.classList.toggle('nums', on);
   cx.rows.set(t.Key, c.box);

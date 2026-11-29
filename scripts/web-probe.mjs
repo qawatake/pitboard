@@ -75,11 +75,15 @@
 //              cursor on a line of an open Item's contents, g shows the
 //              Item's digits and the line's digit opens its URL; a row
 //              whose text starts another's plus / shows no digit for it
-//              too; on a line nested under a "- " row, g numbers the
-//              row's links, that line's included
+//              too; on a line nested under a "- " row, g numbers that
+//              line's own links
 //   digits     on every line the cursor stops at (every kind of part,
 //              everything open), g shows the digit of each link of the
 //              cursor's row before it, once, and no other digit
+//   digitstable the cases of internal/viewer/testdata/digits (the
+//              terminal's TestDigitsTable), with nothing open, the
+//              top-level Folds open and everything open: the digits g
+//              shows, its list, the g N hint and where the line goes
 //   writes     the page's own writes (an answer, a comment) carry the
 //              server's Origin and go through (the server takes a change
 //              only with it), at 127.0.0.1 and at localhost
@@ -330,6 +334,14 @@ ${items(30)}
 </Section>
 `,
 };
+// The board of the digits table (internal/viewer/testdata/digits: the
+// terminal's TestDigitsTable checks the same cases), once for each state
+// it is checked in (what is open is kept by the board).
+const digits = {
+  board: readFileSync(join(repo, 'internal/viewer/testdata/digits/board.md'), 'utf8'),
+  cases: JSON.parse(readFileSync(join(repo, 'internal/viewer/testdata/digits/cases.json'), 'utf8')).cases,
+};
+for (const s of ['closed', 'folds', 'open']) boards['digits-' + s] = digits.board;
 
 // ---- the server ----
 
@@ -969,13 +981,14 @@ tests.linkclick = async () => {
   const alike = await ev(`return [...document.querySelectorAll('.linknum')].filter((e) => e.getClientRects().length).map((e) => e.textContent + e.nextSibling.textContent)`);
   check('linkclick: only the cursor\'s row shows digits', JSON.stringify(alike) === '["1https://example.com/a/b"]', JSON.stringify(alike));
   await key('Escape');
-  // A line nested under a "- " row: the row's digits, that line's too.
+  // A line nested under a "- " row in a Section: a row of its own, its
+  // digits only (SPEC.md 数字の単位).
   check('linkclick: set up (nested line)', await goTo('下', 10), 'never reached the nested line');
   await key('g');
   const nested = await ev(`return [...document.querySelectorAll('.linknum')].filter((e) => e.getClientRects().length).map((e) => e.textContent + e.nextSibling.textContent)`);
-  check('linkclick: g on a nested line numbers the row\'s links', JSON.stringify(nested) === '["1https://example.com/p","2https://example.com/p/q","3j"]', JSON.stringify(nested));
-  await key('2');
-  check('linkclick: 2 opens the nested line\'s URL', (await opened()).at(-1) === 'https://example.com/p/q', JSON.stringify(await opened()));
+  check('linkclick: g on a nested line numbers its own links', JSON.stringify(nested) === '["1https://example.com/p/q","2j"]', JSON.stringify(nested));
+  await key('1');
+  check('linkclick: 1 opens the nested line\'s URL', (await opened()).at(-1) === 'https://example.com/p/q', JSON.stringify(await opened()));
 };
 
 tests.writes = async () => {
@@ -1055,6 +1068,79 @@ tests.digits = async () => {
   }
   check('digits: walked the board', stops >= 20, `${stops} stops`);
   log(`digits: ${stops} stops: ${[...seen].join(' / ')}`);
+};
+
+tests.digitstable = async () => {
+  const squash = (x) => (x || '').replace(/[\s\u00a0]+/g, '');
+  const curKey = `const c = document.querySelector('.notices .cur, .board .cur'); return c ? (c.dataset.key || c.dataset.nav || '') : ''`;
+  for (const st of ['closed', 'folds', 'open']) {
+    await open('digits-' + st, 1280, 1400);
+    if (st !== 'closed') {
+      // Open what opens (folds: the top-level Folds only), top to bottom.
+      for (let i = 0; i < 60; i++) await key('k', 80);
+      let last = '';
+      for (let i = 0; i < 80; i++) {
+        const shut = st === 'open'
+          ? `const c = document.querySelector('.notices .row.cur, .board .row.cur'); return !!c && !!c.querySelector(':scope > .rowbtn[aria-expanded="false"]')`
+          : `const c = document.querySelector('.board .row.cur.k-fold'); return !!c && !c.classList.contains('open') && !c.parentElement.closest('.row')`;
+        if (await ev(shut)) await key('Enter', 350);
+        await key('j', 120);
+        const k = await ev(curKey);
+        if (k === last) break;
+        last = k;
+      }
+    }
+    await ev(`window.__page = null; fetch('api/page').then((r) => r.json()).then((p) => { window.__page = p; }); return 1`);
+    for (let i = 0; i < 30 && !(await ev(`return !!window.__page`)); i++) await sleep(100);
+    // The key of each case's line (its text starts with at and a space).
+    const keys = await ev(`
+      const plain = (t) => t.Kind === 'code' ? (t.Code || []).join(' ') : (t.HeadWord ? t.HeadWord + ': ' : '') + (t.Title || []).map((s) => s.Text).join('');
+      const all = [];
+      const walk = (ts) => { for (const t of ts || []) { all.push(t); walk(t.Body); walk(t.Subs); walk(t.Kids); } };
+      walk(window.__page.Notices); walk(window.__page.Things);
+      return ${JSON.stringify(digits.cases.map((c) => c.at))}.map((at) => { const t = all.find((t) => t.Key && (plain(t) === at || plain(t).startsWith(at + ' '))); return t ? t.Key : ''; });`);
+    const want = new Map();
+    digits.cases.forEach((c, i) => { if ((c.state === st || (c.state === 'both' && st !== 'folds')) && keys[i]) want.set(keys[i], c); });
+    digits.cases.forEach((c, i) => { if (!keys[i]) check(`digitstable ${st} ${c.at}`, false, 'no such line'); });
+    for (let i = 0; i < 60; i++) await key('k', 80);
+    const seen = new Set();
+    for (let i = 0; i < 90; i++) {
+      await sleep(250); // the bar asks the server for the line's keys
+      const k = await ev(curKey);
+      if (seen.has(k)) break;
+      seen.add(k);
+      const c = want.get(k);
+      if (c) {
+        want.delete(k);
+        const name = `digitstable ${st} ${c.at} (${c.rows})`;
+        const out = await ev(`
+          const foot = document.querySelector('.foot');
+          const h = foot.querySelector('[data-act="link"]');
+          const d = foot.querySelector('.dest');
+          return { hint: h ? h.textContent : '', dest: d ? d.textContent : '' };`);
+        check(name + ': hint', squash(out.hint) === c.hint, JSON.stringify(out.hint) + ', want ' + c.hint);
+        check(name + ': dest', squash(out.dest).replace(/^https?:\/\//, '') === c.dest, JSON.stringify(out.dest) + ', want ' + c.dest);
+        await key('g', 300);
+        const g = await ev(`
+          const shown = [...document.querySelectorAll('.linknum')].filter((e) => e.getClientRects().length).map((e) => e.textContent + (e.nextSibling ? e.nextSibling.textContent : ''));
+          const foot = document.querySelector('.foot');
+          const list = [...foot.querySelectorAll('[data-act="follow"]')].map((b) => b.textContent);
+          const more = foot.querySelector('.linkmore');
+          return { shown, list, more: more ? more.textContent : '' };`);
+        const shown = g.shown.map(squash);
+        const bad = [];
+        if (shown.length !== c.shown.length) bad.push(`shown ${JSON.stringify(shown)}, want ${JSON.stringify(c.shown)}`);
+        for (const d of c.shown) if (shown.filter((x) => x.startsWith(d)).length !== 1) bad.push(`${d} shown ${shown.filter((x) => x.startsWith(d)).length} times`);
+        check(name + ': digits', !bad.length, bad.join('; '));
+        const list = g.list.map(squash);
+        check(name + ': list', JSON.stringify(list) === JSON.stringify(c.list), JSON.stringify(list) + ', want ' + JSON.stringify(c.list));
+        check(name + ': more', squash(g.more) === (c.more ? '…+' + c.more : ''), JSON.stringify(g.more));
+        await key('Escape', 200);
+      }
+      await key('j', 150);
+    }
+    for (const [k, c] of want) check(`digitstable ${st} ${c.at}`, false, 'never reached ' + k);
+  }
 };
 
 for (const [name, run] of Object.entries(tests)) {

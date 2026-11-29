@@ -688,7 +688,8 @@
            }
           ],
           "OptionKey": "a",
-          "Depth": 1
+          "Depth": 1,
+          "Row": "u1"
          },
          {
           "Kind": "option",
@@ -700,7 +701,8 @@
            }
           ],
           "OptionKey": "b",
-          "Depth": 1
+          "Depth": 1,
+          "Row": "u1"
          }
         ]
        },
@@ -2009,7 +2011,8 @@
            }
           ],
           "OptionKey": "a",
-          "Depth": 1
+          "Depth": 1,
+          "Row": "unit"
          },
          {
           "Kind": "option",
@@ -2022,7 +2025,8 @@
           ],
           "OptionKey": "b",
           "Chosen": true,
-          "Depth": 1
+          "Depth": 1,
+          "Row": "unit"
          }
         ]
        },
@@ -2063,7 +2067,8 @@
            }
           ],
           "OptionKey": "a",
-          "Depth": 1
+          "Depth": 1,
+          "Row": "where"
          },
          {
           "Kind": "option",
@@ -2075,7 +2080,8 @@
            }
           ],
           "OptionKey": "b",
-          "Depth": 1
+          "Depth": 1,
+          "Row": "where"
          }
         ]
        },
@@ -2223,7 +2229,8 @@
           ],
           "OptionKey": "y",
           "Chosen": true,
-          "Depth": 1
+          "Depth": 1,
+          "Row": "merge"
          },
          {
           "Kind": "option",
@@ -2235,7 +2242,8 @@
            }
           ],
           "OptionKey": "n",
-          "Depth": 1
+          "Depth": 1,
+          "Row": "merge"
          }
         ]
        },
@@ -3340,7 +3348,8 @@
         "Sign": "·",
         "OpenSign": "·",
         "Token": "tok-Line|Fold|title=決まったこと (3)\nid の要らない、ただの行",
-        "Depth": 1
+        "Depth": 1,
+        "Row": "fold:1"
        },
        {
         "Kind": "fold",
@@ -8212,7 +8221,8 @@
            }
           ],
           "OptionKey": "a",
-          "Depth": 1
+          "Depth": 1,
+          "Row": "u1"
          },
          {
           "Kind": "option",
@@ -8224,7 +8234,8 @@
            }
           ],
           "OptionKey": "b",
-          "Depth": 1
+          "Depth": 1,
+          "Row": "u1"
          }
         ]
        },
@@ -9530,7 +9541,8 @@
            }
           ],
           "OptionKey": "a",
-          "Depth": 1
+          "Depth": 1,
+          "Row": "h3"
          },
          {
           "Kind": "option",
@@ -9542,7 +9554,8 @@
            }
           ],
           "OptionKey": "b",
-          "Depth": 1
+          "Depth": 1,
+          "Row": "h3"
          }
         ]
        },
@@ -9636,7 +9649,8 @@
           "Sign": "·",
           "OpenSign": "·",
           "Token": "tok-Line|h4\n中",
-          "Depth": 1
+          "Depth": 1,
+          "Row": "h4"
          }
         ]
        }
@@ -11602,7 +11616,8 @@
            }
           ],
           "OptionKey": "a",
-          "Depth": 1
+          "Depth": 1,
+          "Row": "lask"
          },
          {
           "Kind": "option",
@@ -11614,7 +11629,8 @@
            }
           ],
           "OptionKey": "b",
-          "Depth": 1
+          "Depth": 1,
+          "Row": "lask"
          }
         ]
        },
@@ -12315,11 +12331,6 @@
         "Do": "comment",
         "Key": "c",
         "Word": "行に書く"
-       },
-       {
-        "Do": "link",
-        "Key": "g 1",
-        "Word": "↗ https://example…"
        }
       ],
       "Options": null,
@@ -12332,11 +12343,6 @@
         "Do": "comment",
         "Key": "c",
         "Word": "行に書く"
-       },
-       {
-        "Do": "link",
-        "Key": "g 1",
-        "Word": "↗ https://example…"
        }
       ],
       "Options": null,
@@ -12351,11 +12357,6 @@
         "Do": "comment",
         "Key": "c",
         "Word": "行に書く"
-       },
-       {
-        "Do": "link",
-        "Key": "g 1",
-        "Word": "↗ https://example…"
        }
       ],
       "Options": null,
@@ -12368,11 +12369,6 @@
         "Do": "comment",
         "Key": "c",
         "Word": "行に書く"
-       },
-       {
-        "Do": "link",
-        "Key": "g 1",
-        "Word": "↗ https://example…"
        }
       ],
       "Options": null,
@@ -13315,7 +13311,8 @@
            }
           ],
           "OptionKey": "a",
-          "Depth": 1
+          "Depth": 1,
+          "Row": "u1"
          },
          {
           "Kind": "option",
@@ -13327,7 +13324,8 @@
            }
           ],
           "OptionKey": "b",
-          "Depth": 1
+          "Depth": 1,
+          "Row": "u1"
          }
         ]
        },

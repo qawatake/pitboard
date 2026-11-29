@@ -310,19 +310,22 @@ export function renderPart(app, page, ui, memo, env, ts) {
   marks(app);
 }
 
-// lineNums shows, while g waits, the digits of the links of a line of
-// text outside any row (the title, a paragraph, a numbered line and the
-// lines under it) when it is in the cursor's row (page.LinkRow: a line
-// names its row in Row). A row does this for itself and what it holds
-// (row.js).
+// lineNums shows, while g waits, the digits of the links of each line
+// of text in the cursor's row (page.LinkRow: a line names its row in
+// Row), and hides them on a line of another row drawn inside the
+// cursor's (a line nested under a "- " row is a row of its own). A row
+// shows them on itself and what it holds (row.js).
 function lineNums(cx) {
   const i = cx.ui.mode === 'goto' ? index(cx.page) : null;
   const ct = i && i.things.get(cx.ui.cur);
   const cur = ct && (ct.Links || []).length ? ct.Row || ct.Key : null;
   for (const [k, box] of cx.rows) {
-    if (!box.classList.contains('line') || box.closest('.row')) continue;
+    if (!box.classList.contains('line')) continue;
+    // (a line one does not stop at, a notice's, goes as its row does)
     const t = cur && i.things.get(k);
-    box.classList.toggle('nums', !!(t && (t.Row || t.Key) === cur));
+    const on = !!(t && (t.Row || t.Key) === cur);
+    box.classList.toggle('nums', on);
+    box.classList.toggle('numsoff', !!t && !on);
   }
 }
 

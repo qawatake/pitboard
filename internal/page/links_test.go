@@ -2,6 +2,7 @@ package page
 
 import (
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/qawatake/pitboard/internal/report"
@@ -84,7 +85,8 @@ func TestOpensOf(t *testing.T) {
 }
 
 // A Door's URL is its first link (the title itself), told by ↗; a path's
-// Door has none, and a URL that does not open has none either.
+// Door has none, and a URL that does not open has none either. (A jump
+// in a Door's title is a check error; the screens still number it.)
 func TestDoorURLIsALink(t *testing.T) {
 	b := open(t, `<Title>題</Title>
 <Section title="s">
@@ -324,42 +326,45 @@ func TestContentLineHasItsRowsLinks(t *testing.T) {
 	}
 }
 
-// The nested lines of a top-level "- " row are its contents: the row's
-// links number theirs too, wherever the cursor is in it.
-func TestNestedListLinesAreTheRowsLinks(t *testing.T) {
-	b := open(t, "<Title>題</Title>\n<Section title=\"s\">\n<Item id=\"a\">前</Item>\n- 親 https://example.com/p\n  - 下 https://example.com/p/q [j](#a)\n</Section>\n")
-	var row, sub *report.Node
-	report.WalkDeep(b.Report.Nodes, func(n *report.Node) {
-		switch n.Text {
-		case "親 https://example.com/p":
-			row = n
-		case "下 https://example.com/p/q [j](#a)":
-			sub = n
+// The nested lines of a "- " row in a Section are rows of their own
+// (SPEC.md 数字の単位): the row numbers its own text only, and each line
+// under it its own, wherever the cursor is.
+func TestNestedListLinesAreRowsOfTheirOwn(t *testing.T) {
+	b := open(t, "<Title>題</Title>\n<Section title=\"s\">\n<Item id=\"a\">前</Item>\n- 親 https://example.com/p\n  - 下 https://example.com/p/q [j](#a)\n1. 番号 https://example.com/n\n   - 番号の下 https://example.com/n/q\n</Section>\n")
+	nodes := map[string]*report.Node{}
+	report.WalkDeep(b.Report.Nodes, func(n *report.Node) { nodes[strings.Fields(n.Text + " -")[0]] = n })
+	for _, x := range []struct {
+		line string
+		urls []string
+	}{
+		{"親", []string{"https://example.com/p"}},
+		{"下", []string{"https://example.com/p/q", "#a"}},
+		{"番号", []string{"https://example.com/n"}},
+		{"番号の下", []string{"https://example.com/n/q"}},
+	} {
+		n := nodes[x.line]
+		if n == nil || LinkRow(n) != n || OwnLine(n) {
+			t.Fatalf("%s: %v", x.line, n)
 		}
-	})
-	if row == nil || sub == nil || LinkRow(sub) != row {
-		t.Fatalf("row %v sub %v", row, sub)
+		var got []string
+		for i, l := range b.LinksOf(n) {
+			if l.Num != i+1 {
+				t.Errorf("%s: %+v", x.line, l)
+			}
+			got = append(got, l.URL+map[bool]string{true: "#" + l.Target}[l.Target != ""])
+		}
+		if !slices.Equal(got, x.urls) {
+			t.Errorf("%s: links %q", x.line, got)
+		}
 	}
-	ls := b.LinksOf(sub)
-	if len(ls) != 3 || ls[0].URL != "https://example.com/p" || ls[1].URL != "https://example.com/p/q" || ls[1].Num != 2 || ls[2].Target != "a" || ls[2].Num != 3 {
-		t.Fatalf("links %+v", ls)
-	}
-	if !slices.Equal(b.LinkNums(sub)[sub], []int{2, 3}) {
-		t.Errorf("nums %v", b.LinkNums(sub)[sub])
-	}
-	if d := b.DestOf(sub); d == nil || d.URL != "https://example.com/p/q" {
-		t.Errorf("dest %+v", d)
-	}
-	// The spans the browser draws: the row's 1, the nested line's 2 and 3.
+	// The spans the browser draws: each line its own 1 (and 2).
 	var nums []int
 	var walk func(ts []*Thing)
 	walk = func(ts []*Thing) {
 		for _, t := range ts {
-			if t.Node == row || t.Node == sub {
-				for _, s := range t.Title {
-					if s.Style == StyleLink {
-						nums = append(nums, s.Num)
-					}
+			for _, s := range t.Title {
+				if s.Style == StyleLink {
+					nums = append(nums, s.Num)
 				}
 			}
 			walk(t.Kids)
@@ -367,7 +372,32 @@ func TestNestedListLinesAreTheRowsLinks(t *testing.T) {
 		}
 	}
 	walk(b.Page(false).Things)
-	if !slices.Equal(nums, []int{1, 2, 3}) {
+	if !slices.Equal(nums, []int{1, 1, 2, 1, 1}) {
 		t.Errorf("span digits %v", nums)
+	}
+}
+
+// An Ask's options are its text (SPEC.md 数字の単位): their links follow
+// the question's, and the browser's spans carry those digits.
+func TestOptionLinksAreTheAsks(t *testing.T) {
+	b := open(t, "<Title>題</Title>\n<Section title=\"s\">\n<Ask id=\"q\">問い [A](https://e.com/a)\n  <Option key=\"a\">はい [B](https://e.com/b)</Option>\n  <Option key=\"b\">いいえ</Option>\n</Ask>\n</Section>\n")
+	q := report.ByID(b.Report.Nodes, "q")
+	ls := b.LinksOf(q)
+	if len(ls) != 2 || ls[1].URL != "https://e.com/b" || ls[1].Num != 2 {
+		t.Fatalf("links %+v", ls)
+	}
+	if LinkRow(q.Kids[0]) != q {
+		t.Errorf("the option's row %v", LinkRow(q.Kids[0]))
+	}
+	ask := find(b.Page(false).Things, "q")
+	o := ask.Kids[0]
+	var nums []int
+	for _, s := range o.Title {
+		if s.Style == StyleLink {
+			nums = append(nums, s.Num)
+		}
+	}
+	if !slices.Equal(nums, []int{2}) || o.Row != "q" {
+		t.Errorf("option: digits %v, row %q", nums, o.Row)
 	}
 }

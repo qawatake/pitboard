@@ -608,6 +608,11 @@ func (p *reportParser) pop() {
 			p.errf(f.line, "<%s> has no text", f.name)
 		}
 	}
+	if f.name == "Door" && len(InlineLinks(n.Text)) > 0 {
+		// A Door goes to one place: what its title links to would be a
+		// second, opened by another digit than the Door's own.
+		p.errf(f.line, "<Door> goes to one place, its path or url: its title can't hold a link or a jump ([text](...), a bare URL, [text](#id)); put another place in a Door of its own, or in the text of an Item")
+	}
 	if f.name == "Ask" {
 		c := 0
 		for _, k := range n.Kids {

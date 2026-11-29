@@ -2,6 +2,7 @@ package page
 
 import (
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -282,10 +283,12 @@ func (b *Board) Offer(n *report.Node, t Touch) Offer {
 		}
 	}
 	// A line with one jump says where g 1 goes (the person learns
-	// links can be followed); with more, g lists them.
+	// links can be followed); with more, g lists them. A line of a row's
+	// text counts its own (LineLinks): the hint's digit is the one g
+	// gives it.
 	var link []Hint
-	if ls := b.LinksOf(n); !t.Locked && len(ls) == 1 {
-		link = []Hint{{"link", "g 1", b.LinkHintWord(ls[0], LinkHintMax)}}
+	if ls := b.LineLinks(n); !t.Locked && len(ls) == 1 && ls[0].Num > 0 {
+		link = []Hint{{"link", "g " + strconv.Itoa(ls[0].Num), b.LinkHintWord(ls[0], LinkHintMax)}}
 	}
 	if askOpen {
 		o.Hints = slices.Concat(answer, clear, enter, read, write, hide, link)
