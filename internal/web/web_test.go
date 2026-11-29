@@ -14,6 +14,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
@@ -79,7 +80,7 @@ func setupWith(t *testing.T, src string) *fixture {
 	return &fixture{t: t, st: st, s: s, ts: ts, host: u.Host, base: "/s/" + id}
 }
 
-// req sends a request with the cookie (auth), the right Origin on POST,
+// req sends a request with the right Origin on POST (as the page's fetch),
 // and tab as the browser tab.
 func (f *fixture) req(method, path string, body any, mod func(*http.Request)) *http.Response {
 	f.t.Helper()
@@ -93,7 +94,6 @@ func (f *fixture) req(method, path string, body any, mod func(*http.Request)) *h
 		path = f.base + path
 	}
 	r, _ := http.NewRequest(method, f.ts.URL+path, rd)
-	r.AddCookie(&http.Cookie{Name: f.s.CookieName(), Value: f.s.Token()})
 	r.Header.Set(TabHeader, "tab1")
 	if method == http.MethodPost {
 		r.Header.Set("Origin", "http://"+f.host)
@@ -193,16 +193,14 @@ func checkHeaders(t *testing.T, resp *http.Response) {
 
 func TestHeadersOnEveryResponse(t *testing.T) {
 	f := setup(t)
-	noCookie := func(r *http.Request) { r.Header.Del("Cookie") }
 	for _, resp := range []*http.Response{
 		f.req("GET", "/", nil, nil),
 		f.req("GET", "/main.js", nil, nil),
 		f.req("GET", "/api/page", nil, nil),
 		f.req("GET", "/nope", nil, nil),
-		f.req("GET", "/", nil, noCookie),
 		f.req("GET", "/", nil, func(r *http.Request) { r.Host = "evil.example:80" }),
 		f.req("POST", "/api/act", Act{Action: "undo"}, func(r *http.Request) { r.Header.Set("Origin", "http://evil.example") }),
-		f.req("GET", "/?t=wrong", nil, noCookie),
+		f.req("POST", "/api/act", Act{Action: "undo"}, func(r *http.Request) { r.Header.Del("Origin") }),
 	} {
 		checkHeaders(t, resp)
 	}
@@ -211,70 +209,105 @@ func TestHeadersOnEveryResponse(t *testing.T) {
 	}
 }
 
-func TestAuth(t *testing.T) {
+// No key: a page and its reads open with nothing but the right Host, and
+// no cookie is ever set.
+func TestNoKey(t *testing.T) {
 	f := setup(t)
-	noCookie := func(r *http.Request) { r.Header.Del("Cookie") }
-	for _, p := range []string{"/", "/main.js", "/api/page", "/api/events", "/api/image/1"} {
-		resp := f.req("GET", p, nil, noCookie)
-		b, _ := io.ReadAll(resp.Body)
-		if resp.StatusCode != 403 || !strings.Contains(string(b), "pitboard serve") {
-			t.Errorf("%s without cookie: %d %q", p, resp.StatusCode, b)
+	for _, p := range []string{"/", "/main.js", f.base + "/", "/api/page", "/api/boards"} {
+		resp := f.req("GET", p, nil, nil)
+		if resp.StatusCode != 200 || resp.Header.Get("Set-Cookie") != "" {
+			t.Errorf("%s: %d %q", p, resp.StatusCode, resp.Header.Get("Set-Cookie"))
 		}
 	}
-	bad := f.req("GET", "/api/page", nil, func(r *http.Request) {
-		r.Header.Del("Cookie")
-		r.AddCookie(&http.Cookie{Name: f.s.CookieName(), Value: strings.Repeat("0", 64)})
-	})
-	if bad.StatusCode != 403 {
-		t.Errorf("wrong cookie: %d", bad.StatusCode)
-	}
-	if resp := f.req("GET", "/?t=wrong", nil, noCookie); resp.StatusCode != 403 {
-		t.Errorf("wrong token: %d", resp.StatusCode)
-	}
-	resp := f.req("GET", "/?t="+f.s.Token(), nil, noCookie)
-	if resp.StatusCode != http.StatusSeeOther || resp.Header.Get("Location") != "/" {
-		t.Fatalf("login: %d %s", resp.StatusCode, resp.Header.Get("Location"))
-	}
-	sc := resp.Header.Get("Set-Cookie")
-	for _, w := range []string{f.s.CookieName() + "=" + f.s.Token(), "HttpOnly", "SameSite=Strict", "Path=/"} {
-		if !strings.Contains(sc, w) {
-			t.Errorf("Set-Cookie %q lacks %q", sc, w)
-		}
-	}
-	if len(f.s.Token()) < 32 {
-		t.Errorf("token too short: %d hex", len(f.s.Token()))
-	}
-	if !strings.HasPrefix(f.s.URL(), "http://127.0.0.1:") {
-		t.Errorf("URL %s", f.s.URL())
+	if u := f.s.URL(); !strings.HasPrefix(u, "http://127.0.0.1:") || strings.Contains(u, "?") {
+		t.Errorf("URL %s", u)
 	}
 }
 
+// guard: every request must name this server as its Host (reads too), and
+// every change must carry its own Origin (127.0.0.1 or localhost, this
+// port); none is refused as well. Reads need no Origin.
 func TestHostAndOrigin(t *testing.T) {
 	f := setup(t)
 	port := strings.Split(f.host, ":")[1]
 	for host, ok := range map[string]bool{
 		"127.0.0.1:" + port: true, "localhost:" + port: true,
-		"evil.example:" + port: false, "127.0.0.1:1": false, "localhost": false, "[::1]:" + port: false,
+		"evil.example:" + port: false, "127.0.0.1:1": false, "localhost": false, "[::1]:" + port: false, "127.0.0.1": false,
 	} {
-		resp := f.req("GET", "/api/page", nil, func(r *http.Request) { r.Host = host })
+		for _, p := range []string{"/", "/main.js", "/api/page", "/api/boards", "/api/watching?id=x"} {
+			if p == "/api/watching?id=x" || p == "/api/boards" {
+				boardless[p] = true
+			}
+			resp := f.req("GET", p, nil, func(r *http.Request) { r.Host = host })
+			if (resp.StatusCode == 200) != ok {
+				t.Errorf("GET %s, Host %s: %d", p, host, resp.StatusCode)
+			}
+		}
+		resp := f.req("POST", "/api/act", Act{Action: "undo"}, func(r *http.Request) { r.Host = host; r.Header.Set("Origin", "http://"+host) })
 		if (resp.StatusCode == 200) != ok {
-			t.Errorf("Host %s: %d", host, resp.StatusCode)
+			t.Errorf("POST, Host %s: %d", host, resp.StatusCode)
 		}
 	}
-	for origin, ok := range map[string]bool{
+	origins := map[string]bool{
 		"http://127.0.0.1:" + port: true, "http://localhost:" + port: true,
-		"": false, "null": false, "http://evil.example": false, "http://127.0.0.1:1": false, "https://127.0.0.1:" + port: false,
-	} {
-		resp := f.req("POST", "/api/act", Act{Action: "undo"}, func(r *http.Request) { r.Header.Set("Origin", origin) })
+		"": false, "null": false, "http://evil.example": false, "http://127.0.0.1:1": false, "http://localhost:1": false,
+		"https://127.0.0.1:" + port: false, "http://127.0.0.1:" + port + "/": false, "http://evil.example:" + port: false,
+	}
+	for origin, ok := range origins {
+		set := func(r *http.Request) {
+			if origin == "" {
+				r.Header.Del("Origin")
+			} else {
+				r.Header.Set("Origin", origin)
+			}
+		}
+		resp := f.req("POST", "/api/act", Act{Action: "undo"}, set)
 		if (resp.StatusCode == 200) != ok {
 			t.Errorf("Origin %q: %d", origin, resp.StatusCode)
 		}
+		if ok {
+			continue
+		}
+		// Every change, the same: each is refused before it is routed.
+		for _, c := range []struct{ method, path string }{
+			{"POST", "/api/send"}, {"POST", "/api/image"}, {"POST", "/api/register"}, {"POST", "/api/forget"},
+			{"PUT", "/api/act"}, {"PATCH", "/api/act"}, {"DELETE", "/api/act"}, {"OPTIONS", "/api/act"}, {"POST", "/"},
+		} {
+			resp := f.req(c.method, c.path, Act{}, func(r *http.Request) { set(r); r.Header.Set("Content-Type", "application/json") })
+			b, _ := io.ReadAll(resp.Body)
+			if resp.StatusCode != 403 || !strings.Contains(string(b), MsgBadOrigin) || resp.Header.Get("Access-Control-Allow-Origin") != "" {
+				t.Errorf("%s %s, Origin %q: %d %q", c.method, c.path, origin, resp.StatusCode, b)
+			}
+		}
+	}
+	// A read needs no Origin, and is never told another one may read it.
+	resp := f.req("GET", "/api/page", nil, func(r *http.Request) { r.Header.Set("Origin", "http://evil.example") })
+	if resp.StatusCode != 200 || resp.Header.Get("Access-Control-Allow-Origin") != "" {
+		t.Errorf("GET with another Origin: %d %q", resp.StatusCode, resp.Header.Get("Access-Control-Allow-Origin"))
 	}
 	if resp := f.req("POST", "/api/act", Act{Action: "undo"}, func(r *http.Request) { r.Header.Set("Content-Type", "text/plain") }); resp.StatusCode != http.StatusUnsupportedMediaType {
 		t.Errorf("text/plain POST: %d", resp.StatusCode)
 	}
 	if resp := f.req("GET", "/api/act", nil, nil); resp.StatusCode != http.StatusMethodNotAllowed {
 		t.Errorf("GET /api/act: %d", resp.StatusCode)
+	}
+}
+
+// A GET of the page keeps the rows it showed (RememberShown) only for the
+// page's own fetch (TabHeader): a plain GET (an image tag of another
+// site) shows the page and keeps nothing.
+func TestPageGetKeepsOnlyForTheTab(t *testing.T) {
+	f := setup(t)
+	rows := filepath.Join(f.st.Dir, "rows.json")
+	if resp := f.req("GET", "/api/page", nil, func(r *http.Request) { r.Header.Del(TabHeader) }); resp.StatusCode != 200 {
+		t.Fatalf("page: %d", resp.StatusCode)
+	}
+	if _, err := os.Stat(rows); err == nil {
+		t.Fatal("rows kept for a GET without the tab's header")
+	}
+	f.page("tab1")
+	if _, err := os.Stat(rows); err != nil {
+		t.Errorf("rows not kept for the page: %v", err)
 	}
 }
 
@@ -537,27 +570,6 @@ func TestStaticHasNoInnerHTML(t *testing.T) {
 		if bytes.Contains(idx, []byte("<script>")) || bytes.Contains(idx, []byte("style=")) || bytes.Contains(idx, []byte("http")) {
 			t.Errorf("%s has inline script/style or an external URL", h)
 		}
-	}
-}
-
-// A cookie left by another session's earlier server on the same port (the
-// default port is shared by sessions in turn) just fails, and opening the
-// printed URL replaces it.
-func TestStaleCookieOnSamePort(t *testing.T) {
-	f := setup(t)
-	stale := func(r *http.Request) {
-		r.Header.Del("Cookie")
-		r.AddCookie(&http.Cookie{Name: f.s.CookieName(), Value: strings.Repeat("a", 64)})
-	}
-	if resp := f.req("GET", "/api/page", nil, stale); resp.StatusCode != 403 {
-		t.Errorf("stale cookie: %d", resp.StatusCode)
-	}
-	resp := f.req("GET", "/?t="+f.s.Token(), nil, stale)
-	if resp.StatusCode != http.StatusSeeOther || !strings.Contains(resp.Header.Get("Set-Cookie"), f.s.CookieName()+"="+f.s.Token()) {
-		t.Fatalf("login over a stale cookie: %d %q", resp.StatusCode, resp.Header.Get("Set-Cookie"))
-	}
-	if resp := f.req("GET", "/api/page", nil, nil); resp.StatusCode != 200 {
-		t.Errorf("after login: %d", resp.StatusCode)
 	}
 }
 

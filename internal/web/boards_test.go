@@ -30,14 +30,7 @@ func newBoard(t *testing.T, dir, session, src string) *board.Store {
 
 func (f *fixture) register(dir, session string, mod func(*http.Request)) (*http.Response, Registration) {
 	f.t.Helper()
-	resp := f.req("POST", "/api/register", BoardRef{Dir: dir, Session: session}, func(r *http.Request) {
-		r.Header.Del("Cookie")
-		r.Header.Del("Origin")
-		r.Header.Set("Authorization", "Bearer "+f.s.Token())
-		if mod != nil {
-			mod(r)
-		}
-	})
+	resp := f.req("POST", "/api/register", BoardRef{Dir: dir, Session: session}, mod)
 	var reg Registration
 	json.NewDecoder(resp.Body).Decode(&reg)
 	return resp, reg
@@ -101,11 +94,7 @@ func TestBoardsByPath(t *testing.T) {
 		t.Errorf("undone from another board: %+v", r)
 	}
 	// Forget: its path is gone, the others stay.
-	resp = f.req("POST", "/api/forget", BoardRef{Dir: dir2, Session: "abcdefgh2222"}, func(r *http.Request) {
-		r.Header.Del("Cookie")
-		r.Header.Del("Origin")
-		r.Header.Set("Authorization", "Bearer "+f.s.Token())
-	})
+	resp = f.req("POST", "/api/forget", BoardRef{Dir: dir2, Session: "abcdefgh2222"}, nil)
 	json.NewDecoder(resp.Body).Decode(&reg)
 	if reg.ID != "abcdefgh2" {
 		t.Errorf("forget %+v", reg)
@@ -118,16 +107,10 @@ func TestBoardsByPath(t *testing.T) {
 	}
 }
 
-// A board id in the path is not a secret and grants nothing: no cookie, no
-// board; a made-up or traversing id is no board.
+// A board id in the path grants nothing but that board's page: a made-up
+// or traversing id is no board.
 func TestBoardPathSecurity(t *testing.T) {
 	f := setup(t)
-	noCookie := func(r *http.Request) { r.Header.Del("Cookie") }
-	for _, p := range []string{f.base + "/", f.base + "/api/page", f.base + "/api/events", f.base + "/api/image/1", "/api/boards", "/api/events"} {
-		if resp := f.req("GET", p, nil, noCookie); resp.StatusCode != 403 {
-			t.Errorf("%s without cookie: %d", p, resp.StatusCode)
-		}
-	}
 	for _, p := range []string{"/s/nope/api/page", "/s/../api/page", "/s/..%2f..%2fetc/api/page", "/s/" + "%2e%2e" + "/api/page", "/s//api/page", "/s/" + strings.TrimPrefix(f.base, "/s/") + "x/api/page", "/s/sess/api/page"} {
 		resp := f.req("GET", p, nil, nil)
 		if resp.StatusCode == 200 {
@@ -135,26 +118,17 @@ func TestBoardPathSecurity(t *testing.T) {
 		}
 		checkHeaders(t, resp)
 	}
-	// Login goes to the board in the path, or else the index: never
-	// elsewhere.
-	for path, want := range map[string]string{f.base + "/": f.base + "/", "/": "/", "/s/nope/": "/", "//evil.example/": "/", "/s/..%2f/": "/"} {
-		resp := f.req("GET", path+"?t="+f.s.Token(), nil, noCookie)
-		if resp.StatusCode != http.StatusSeeOther || resp.Header.Get("Location") != want {
-			t.Errorf("login at %s: %d %q", path, resp.StatusCode, resp.Header.Get("Location"))
-		}
-	}
-	// Registering needs the token in the header: the cookie (a page) is
-	// not enough, and no Origin may come with it but the server's own.
+	// Registering needs the server's own Origin, as every change: none, or
+	// another one, is refused.
 	dir, _ := filepath.EvalSymlinks(t.TempDir())
 	newBoard(t, dir, "other123", "<Title>t</Title>\n")
-	if resp := f.req("POST", "/api/register", BoardRef{Dir: dir, Session: "other123"}, nil); resp.StatusCode == 200 {
-		t.Errorf("register with the cookie: %d", resp.StatusCode)
+	for _, origin := range []string{"", "http://evil.example", "null"} {
+		if resp, _ := f.register(dir, "other123", func(r *http.Request) { r.Header.Set("Origin", origin) }); resp.StatusCode != 403 {
+			t.Errorf("register with Origin %q: %d", origin, resp.StatusCode)
+		}
 	}
-	if resp, _ := f.register(dir, "other123", func(r *http.Request) { r.Header.Set("Authorization", "Bearer "+strings.Repeat("0", 64)) }); resp.StatusCode != 403 {
-		t.Errorf("register with a wrong token: %d", resp.StatusCode)
-	}
-	if resp, _ := f.register(dir, "other123", func(r *http.Request) { r.Header.Set("Origin", "http://evil.example") }); resp.StatusCode != 403 {
-		t.Errorf("register from another origin: %d", resp.StatusCode)
+	if f.s.board("other123") != nil {
+		t.Fatal("registered from another origin")
 	}
 	// What may not be registered.
 	link := filepath.Join(t.TempDir(), "link")
@@ -276,11 +250,7 @@ func TestForgetGoneAndBack(t *testing.T) {
 	id := strings.TrimPrefix(f.base, "/s/")
 	ev := f.req("GET", f.base+"/api/events", nil, nil)
 	defer ev.Body.Close()
-	resp := f.req("POST", "/api/forget", BoardRef{Dir: f.st.Base, Session: f.st.Session}, func(r *http.Request) {
-		r.Header.Del("Cookie")
-		r.Header.Del("Origin")
-		r.Header.Set("Authorization", "Bearer "+f.s.Token())
-	})
+	resp := f.req("POST", "/api/forget", BoardRef{Dir: f.st.Base, Session: f.st.Session}, nil)
 	var reg Registration
 	json.NewDecoder(resp.Body).Decode(&reg)
 	if reg.ID != id {

@@ -64,6 +64,9 @@
 //              opens nor closes; g and its digit open it too; with the
 //              cursor on a line of an open Item's contents, g shows the
 //              Item's digits and the line's digit opens its URL
+//   writes     the page's own writes (an answer, a comment) carry the
+//              server's Origin and go through (the server takes a change
+//              only with it), at 127.0.0.1 and at localhost
 
 import { spawn, execFileSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, rmdirSync, writeFileSync, appendFileSync, readFileSync, readdirSync, existsSync, rmSync } from 'node:fs';
@@ -184,6 +187,14 @@ ${items(30)}
 </Fold>
 </Section>
 `,
+  writes: `<Title>書く</Title>
+
+<Ask id="q">どちらにする
+  <Option key="a">甲</Option>
+  <Option key="b">乙</Option>
+</Ask>
+<Item id="w">コメントを書く項目</Item>
+`,
   links: `<Title>題の中のリンク</Title>
 
 <Section title="節">
@@ -249,7 +260,8 @@ for (let i = 0; i < 100 && !serve; i++) {
 }
 if (!serve) die('the server did not start');
 for (const b of Object.keys(boards)) execFileSync(bin, ['-s', ids[b], 'serve', '--no-open'], { cwd: work, env });
-const urlOf = (b) => `http://127.0.0.1:${serve.Port}/s/${ids[b]}/?t=${serve.Token}`;
+let host = '127.0.0.1';
+const urlOf = (b) => `http://${host}:${serve.Port}/s/${ids[b]}/`;
 
 // ---- the browser ----
 
@@ -269,8 +281,16 @@ await new Promise((r) => ws.addEventListener('open', r));
 let seq = 0;
 const waiting = new Map();
 const paused = []; // requests held by Fetch (holdHints)
+// sent is the page's requests other than GET, with the headers they went
+// out with (Origin is put on by the network stack: the extra info).
+const sent = new Map();
 ws.addEventListener('message', (m) => {
   const d = JSON.parse(m.data);
+  if (d.method === 'Network.requestWillBeSent' && d.params.request.method !== 'GET') {
+    sent.set(d.params.requestId, { ...(sent.get(d.params.requestId) || {}), method: d.params.request.method, url: d.params.request.url });
+  }
+  if (d.method === 'Network.requestWillBeSentExtraInfo') sent.set(d.params.requestId, { ...(sent.get(d.params.requestId) || {}), headers: d.params.headers });
+  if (d.method === 'Network.responseReceived' && sent.has(d.params.requestId)) sent.get(d.params.requestId).status = d.params.response.status;
   if (d.id && waiting.has(d.id)) { waiting.get(d.id)(d); waiting.delete(d.id); }
   if (d.method === 'Fetch.requestPaused') paused.push(d.params.requestId);
 });
@@ -720,6 +740,40 @@ tests.linkclick = async () => {
   check('linkclick: g on a content line shows the Item\'s digits', JSON.stringify(shown) === '["1PR","2myapp://tab/x"]', JSON.stringify(shown));
   await key('2');
   check('linkclick: its digit opens the line\'s URL', (await opened()).at(-1) === 'myapp://tab/x', JSON.stringify(await opened()));
+};
+
+tests.writes = async () => {
+  // What the board recorded: its events, one JSON a line.
+  const events = () => { try { return readFileSync(join(work, '.pitboard', ids.writes, 'events.jsonl'), 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l)); } catch { return []; } };
+  for (const h of ['127.0.0.1', 'localhost']) {
+    host = h;
+    sent.clear();
+    const from = events().length;
+    await open('writes', 1280, 600);
+    // A cursor not yet moved takes no answer: down to the item, back up.
+    check(`writes ${h}: set up (item)`, await goTo('コメントを書く', 5), 'never reached the item');
+    await key('k');
+    check(`writes ${h}: set up (Ask)`, (await state()).cur.includes('どちらにする'), (await state()).cur);
+    await key('Enter', 400);
+    await key('a', 600);
+    await key('j');
+    await key('c', 400);
+    await type(`${h} からのコメント`);
+    await key('Enter', 800);
+    const got = events().slice(from);
+    log(JSON.stringify(got));
+    check(`writes ${h}: the answer is taken`, got.some((e) => e.id === 'q' && JSON.stringify(e).includes('"a"')), JSON.stringify(got));
+    check(`writes ${h}: the comment is taken`, got.some((e) => e.op === 'thought' && e.text === `${h} からのコメント`), JSON.stringify(got));
+    const posts = [...sent.values()].filter((r) => r.method === 'POST');
+    const origin = `http://${h}:${serve.Port}`;
+    const of = (r) => r.headers && (r.headers.Origin || r.headers.origin);
+    check(`writes ${h}: posts seen`, posts.length >= 2, `${posts.length} posts`);
+    const bad = posts.filter((r) => of(r) !== origin || r.status !== 200);
+    check(`writes ${h}: every post carries ${origin} and goes through`, bad.length === 0, JSON.stringify(bad.map((r) => [r.url, of(r), r.status])));
+    await key('u', 600); // the comment and the answer off again, for the next round
+    await key('u', 600);
+  }
+  host = '127.0.0.1';
 };
 
 for (const [name, run] of Object.entries(tests)) {

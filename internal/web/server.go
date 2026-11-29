@@ -3,22 +3,19 @@
 // same parts with the same words, marks and rules as the terminal viewer,
 // and both may run at once on the same board.
 //
-// The server listens on 127.0.0.1 only. A random token, given in the URL
-// it prints, becomes an HttpOnly cookie (kept CookieAge, renewed on use);
-// every other request needs it. The token is the caller's to keep
-// (Options.Token: pitboard serve keeps it across restarts), so an open tab
-// and its cookie outlive a restart.
-// Requests for another Host are refused (DNS rebinding), and so are state
-// changes from another Origin. Every response forbids anything but this
+// The server listens on 127.0.0.1 only, and its URLs carry no key: what
+// keeps other sites out is guard (ServeHTTP). Every request must name this
+// server as its Host (127.0.0.1:<port> or localhost:<port>), which a DNS
+// rebinding does not; and every request that changes anything (any method
+// but GET and HEAD) must carry this server's own Origin, which a page of
+// another site cannot send. No CORS header is ever sent, so another site
+// cannot read an answer either. Every response forbids anything but this
 // server's own scripts, styles and images.
 package web
 
 import (
 	"context"
-	"crypto/rand"
-	"crypto/subtle"
 	"embed"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -58,30 +55,24 @@ type Options struct {
 	Open bool // open the URL in the default browser (unless a page of it connects within OpenWait)
 	// ForceOpen opens it even when a page connects.
 	ForceOpen bool
-	// Token is the key of the URL and the cookie ("": a new random one).
-	Token string
-	Out   io.Writer // where the URL is printed (nil: nowhere; the token is never logged)
+	Out       io.Writer // where the URL is printed (nil: nowhere)
 	// Boards are registered at start (the foreground server's own board).
 	Boards []*board.Store
 	// Registry is the file the registered boards are kept in, restored at
 	// start ("": not kept).
 	Registry string
-	// Listening is called once the server listens, with its port and token
-	// (for the state file of a background server).
-	Listening func(port int, token string)
+	// Listening is called once the server listens, with its port (for the
+	// state file of a background server).
+	Listening func(port int)
 	// Gallery serves for the gallery's check (scripts/web-gallery.sh): a
 	// page may be put in a state by ?ui= (PageJSON.Gallery), and the clock
 	// is GalleryNow. Never set by a plain 'pitboard serve'.
 	Gallery bool
-	// Idle stops the server after this long with no page connected (an
-	// event stream of any board, or of the index); 0 never.
-	Idle time.Duration
 }
 
 // Server is the boards in a browser: one server for every board
 // registered, each under /s/<id>/.
 type Server struct {
-	token    string
 	port     int
 	registry string
 	gallery  bool
@@ -98,9 +89,6 @@ type Server struct {
 	// index: told of every change).
 	subs map[chan struct{}]string
 	done chan struct{}
-	// lastSub is when a page last connected or left (or the start): what
-	// Idle counts from.
-	lastSub time.Time
 }
 
 // hosted is one board the server shows.
@@ -144,19 +132,9 @@ type seenLine struct {
 // New makes a server for o (not yet listening): the boards of its
 // registry that are still there, then o.Boards.
 func New(o Options) (*Server, error) {
-	token := o.Token
-	if token == "" {
-		var err error
-		if token, err = NewToken(); err != nil {
-			return nil, err
-		}
-	} else if !ValidToken(token) {
-		return nil, errors.New("serve: the token is not 64 hex digits")
-	}
 	s := &Server{
-		token: token, port: o.Port, registry: o.Registry, gallery: o.Gallery,
+		port: o.Port, registry: o.Registry, gallery: o.Gallery,
 		boards: map[string]*hosted{}, subs: map[chan struct{}]string{}, done: make(chan struct{}),
-		lastSub: time.Now(),
 	}
 	if o.Gallery {
 		page.Clock = func() time.Time { return GalleryNow }
@@ -168,24 +146,6 @@ func New(o Options) (*Server, error) {
 		}
 	}
 	return s, nil
-}
-
-// NewToken is a new random token: 256 bits, as hex.
-func NewToken() (string, error) {
-	tok := make([]byte, 32)
-	if _, err := rand.Read(tok); err != nil {
-		return "", err
-	}
-	return hex.EncodeToString(tok), nil
-}
-
-// ValidToken says whether t looks like a token NewToken made.
-func ValidToken(t string) bool {
-	if len(t) != 64 {
-		return false
-	}
-	_, err := hex.DecodeString(t)
-	return err == nil
 }
 
 // The default port is "PITB" on a phone keypad (P=7 I=4 T=8 B=2), as mo's
@@ -239,7 +199,7 @@ func Run(ctx context.Context, o Options) error {
 		fmt.Fprintln(o.Out, url)
 	}
 	if o.Listening != nil {
-		o.Listening(s.port, s.token)
+		o.Listening(s.port)
 	}
 	if o.Open {
 		id := ""
@@ -255,17 +215,12 @@ func Run(ctx context.Context, o Options) error {
 			OpenBrowser(url)
 		}()
 	}
-	idle := make(chan struct{})
-	if o.Idle > 0 {
-		go s.idleLoop(o.Idle, idle)
-	}
 	hs := &http.Server{Handler: s, ReadHeaderTimeout: 10 * time.Second}
 	go s.watchLoop()
 	errc := make(chan error, 1)
 	go func() { errc <- hs.Serve(ln) }()
 	select {
 	case <-ctx.Done():
-	case <-idle:
 	case err := <-errc:
 		s.Close()
 		return err
@@ -290,25 +245,16 @@ func (s *Server) Close() {
 	}
 }
 
-// URL is the address of the index, with the token.
-func (s *Server) URL() string {
-	return fmt.Sprintf("http://127.0.0.1:%d/?t=%s", s.port, s.token)
-}
+// URL is the address of the index.
+func (s *Server) URL() string { return fmt.Sprintf("http://127.0.0.1:%d/", s.port) }
 
-// BoardURL is the address of board id, with the token.
+// BoardURL is the address of board id.
 func (s *Server) BoardURL(id string) string {
-	return fmt.Sprintf("http://127.0.0.1:%d/s/%s/?t=%s", s.port, id, s.token)
+	return fmt.Sprintf("http://127.0.0.1:%d/s/%s/", s.port, id)
 }
 
 // SetPort is for tests that serve without Run.
 func (s *Server) SetPort(p int) { s.port = p }
-
-// Token is for tests.
-func (s *Server) Token() string { return s.token }
-
-// CookieName is the cookie holding the token. Cookies are per host, not
-// per port, so two servers at once each have their own.
-func (s *Server) CookieName() string { return "pitboard_" + strconv.Itoa(s.port) }
 
 // OpenWait is how long after the server starts a page already open may
 // take to come back before serve opens another.
@@ -340,26 +286,6 @@ func (s *Server) awaitWatcher(id string, until time.Time) bool {
 	}
 }
 
-// idleLoop closes idle once no page has been connected for d.
-func (s *Server) idleLoop(d time.Duration, idle chan struct{}) {
-	tick := time.NewTicker(max(min(d/4, 30*time.Second), 10*time.Millisecond))
-	defer tick.Stop()
-	for {
-		select {
-		case <-s.done:
-			return
-		case <-tick.C:
-		}
-		s.mu.Lock()
-		quiet := len(s.subs) == 0 && time.Since(s.lastSub) >= d
-		s.mu.Unlock()
-		if quiet {
-			close(idle)
-			return
-		}
-	}
-}
-
 // OpenBrowser opens url in the default browser; failing is not an error
 // (the URL is printed).
 func OpenBrowser(url string) {
@@ -383,26 +309,8 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	h.Set("X-Content-Type-Options", "nosniff")
 	h.Set("Referrer-Policy", "no-referrer")
 	h.Set("Cache-Control", "no-store")
-	if !s.hostOK(r.Host) {
-		http.Error(w, "pitboard: このアドレスでは開けません。pitboard serve が出した URL を使ってください", http.StatusForbidden)
-		return
-	}
-	if r.Method == http.MethodGet && r.URL.Query().Has("t") {
-		s.login(w, r)
-		return
-	}
-	cookie, bearer := s.authed(r)
-	if !cookie && !bearer {
-		http.Error(w, "pitboard: 入れません。pitboard serve が出した URL (?t=… 付き) を開いてください", http.StatusForbidden)
-		return
-	}
-	if cookie && r.Method == http.MethodGet && renews(r.URL.Path) {
-		s.setCookie(w) // renewed on use: a page opened now and then stays in
-	}
-	// A POST from a page must come from this server's; the command line
-	// (the token in a header, which no other page can send) has no Origin.
-	if r.Method == http.MethodPost && !s.originOK(r.Header.Get("Origin")) && !(bearer && r.Header.Get("Origin") == "") {
-		http.Error(w, "pitboard: ほかのページからの操作は受けません", http.StatusForbidden)
+	if msg := s.guard(r); msg != "" {
+		http.Error(w, msg, http.StatusForbidden)
 		return
 	}
 	p := r.URL.Path
@@ -427,11 +335,11 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.handleBoards(w, r)
 	case p == "/api/events" && r.Method == http.MethodGet:
 		s.handleEvents(w, r, "")
-	case p == "/api/register" && r.Method == http.MethodPost && bearer:
+	case p == "/api/register" && r.Method == http.MethodPost:
 		s.post(w, r, s.handleRegister)
-	case p == "/api/forget" && r.Method == http.MethodPost && bearer:
+	case p == "/api/forget" && r.Method == http.MethodPost:
 		s.post(w, r, s.handleForget)
-	case p == "/api/watching" && r.Method == http.MethodGet && bearer:
+	case p == "/api/watching" && r.Method == http.MethodGet:
 		writeJSON(w, Watching{Watching: s.Watching(r.URL.Query().Get("id"))})
 	case (r.Method == http.MethodGet || r.Method == http.MethodHead) && !strings.HasPrefix(p, "/api/"):
 		switch p {
@@ -470,6 +378,32 @@ func (s *Server) serveBoard(w http.ResponseWriter, r *http.Request, b *hosted, p
 	}
 }
 
+// Refusals of guard.
+const (
+	MsgBadHost   = "pitboard: このアドレスでは開けません。pitboard serve が出した URL (http://127.0.0.1:<port>/…) を使ってください"
+	MsgBadOrigin = "pitboard: ほかのページからの操作は受けません"
+)
+
+// guard is the one check of every request, before it is routed: "" lets
+// it through, else it is refused with what it says. The Host must be this
+// server's (a DNS rebinding names another). A request that may change
+// anything (every method but GET and HEAD: a comment, an answer, a key, an
+// image, a board registered or forgotten) must also carry this server's
+// own Origin; one without an Origin is refused too. The command line sends
+// it as well (no page of another site can). GET and HEAD change nothing
+// on the board; the one thing a GET keeps (the rows a page was shown, in
+// handlePage) is kept only for a request with TabHeader, which another
+// site cannot send without asking first (CORS), and is never let to.
+func (s *Server) guard(r *http.Request) string {
+	if !s.hostOK(r.Host) {
+		return MsgBadHost
+	}
+	if r.Method != http.MethodGet && r.Method != http.MethodHead && !s.originOK(r.Header.Get("Origin")) {
+		return MsgBadOrigin
+	}
+	return ""
+}
+
 func (s *Server) hostOK(host string) bool {
 	p := strconv.Itoa(s.port)
 	return host == "127.0.0.1:"+p || host == "localhost:"+p
@@ -478,61 +412,6 @@ func (s *Server) hostOK(host string) bool {
 func (s *Server) originOK(origin string) bool {
 	p := strconv.Itoa(s.port)
 	return origin == "http://127.0.0.1:"+p || origin == "http://localhost:"+p
-}
-
-// login takes the token from the URL into a cookie and goes to the same
-// page without it: a board's page, or else the index.
-func (s *Server) login(w http.ResponseWriter, r *http.Request) {
-	if subtle.ConstantTimeCompare([]byte(r.URL.Query().Get("t")), []byte(s.token)) != 1 {
-		http.Error(w, "pitboard: 入れません。pitboard serve が出した URL をそのまま開いてください (pitboard serve --rotate で変わります)", http.StatusForbidden)
-		return
-	}
-	s.setCookie(w)
-	to := "/"
-	if rest, ok := strings.CutPrefix(r.URL.Path, "/s/"); ok {
-		if id, _, _ := strings.Cut(rest, "/"); s.board(id) != nil {
-			to = "/s/" + id + "/"
-		}
-	}
-	http.Redirect(w, r, to, http.StatusSeeOther)
-}
-
-// CookieAge is how long the cookie is kept by the browser after it was
-// last renewed (a page or its event stream opened).
-const CookieAge = 30 * 24 * time.Hour
-
-func (s *Server) setCookie(w http.ResponseWriter) {
-	http.SetCookie(w, &http.Cookie{
-		Name: s.CookieName(), Value: s.token, Path: "/",
-		MaxAge:   int(CookieAge / time.Second),
-		HttpOnly: true, SameSite: http.SameSiteStrictMode,
-	})
-}
-
-// renews says whether a request for path renews the cookie: a page, or
-// its event stream (open as long as the tab is).
-func renews(p string) bool {
-	if p == "/" || p == "/api/events" {
-		return true
-	}
-	rest, ok := strings.CutPrefix(p, "/s/")
-	if !ok {
-		return false
-	}
-	_, sub, _ := strings.Cut(rest, "/")
-	return sub == "" || sub == "api/events"
-}
-
-// authed says how the request carries the token: the browser's cookie, or
-// the command line's Authorization header (from the 0600 state file).
-func (s *Server) authed(r *http.Request) (cookie, bearer bool) {
-	if c, err := r.Cookie(s.CookieName()); err == nil {
-		cookie = subtle.ConstantTimeCompare([]byte(c.Value), []byte(s.token)) == 1
-	}
-	if v, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer "); ok {
-		bearer = subtle.ConstantTimeCompare([]byte(v), []byte(s.token)) == 1
-	}
-	return cookie, bearer
 }
 
 func (s *Server) handleStatic(w http.ResponseWriter, r *http.Request, name string) {
