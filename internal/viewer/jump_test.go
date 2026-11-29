@@ -76,8 +76,8 @@ func TestGoTo(t *testing.T) {
 	if pv.cur != "fold:1" || rowOf(ls, "文だけ") < 0 {
 		t.Errorf("text-only section: cur %q\n%s", pv.cur, strings.Join(ls, "\n"))
 	}
-	// esc, g, an unused letter: leave without doing anything.
-	for _, k := range []key{{name: "esc"}, {r: 'g'}, {r: 'z'}} {
+	// esc, G, an unused letter: leave without doing anything.
+	for _, k := range []key{{name: "esc"}, {r: 'G'}, {r: 'z'}} {
 		before := pv.cur
 		a.handle(key{r: 'g'})
 		a.handle(k)
@@ -221,8 +221,8 @@ func manyPlaces(n int) string {
 	return b.String()
 }
 
-// g is never a place's letter: with 7 places or more, g g still leaves,
-// and h goes to the 7th.
+// g is never a place's letter: with 7 places or more, g g still goes to
+// the top, and h goes to the 7th.
 func TestJumpSkipsG(t *testing.T) {
 	st := testStore(t)
 	os.WriteFile(st.ReportPath(), []byte(manyPlaces(30)), 0o644)
@@ -233,10 +233,10 @@ func TestJumpSkipsG(t *testing.T) {
 	if n := len(a.jumpTargets(pv)); n != 25 {
 		t.Fatalf("%d places", n)
 	}
-	before := pv.cur
+	a.handle(key{r: 'j'})
 	a.handle(key{r: 'g'})
 	a.handle(key{r: 'g'})
-	if a.jumping || pv.cur != before {
+	if a.jumping || pv.cur != pv.navKeys()[0] {
 		t.Fatalf("g g: jumping %v cur %q", a.jumping, pv.cur)
 	}
 	a.handle(key{r: 'g'})

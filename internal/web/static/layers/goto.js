@@ -8,7 +8,7 @@ import { index } from '../state.js';
 
 // items is the bar while g waits: esc, then each place's letter and
 // title, then the cursor line's links (their digits and where they go),
-// then - back when a jump can be gone back.
+// then - back when a jump can be gone back, then g to the top (g g).
 export function items(cx, key) {
   const out = [key(cx, { Do: 'endGoto', Key: 'esc', Word: 'やめる' })];
   const walk = (ts) => {
@@ -33,6 +33,7 @@ export function items(cx, key) {
     out.push(b);
   }
   if ((cx.ui.back || []).length) out.push(key(cx, { Do: 'back', Key: '-', Word: cx.words('back') }));
+  out.push(key(cx, { Do: 'top', Key: 'g', Word: cx.words('top') }));
   return out;
 }
 

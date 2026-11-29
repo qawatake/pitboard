@@ -241,11 +241,19 @@ export function closePanel(ui) {
 }
 
 // canGoto says whether g has anywhere to go: a place, a link of the
-// cursor's line, or back.
+// cursor's line, back, or the top (g g: any line at all).
 export function canGoto(ui, page) {
   if (ui.panel || !page) return false;
   const t = index(page).things.get(ui.cur);
-  return !!((page.JumpTo || []).length || (t && (t.Links || []).some((l) => l.Num)) || (ui.back || []).length);
+  return !!((page.JumpTo || []).length || (t && (t.Links || []).some((l) => l.Num)) || (ui.back || []).length || navKeys(page, ui).length);
+}
+
+// edgeKey is the report's first line (d -1: its title) or its last (d 1),
+// where g g and G go ('' none). The pinned notices are not among them.
+export function edgeKey(page, ui, d) {
+  if (ui.panel || !page) return '';
+  const keys = navKeys({ ...page, Notices: [] }, ui);
+  return (d < 0 ? keys[0] : keys[keys.length - 1]) || '';
 }
 
 export function startGoto(ui, page) {

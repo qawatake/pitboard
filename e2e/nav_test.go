@@ -176,11 +176,17 @@ func TestJump(t *testing.T) {
 	v.Sync()
 	ss.noRecords(t, "hide")
 
-	t.Run("g again leaves", func(t *testing.T) {
+	t.Run("g g goes to the top, G to the bottom, g - back", func(t *testing.T) {
 		v.In(t).Keys("g")
 		v.WaitFor("esc やめる")
 		v.Keys("g")
 		v.Until("left jump mode", func() bool { return !strings.Contains(v.Screen(), "esc やめる") })
+		v.WaitCursorOn("題")
+		v.Keys("G")
+		v.WaitCursorOn("節の項目29")
+		v.Keys("g", "-")
+		v.WaitCursorOn("題")
+		v.Keys("g", "-")
 		v.WaitCursorOn("項目C")
 	})
 

@@ -133,6 +133,8 @@ const LinkHintMax = 16
 const (
 	MsgLinkHidden = "隠した行です。H で表示すると行けます"
 	WordBack      = "戻る"
+	// WordTop is what g g does, in the list while g waits.
+	WordTop = "先頭"
 	// Why enter on a comment (the terminal's comments screen) does not go
 	// to its line: it is on none, or the line is gone from the report.
 	MsgGoNoLine = "宛先なしのコメントです。行はありません"
