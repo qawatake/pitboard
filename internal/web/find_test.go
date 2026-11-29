@@ -76,7 +76,7 @@ const lines = [
 console.log(lines.join('\n'));
 `)
 	want := strings.Join([]string{
-		`null`, `{"do":"none"}`, `true`, `true`, `{"do":"find"}`, `{"do":"find"}`, `{"do":"none"}`,
+		`null`, `null`, `true`, `true`, `{"do":"find"}`, `{"do":"find"}`, `{"do":"none"}`,
 		`{"do":"closePanel"}`, `{"do":"unfind"}`, `{"do":"closePanel"}`,
 		`["#l:3","#l:2","#l:1"]`, `["#l:2","#l:1"]`,
 		`#l:2`, `#l:1`, `true`, `#l:3|`,
