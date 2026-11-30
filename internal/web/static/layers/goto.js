@@ -9,7 +9,8 @@ import { index, places } from '../state.js';
 // items is the bar while g waits: esc, then each place's letter and
 // title ("… +N" for those past the 25th: no letter), then the cursor
 // line's links (their digits and where they go;
-// "… +N" for those past the ninth), then - back when a jump can be gone back, then g to the top (g g).
+// "… +N" for those past the ninth), then - back when a jump can be gone back, then g to the top (g g)
+// until the time for it has passed (topGone).
 export function items(cx, key) {
   const out = [key(cx, { Do: 'endGoto', Key: 'esc', Word: 'やめる' })];
   let none = 0;
@@ -49,7 +50,7 @@ export function items(cx, key) {
   const more = ((t && t.Links) || []).filter((l) => !l.Num).length;
   if (more) out.push(el('span', 'barnote linkmore', '… +' + more));
   if ((cx.ui.back || []).length) out.push(key(cx, { Do: 'back', Key: '-', Word: cx.words('back') }));
-  out.push(key(cx, { Do: 'top', Key: 'g', Word: cx.words('top') }));
+  if (!cx.ui.topGone) out.push(key(cx, { Do: 'top', Key: 'g', Word: cx.words('top') }));
   return out;
 }
 
@@ -61,4 +62,5 @@ export const variants = [
   { name: 'g: letters in the gutter, the places in the bar', ui: { mode: 'goto' }, responsive: true },
   { name: 'g on a line with links: their digits, and - back', ui: { mode: 'goto', cur: 'reply', open: { reply: true }, back: [{ cur: 'hook', y: 0 }] }, responsive: true },
   { name: 'g on a line with links out: their URLs', ui: { mode: 'goto', cur: 'refs', open: { refs: true } }, responsive: true },
+  { name: 'g after 0.5 s: g 先頭 gone from the bar', ui: { mode: 'goto', topGone: true } },
 ];

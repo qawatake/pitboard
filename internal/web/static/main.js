@@ -190,6 +190,8 @@ async function refresh(retry) {
   const first = !page;
   if (wasGone) stream.reopen();
   else if (stream) stream.revive();
+  const re = S.rewritten(ui, page, d);
+  ui = re.ui;
   page = d;
   if (first) fromURL();
   else if (urlCur && S.index(page).things.has(urlCur)) { ui = { ...ui, cur: urlCur, sel: S.index(page).things.get(urlCur).Token }; urlCur = ''; }
@@ -199,7 +201,8 @@ async function refresh(retry) {
   draw();
   if (first) focusCur();
   requestHint();
-  if (d.Say) say(d.Say);
+  if (re.moved) say(S.words(page, 'moved'), 'need');
+  else if (d.Say) say(d.Say);
 }
 
 async function act(action, extra = {}) {
@@ -460,6 +463,22 @@ function toEdge(d) {
   ui = S.remember(ui, scroller.scrollTop);
   setCursor(key, 'app', true);
   scroller.scrollTop = y();
+}
+
+// startGoto is g: the page waits for a letter. When the time for g g runs
+// out (page.TopWithin), the bar is drawn again without g 先頭.
+let topTimer = 0;
+function startGoto() {
+  set(S.startGoto(ui, page, now()));
+  clearTimeout(topTimer);
+  const at = ui.gotoAt;
+  const check = () => {
+    if (ui.mode !== 'goto' || ui.gotoAt !== at) return;
+    const left = S.topLeft(ui, page, now());
+    if (left) { topTimer = setTimeout(check, left); return; }
+    set(S.topRunOut(ui));
+  };
+  if (ui.mode === 'goto') topTimer = setTimeout(check, S.topLeft(ui, page, now()));
 }
 
 // goBack returns to where the last jump came from: the cursor and the
@@ -781,7 +800,7 @@ function doAct(what, key) {
     case 'open': case 'close': toggle(ui.cur); break;
     case 'undo': undo(); break;
     case 'next': jumpNext(); break;
-    case 'jump': set(S.startGoto(ui, page)); break;
+    case 'jump': startGoto(); break;
     case 'send': send(); break;
     case 'write': writeLoose(); break;
     case 'keys': openHelp(); break;
@@ -799,7 +818,7 @@ function doAct(what, key) {
     case 'follow': { const l = S.linkOf(page, ui, key); set(S.endGoto(ui)); if (l) goLink(l); break; }
     case 'link': { const l = S.linkOf(page, ui, String(key).replace(/^g /, '')); if (l) goLink(l); break; }
     case 'back': set(S.endGoto(ui)); goBack(); break;
-    case 'top': set(S.endGoto(ui)); toEdge(-1); break;
+    case 'top': { const late = !S.topLeft(ui, page, now()); set(S.endGoto(ui)); if (late) focusCur(); else toEdge(-1); break; }
     case 'closeHelp': closeHelp(); break;
     case 'closeImage': closeImage(); break;
     default: press(key); // r c x and an option's key
@@ -822,7 +841,8 @@ function run(it, e) {
       const l = S.linkOf(page, ui, it.key);
       const t = S.jumpOf(ui, page, it.key);
       set(S.endGoto(ui));
-      if (it.key === '-') goBack();
+      if (it.late) focusCur(); // g after the time for g g: it only leaves
+      else if (it.key === '-') goBack();
       else if (it.key === 'g') toEdge(-1);
       else if (l) goLink(l);
       else if (t) goTo(t);
@@ -839,7 +859,7 @@ function run(it, e) {
     case 'write': writeLoose(); return;
     case 'showHidden': toggleHidden(); return;
     case 'readAll': readAll(); return;
-    case 'startGoto': set(S.startGoto(ui, page)); return;
+    case 'startGoto': startGoto(); return;
     case 'openPanel': openPanel(); return;
     case 'find': openFind(); return;
     case 'unfind': unfind(); return;
@@ -863,7 +883,7 @@ function onKey(e) {
     if (e.key === 'Escape') { e.preventDefault(); closeEditor(); return; }
     if (e.key !== 'Tab') return;
   }
-  const it = intentOf(e, ui, page);
+  const it = intentOf(e, ui, page, now());
   if (!it) {
     // Any other key the person presses on the page is still the next key.
     if (page && !e.ctrlKey && !e.metaKey && !e.altKey && e.key.length === 1 && !(e.target && e.target.tagName === 'TEXTAREA')) clear('key');

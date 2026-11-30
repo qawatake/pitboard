@@ -3,6 +3,7 @@ package page
 import (
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/qawatake/pitboard/internal/report"
 )
@@ -224,6 +225,14 @@ func (b *Board) Follow(target string) (Follow, bool) {
 	}
 	return f, true
 }
+
+// TopWithin is how soon after the first g the second must come for g g
+// to go to the top of the report (at TopWithin exactly, it still does).
+// A g after it leaves goto mode doing nothing, so g can be tried twice on
+// its own; and from then on the list while g waits no longer shows g 先頭.
+// The terminal and the browser (given it with the page) use this one
+// value. It is not SettleDelay: the two are apart.
+const TopWithin = 500 * time.Millisecond
 
 // LinkHintMax is how many characters of the target's title the g 1 hint
 // keeps.

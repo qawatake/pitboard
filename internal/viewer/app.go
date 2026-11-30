@@ -156,6 +156,9 @@ type app struct {
 	// is the places, lettered when g was pressed.
 	jumping bool
 	jumpTo  []page.Jump
+	// jumpAt is when the g that began goto mode was pressed: a second g
+	// goes to the top only within page.TopWithin of it.
+	jumpAt time.Time
 	// jumpLinks is, while g waits, the cursor line's jumps (their
 	// digits); linkNums the digits by line while the rows are drawn (page.LinkNums).
 	jumpLinks []page.Link
@@ -277,6 +280,8 @@ func (a *app) loop() os.Signal {
 			if quit {
 				return nil
 			}
+		case <-a.topExpiry():
+			// g g ran out: drawn again below, g 先頭 gone from the list.
 		case <-a.t.winch:
 			a.t.resize()
 			a.keepCursor()

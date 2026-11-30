@@ -258,10 +258,12 @@ export function edgeKey(page, ui, d) {
 
 // startGoto enters g with the places as they are now (page.Jumps): their
 // letters and where they go stay until g is left, the page read again
-// meanwhile or not (a mark gone since still goes to its line).
-export function startGoto(ui, page) {
+// meanwhile or not (a mark gone since still goes to its line; a rewrite
+// of the report leaves g: rewritten). at is when g was pressed (now: ms);
+// a second g goes to the top only within page.TopWithin of it.
+export function startGoto(ui, page, at) {
   if (!canGoto(ui, page)) return ui;
-  return { ...ui, mode: 'goto', jumps: page.Jumps || [] };
+  return { ...ui, mode: 'goto', jumps: page.Jumps || [], gotoAt: at, topGone: false };
 }
 
 // places is g's places: those given when g was pressed, or the page's
@@ -274,6 +276,27 @@ export function letterAt(ui, page, key) {
   const p = places(ui, page).find((x) => x.Letter && x.Key === key);
   return p ? p.Letter : '';
 }
+
+// topLeft is how long, at now (ms), a g still goes to the top while g
+// waits (0 none: a g leaves, and the bar no longer lists g 先頭). At
+// page.TopWithin exactly it still does (1: the last ms).
+export function topLeft(ui, page, now) {
+  if (ui.mode !== 'goto' || ui.topGone || typeof ui.gotoAt !== 'number') return 0;
+  const left = (page.TopWithin || 0) - (now - ui.gotoAt);
+  return left >= 0 ? left + 1 : 0;
+}
+
+// rewritten is ui after a page came (next, after prev): while g waits, a
+// rewrite of the report leaves goto mode (moved: the page says
+// MsgMoved), so a letter never comes to mean another place and a g after
+// it waits anew (as the terminal's).
+export function rewritten(ui, prev, next) {
+  if (ui.mode !== 'goto' || !prev || !next || prev.ReportSum === next.ReportSum) return { ui, moved: false };
+  return { ui: endGoto(ui), moved: true };
+}
+
+// topRunOut is ui once the time for g g has passed: the bar without g 先頭.
+export const topRunOut = (ui) => (ui.mode === 'goto' ? { ...ui, topGone: true } : ui);
 
 // linkOf is the cursor line's link digit k follows (null none).
 export function linkOf(page, ui, k) {
@@ -293,7 +316,7 @@ export function follow(page, target) {
 // remember is ui with where it is now (the cursor, the scroll) pushed for
 // g - to come back to (20 at most).
 export const remember = (ui, y) => ({ ...ui, back: [...(ui.back || []), { cur: ui.cur, y }].slice(-20) });
-export const endGoto = (ui) => ({ ...ui, mode: base(ui) });
+export const endGoto = (ui) => ({ ...ui, mode: base(ui), gotoAt: null, topGone: false });
 
 // jumpOf is the place g goes to with letter k (null none).
 export function jumpOf(ui, page, k) {

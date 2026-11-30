@@ -63,7 +63,7 @@ func (a *app) handle(k key) (quit bool) {
 	case k.r == 'q':
 		return true
 	case k.r == 'g':
-		a.startJump(pv)
+		a.startJump(pv, keyTime(k))
 	case k.r == 'G':
 		a.toEdge(pv, 1)
 	case k.r == 'k' && pv.offScreen() < 0 && a.inCurBlock(pv):

@@ -3,7 +3,7 @@
 // doing is main.js's. null: the key is not the page's (the browser's own,
 // or text being written).
 
-import { canGoto, cursorComment, index, searching } from './state.js';
+import { canGoto, cursorComment, index, searching, topLeft } from './state.js';
 
 // imeFree makes keys work with a Japanese input method left on: full-width
 // letters and symbols become their ASCII keys, ・ is / (what / types
@@ -18,9 +18,9 @@ export function imeFree(k) {
   return k;
 }
 
-// intentOf is what key event e does. An intent is {do, ...}; trap: Tab
-// stays in the dialog that is open (its selector).
-export function intentOf(e, ui, page) {
+// intentOf is what key event e does, pressed at now (ms). An intent is
+// {do, ...}; trap: Tab stays in the dialog that is open (its selector).
+export function intentOf(e, ui, page, now) {
   const tg = e.target || {};
   const k = imeFree(e.key);
   if (ui.mode === 'image') {
@@ -38,7 +38,9 @@ export function intentOf(e, ui, page) {
   if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return null;
   if (!page) return null;
   const onButton = tg.tagName === 'BUTTON' && !(tg.dataset && tg.dataset.nav);
-  if (ui.mode === 'goto') return { do: 'goto', key: k };
+  // While g waits, a second g goes to the top only soon after the first
+  // (page.TopWithin); later it leaves, as a key nothing has (late).
+  if (ui.mode === 'goto') return k === 'g' && !topLeft(ui, page, now) ? { do: 'goto', key: k, late: true } : { do: 'goto', key: k };
   switch (k) {
     // j k move the cursor's line; ↑ ↓ are the browser's (the page
     // scrolls), as on the terminal.

@@ -35,8 +35,9 @@ func jumpIndex(r rune, n int) int { return page.JumpIndex(r, n) }
 
 // startJump enters goto mode with the letters given now, the digits of
 // the cursor line's jumps, and - when a jump can be gone back. It is
-// entered whenever the page has a stop, for g g (the top) to work.
-func (a *app) startJump(pv *view) {
+// entered whenever the page has a stop, for g g (the top) to work. at is
+// when the g was pressed (keyTime).
+func (a *app) startJump(pv *view, at time.Time) {
 	ts := a.jumpTargets(pv)
 	var links []page.Link
 	more := 0
@@ -50,12 +51,38 @@ func (a *app) startJump(pv *view) {
 		}
 	}
 	if len(ts) > 0 || len(links) > 0 || (pv != nil && (len(pv.back) > 0 || len(pv.navKeys()) > 0)) {
-		a.jumping, a.jumpTo, a.jumpLinks, a.jumpMore = true, ts, links, more
+		a.jumping, a.jumpTo, a.jumpLinks, a.jumpMore, a.jumpAt = true, ts, links, more, at
 	}
 }
 
 // stopJump leaves goto mode.
-func (a *app) stopJump() { a.jumping, a.jumpTo, a.jumpLinks, a.jumpMore = false, nil, nil, 0 }
+func (a *app) stopJump() {
+	a.jumping, a.jumpTo, a.jumpLinks, a.jumpMore, a.jumpAt = false, nil, nil, 0, time.Time{}
+}
+
+// keyTime is when k was pressed: when the terminal read it (keys read
+// together, as a paste, share one time), or now (a key made in a test).
+func keyTime(k key) time.Time {
+	if k.at.IsZero() {
+		return clock()
+	}
+	return k.at
+}
+
+// topLive says whether a g now would still be g g (the list shows g 先頭
+// while it is).
+func (a *app) topLive() bool {
+	return a.jumping && clock().Sub(a.jumpAt) <= page.TopWithin
+}
+
+// topExpiry is a channel that fires when g g runs out, for the loop to
+// draw the list again without g 先頭 (nil: nothing to wait for).
+func (a *app) topExpiry() <-chan time.Time {
+	if !a.topLive() {
+		return nil
+	}
+	return time.After(page.TopWithin - clock().Sub(a.jumpAt) + time.Millisecond)
+}
 
 // remember pushes where pv is now, for - to come back to.
 func (pv *view) remember() {
@@ -182,8 +209,10 @@ func (a *app) jumpLines(ts []page.Jump) []string {
 		tail = append(tail, hint{k: "-", d: page.WordBack})
 	}
 	// g g (the top) comes last, and is the first left out when the list
-	// does not fit whole (it still works).
+	// does not fit whole (it still works). Once page.TopWithin has passed
+	// it no longer does, and is not listed.
 	top := hint{k: "g", d: page.WordTop}
+	withTop := a.topLive()
 	lay := func(k, cut int, withTop bool) [][]hint {
 		hs := []hint{{k: "esc", d: "やめる"}}
 		for i := range k {
@@ -217,7 +246,7 @@ func (a *app) jumpLines(ts []page.Jump) []string {
 		}
 		return out
 	}
-	if ls := lay(lettered, 0, true); len(ls) <= most {
+	if ls := lay(lettered, 0, withTop); len(ls) <= most {
 		return draw(ls)
 	}
 	if ls := lay(lettered, 0, false); len(ls) <= most {
@@ -243,7 +272,7 @@ func (a *app) jumpLines(ts []page.Jump) []string {
 // came from, g goes to the top of the report; anything else (esc, a key
 // nothing has) leaves without doing anything.
 func (a *app) handleJump(k key) {
-	ts, links := a.jumpTo, a.jumpLinks
+	ts, links, at, t := a.jumpTo, a.jumpLinks, a.jumpAt, keyTime(k)
 	a.stopJump()
 	if k.name != "" {
 		return
@@ -254,7 +283,11 @@ func (a *app) handleJump(k key) {
 		return
 	}
 	if k.r == 'g' {
-		a.toEdge(pv, -1)
+		// g g: only when the second came soon after the first. Later, it
+		// leaves (as a key nothing has), and g can be pressed anew.
+		if t.Sub(at) <= page.TopWithin {
+			a.toEdge(pv, -1)
+		}
 		return
 	}
 	if i := page.LinkIndex(k.r, links); i >= 0 {
