@@ -297,6 +297,7 @@ const ui = { ...S.initial(), mode: 'comments', panel: true, cur: '#l:1', find: '
 const press = (key, u, at, target = {}) => intentOf({key, target}, u, page, at);
 const pending = S.startGoto(ui, page, 1000);
 assert.equal(pending.mode, 'goto');
+assert.equal(press('Shift', pending, 1100), null);
 assert.deepEqual(press('G', ui), {do:'edge', d:1});
 assert.deepEqual(press('o', ui), {do:'toggle'});
 assert.equal(S.edgeKey(page, ui, -1), '#l:4');

@@ -55,6 +55,7 @@
 //              line when the key and the words fit; beside / below stays
 //              the same across redraws (360, 640, 900, 1000, 1280, and
 //              around where a nested list goes beside)
+//   comments   comment edges, the retract guard, and following a line and going back
 //   band       the band and the first line are at the same height on the
 //              report and on the comments page
 //   resize     a cursor line on the screen stays on it when the window
@@ -390,6 +391,10 @@ ${Array.from({ length: 20 }, (_, i) => `<Section title="節${i}">\n<Item id="s${
 
 ${Array.from({ length: 10 }, (_, i) => `<Item id="m${i}" look="y">印${i}</Item>`).join('\n')}
 `,
+  comments: `<Title>Comments</Title>
+<Fold title="Closed">
+<Item id="target">Destination</Item>
+</Fold>`,
   jumpone: `<Title>一つ</Title>
 
 <Item id="u" look="y">読む</Item>
@@ -877,6 +882,49 @@ tests.rights = async () => {
       for (const x of b.bad) check(`rights ${w} after a redraw`, false, x);
     }
   }
+};
+
+tests.comments = async () => {
+  const events = Array.from({ length: 16 }, (_, i) => JSON.stringify({
+    n: i + 1, op: 'thought', id: i === 15 ? '' : 'target', text: 'Comment ' + (i + 1),
+  }));
+  writeFileSync(join(work, '.pitboard', ids.comments, 'events.jsonl'), events.join('\n') + '\n');
+  await open('comments', 900, 350);
+  const origin = (await state()).cur;
+  await key('l');
+  // Control the keyboard deadline and the age of each cursor placement.
+  await ev('window.probeTime = Date.now(); Date.now = () => window.probeTime');
+  await key('g');
+  await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Shift', code: 'ShiftLeft', modifiers: 8 });
+  await key('G');
+  await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Shift', code: 'ShiftLeft' });
+  check('comments: g then Shift+g only dismisses goto', (await state()).cur.includes('Comment 16'), (await state()).cur);
+  await key('G');
+  const bottom = await state();
+  check('comments: G aligns the last comment', bottom.cur.includes('Comment 1') && Math.abs(bottom.cb - bottom.vb) <= 1, JSON.stringify(bottom));
+  await key('g');
+  await ev('window.probeTime += 501');
+  await key('g');
+  check('comments: late g stays', (await state()).cur === bottom.cur, (await state()).cur);
+  await key('g');
+  await ev("document.querySelector('.hints [data-act=go]').click()");
+  check('comments: goto button opens the folded target', (await state()).cur.includes('Destination'), (await state()).cur);
+  await key('g');
+  await key('-');
+  check('comments: back restores the report cursor', (await state()).cur === origin, (await state()).cur);
+  await key('l');
+  await key('g');
+  await ev('window.probeTime += 500');
+  await key('g');
+  const top = await state();
+  check('comments: gg at deadline aligns the first comment', top.cur.includes('Comment 16') && top.top === 0, JSON.stringify(top));
+  await key('o');
+  const message = () => ev("return document.querySelector('.status').textContent");
+  check('comments: loose comment explains its missing line', (await message()).includes('宛先なし'), await message());
+  await key('x');
+  check('comments: first x asks for confirmation', (await message()).includes('もう一度押すと取り消します'), await message());
+  await key('x');
+  check('comments: second x retracts', (await state()).cur.includes('Comment 15'), (await state()).cur);
 };
 
 tests.band = async () => {

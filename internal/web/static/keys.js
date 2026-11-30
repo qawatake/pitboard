@@ -41,6 +41,7 @@ export function intentOf(e, ui, page, now) {
   // While g waits, a second g goes to the top only soon after the first
   // (page.TopWithin); later it leaves, as a key nothing has (late).
   if (ui.mode === 'goto' && ui.panel) {
+    if (k === 'Shift') return null; // wait for the shifted key (g, Shift, G)
     if (k === 'o') return { do: 'commentGoto', act: 'go' };
     if (k === 'g' && topLeft(ui, page, now)) return { do: 'commentGoto', act: 'top' };
     return { do: 'commentGoto', act: 'endGoto' };
