@@ -71,7 +71,7 @@ var (
 	reIDForm    = regexp.MustCompile(`^[a-z0-9-]{1,16}$`)
 	reKeyForm   = regexp.MustCompile(`^[a-z]$`)
 	reTagName   = regexp.MustCompile(`^</?([A-Za-z][A-Za-z0-9_-]*)`)
-	reNumbered  = regexp.MustCompile(`^([0-9]{1,3}\.)\s+(.*)$`)
+	reNumbered  = regexp.MustCompile(`(?s)^([0-9]{1,3}\.)[ \t]+(.*)$`)
 	reSubHead   = regexp.MustCompile(`^\*\*[^*]+\*\*$`)
 	reHeadWord  = regexp.MustCompile(`^\*\*[^*]+\*\*[:：]`)
 )

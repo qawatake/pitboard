@@ -154,7 +154,9 @@ ${items(38, '項目', 'i', 2)}
 
   **Heading <kbd>F2</kbd>**
 
-  <bad>[broken](#missing)</bad>
+  1. <bad>broken
+    [jump](#missing)
+  </bad>
 </Item>
 </Section>
 `,
@@ -1380,7 +1382,9 @@ tests.inlinemarks = async () => {
       .map(e => getComputedStyle(e).color === getComputedStyle(e.parentElement).color);
     return { key: [key.textContent, keyStyle.fontWeight, keyStyle.whiteSpace, keyStyle.fontFamily,
       keyStyle.borderTopWidth, keyStyle.backgroundColor], names, inherits,
-      literal: row.textContent.includes('<bad>[broken](#missing)</bad>') && !row.querySelector('.rowlink') };
+      literal: row.querySelector('.list .lm')?.textContent === '1.' &&
+        row.querySelector('.literal-mark')?.textContent.includes('    [jump](#missing)') &&
+        getComputedStyle(row.querySelector('.literal-mark')).whiteSpace === 'pre-wrap' && !row.querySelector('.rowlink') };
   `);
   check('inline marks: key element and appearance', result.key[0] === 'cmd+2' && result.key[1] === '700' &&
     result.key[2] === 'nowrap' && result.key[3].includes('monospace') && result.key[4] === '0px' &&

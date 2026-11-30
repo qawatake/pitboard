@@ -621,6 +621,9 @@ func scanInline(text string, inspect func(int, Piece)) []Piece {
 		if inspect != nil {
 			inspect(len(text)-len(s)+start, p)
 		}
+		if p.Kind == pieceUnclosed {
+			p.Kind = PieceInvalid
+		}
 		if p.Kind == PiecePlain {
 			plain(p.Text)
 		} else {

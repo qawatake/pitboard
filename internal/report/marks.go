@@ -9,10 +9,8 @@ import (
 // its own names (including case errors) before handing text to this one.
 const markTagPattern = `</?[a-z][a-z0-9-]*(?:[ \t]+[^<>\n]*)?/?>`
 
-var markTag = regexp.MustCompile(markTagPattern)
-
 // ContainsMarkTag reports whether a text contains a lowercase tag of the inline grammar.
-func ContainsMarkTag(s string) bool { return markTag.MatchString(s) }
+func ContainsMarkTag(s string) bool { return nextMarkTag(s) != nil }
 
 var markKinds = map[string]PieceKind{
 	"<kbd>": PieceKey, "<ok>": PieceOK, "<warn>": PieceWarn,
@@ -28,7 +26,7 @@ func readMark(s string, openEnd int) (Piece, int) {
 	}
 	depth := 1
 	for pos := openEnd; pos < len(s); {
-		m := markTag.FindStringIndex(s[pos:])
+		m := nextMarkTag(s[pos:])
 		if m == nil {
 			break
 		}
@@ -58,7 +56,7 @@ func readMark(s string, openEnd int) (Piece, int) {
 func overlappingMark(s string, labelStart int, label string, end int) (PieceKind, int) {
 	kind := PiecePlain
 	for pos := 0; pos < len(label); {
-		tag := markTag.FindStringIndex(label[pos:])
+		tag := nextMarkTag(label[pos:])
 		if tag == nil {
 			break
 		}
@@ -77,7 +75,7 @@ func overlappingMark(s string, labelStart int, label string, end int) (PieceKind
 // InlineText removes the structural ** of a small heading containing marks.
 // The heading itself supplies its style. Ordinary inline bold stays a leaf.
 func (n *Node) InlineText() string {
-	if n.Head && reSubHead.MatchString(n.Text) && markTag.MatchString(n.Text) {
+	if n.Head && reSubHead.MatchString(n.Text) && ContainsMarkTag(n.Text) {
 		return n.Text[2 : len(n.Text)-2]
 	}
 	return n.Text
@@ -124,9 +122,15 @@ func markLines(lines []string) []sourceLine {
 		if partEnds {
 			s = tail[1]
 		}
-		for _, token := range sourceMarkToken.FindAllString(s, -1) {
+		for {
+			m := nextMarkTag(s)
+			if m == nil {
+				break
+			}
+			token := s[m[0]:m[1]]
+			s = s[m[1]:]
 			switch {
-			case token[0] != '<' || strings.HasSuffix(token, "/>"):
+			case strings.HasSuffix(token, "/>"):
 			case !strings.HasPrefix(token, "</"):
 				stack = append(stack, i)
 			case len(stack) > 0:
@@ -151,7 +155,7 @@ func markLines(lines []string) []sourceLine {
 				i++
 				end = max(end, ends[i])
 				b.WriteByte('\n')
-				b.WriteString(strings.TrimSpace(lines[i]))
+				b.WriteString(lines[i])
 			}
 			line.text = b.String()
 		}
@@ -161,6 +165,24 @@ func markLines(lines []string) []sourceLine {
 }
 
 var sourceMarkToken = regexp.MustCompile("`[^`]+`|" + markTagPattern)
+
+// nextMarkTag finds the next inline tag outside a backtick code span.
+// All boundary scans use it, including lookahead across physical lines.
+func nextMarkTag(s string) []int {
+	for pos := 0; pos < len(s); {
+		m := sourceMarkToken.FindStringIndex(s[pos:])
+		if m == nil {
+			return nil
+		}
+		m[0] += pos
+		m[1] += pos
+		if s[m[0]] == '<' {
+			return m
+		}
+		pos = m[1]
+	}
+	return nil
+}
 
 func (p *reportParser) checkInline(no int, s string) (unclosed bool) {
 	last := 0
@@ -176,7 +198,10 @@ func (p *reportParser) checkInline(no int, s string) (unclosed bool) {
 func (p *reportParser) diagnose(no int, piece Piece) {
 	switch piece.Kind {
 	case PieceInvalid, pieceUnclosed:
-		tag := markTag.FindString(piece.Text)
+		tag := piece.Text
+		if m := nextMarkTag(tag); m != nil {
+			tag = tag[m[0]:m[1]]
+		}
 		p.warnings = append(p.warnings, Problem{Line: no, Msg: "warning: " + tag + " is shown as written; use a paired mark around plain text on one line"})
 	case PieceLink:
 		u := piece.URL

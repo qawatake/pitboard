@@ -88,10 +88,11 @@ const (
 // Span is a run of inline text in one style. Text may hold "\n" where the
 // AI asked for a line break.
 type Span struct {
-	Text  string
-	Style Style
-	Color string `json:",omitempty"`
-	URL   string
+	Text    string
+	Style   Style
+	Color   string `json:",omitempty"`
+	Literal bool   `json:",omitempty"` // preserve authored spacing in rejected markup
+	URL     string
 	// Target is, on a jump ([text](#id) to a row in the report), the
 	// row's id (URL is then ""); Num the digit g follows it with, on the
 	// line's own links (0: none). A link to a row no longer there is plain.
@@ -574,6 +575,8 @@ func Spans(s string) []Span {
 				style = StyleKey
 			}
 			out = append(out, Span{Text: p.Text, Style: style, Color: inlineColors[p.Kind]})
+		case report.PieceInvalid:
+			out = append(out, Span{Text: p.Text, Style: StylePlain, Literal: true})
 		case report.PieceCode:
 			add(p.Text, StyleCode, "")
 		case report.PieceLink, report.PieceBare:

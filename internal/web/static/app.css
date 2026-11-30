@@ -154,6 +154,7 @@ a { color: var(--structure); }
 .yours { color: var(--yours); }
 .bad { color: var(--bad); }
 /* An answer at the right end: the option key the person pressed, bold. */
+.literal-mark { white-space: pre-wrap; }
 .inline-mark { font-weight: 400; }
 .inline-key {
   display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis;

@@ -61,3 +61,33 @@ func TestInvalidMarkExtent(t *testing.T) {
 		t.Fatalf("unclosed mark hid ordinary text or part diagnostics: %v %v %v", probs, warns, err)
 	}
 }
+
+func TestMalformedMarksRespectCodeAndListSource(t *testing.T) {
+	for _, literal := range []string{
+		"<bad>`</bad>` [jump](#missing)</bad>",
+		"<bad>`<bad>` [jump](#missing)</bad>",
+		"<bad>first  \n    `</bad>` [jump](#missing)  \n  </bad>",
+		"<bad>first  \n    `<bad>` [jump](#missing)  \n  </bad>",
+	} {
+		for _, prefix := range []string{"", "1. ", "- "} {
+			src := prefix + literal + " [next](#target)\n<Item id=\"target\">target</Item>\n<Item id=\"last\">last</Item>"
+			ns, probs, warns, err := ParseWithWarnings(src)
+			if err != nil || len(probs) != 0 || len(warns) != 1 || len(ns) != 3 {
+				t.Fatalf("%q: errors %v %v, warnings %v, nodes %d", src, err, probs, warns, len(ns))
+			}
+			n := ns[0]
+			if p := PlainOf(n.Text); p != literal+" next" {
+				t.Errorf("%q displayed %q", src, p)
+			}
+			if prefix != "" && n.Kind != KindPlain || prefix == "1. " && n.Num != "1." {
+				t.Errorf("lost list marker %q: %+v", prefix, n)
+			}
+			if links := InlineLinks(n.Text); len(links) != 1 || links[0].URL != "#target" {
+				t.Errorf("%q got links %+v", src, links)
+			}
+			if ns[1].ID != "target" || ns[2].ID != "last" {
+				t.Errorf("lost following parts: %+v", ns)
+			}
+		}
+	}
+}
