@@ -77,6 +77,10 @@ type PageJSON struct {
 	// TopWithin is, in milliseconds, how soon after g the second g must
 	// come for g g (page.TopWithin: the terminal's value).
 	TopWithin int64
+	// ReportSum changes when the report is rewritten (page.Report.Sum):
+	// while g waits, the page leaves goto mode then and says MsgMoved, as
+	// the terminal does, so a letter never comes to mean another place.
+	ReportSum string
 }
 
 var words = map[string]string{
@@ -85,6 +89,7 @@ var words = map[string]string{
 	"signClosed":    page.SignClosed, "signOpen": page.SignOpen,
 	"gone": MsgGone, "notSent": page.MsgNotSent, "go": page.WordGo, "noComments": MsgNoComments,
 	"linkHidden": page.MsgLinkHidden, "back": page.WordBack, "top": page.WordTop, "noFound": page.MsgNoFound,
+	"moved": page.MsgMoved,
 }
 
 // PaletteWord is a color of the palette, as the keys list says it.
@@ -153,6 +158,7 @@ func (t *tab) pageJSON(st *board.Store, showHidden bool) PageJSON {
 	out.More, out.Tail = t.b.Bar(showHidden)
 	out.Drop = page.DropRanks()
 	out.TopWithin = page.TopWithin.Milliseconds()
+	out.ReportSum = t.b.Report.Sum
 	out.Palette = palette
 	out.Comment = page.CommentHints(p.CanWrite)
 	out.ToComments, out.ToReport = page.CommentsHint(t.b.OpenComments()), page.ToReport()

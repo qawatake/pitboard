@@ -1036,6 +1036,7 @@
      "imageTooLarge": "画像が大きすぎるので貼りませんでした (20 MiB まで)",
      "jumping": "飛ぶ先の字を押してください (esc やめる)",
      "linkHidden": "隠した行です。H で表示すると行けます",
+     "moved": "報告が書き換わりました。カーソルの行を確かめてください",
      "noComments": "コメントはまだありません。m で書けます",
      "noFound": "当たるコメントはありません (esc で解除)",
      "noMarked": "印のある行はありません",
@@ -1180,7 +1181,8 @@
      "undo": 3,
      "write": 5
     },
-    "TopWithin": 500
+    "TopWithin": 500,
+    "ReportSum": "sum"
    },
    "Offers": {
     "c1": {
@@ -3519,6 +3521,7 @@
      "imageTooLarge": "画像が大きすぎるので貼りませんでした (20 MiB まで)",
      "jumping": "飛ぶ先の字を押してください (esc やめる)",
      "linkHidden": "隠した行です。H で表示すると行けます",
+     "moved": "報告が書き換わりました。カーソルの行を確かめてください",
      "noComments": "コメントはまだありません。m で書けます",
      "noFound": "当たるコメントはありません (esc で解除)",
      "noMarked": "印のある行はありません",
@@ -3663,7 +3666,8 @@
      "undo": 3,
      "write": 5
     },
-    "TopWithin": 500
+    "TopWithin": 500,
+    "ReportSum": "sum"
    },
    "Offers": {
     "-1:id の要らない、ただの行": {
@@ -7524,6 +7528,7 @@
      "imageTooLarge": "画像が大きすぎるので貼りませんでした (20 MiB まで)",
      "jumping": "飛ぶ先の字を押してください (esc やめる)",
      "linkHidden": "隠した行です。H で表示すると行けます",
+     "moved": "報告が書き換わりました。カーソルの行を確かめてください",
      "noComments": "コメントはまだありません。m で書けます",
      "noFound": "当たるコメントはありません (esc で解除)",
      "noMarked": "印のある行はありません",
@@ -7652,7 +7657,8 @@
      "undo": 3,
      "write": 5
     },
-    "TopWithin": 500
+    "TopWithin": 500,
+    "ReportSum": "sum"
    }
   },
   "found": {
@@ -8572,6 +8578,7 @@
      "imageTooLarge": "画像が大きすぎるので貼りませんでした (20 MiB まで)",
      "jumping": "飛ぶ先の字を押してください (esc やめる)",
      "linkHidden": "隠した行です。H で表示すると行けます",
+     "moved": "報告が書き換わりました。カーソルの行を確かめてください",
      "noComments": "コメントはまだありません。m で書けます",
      "noFound": "当たるコメントはありません (esc で解除)",
      "noMarked": "印のある行はありません",
@@ -8778,7 +8785,8 @@
      "undo": 3,
      "write": 5
     },
-    "TopWithin": 500
+    "TopWithin": 500,
+    "ReportSum": "sum"
    },
    "Offers": {
     "c1": {
@@ -9699,6 +9707,7 @@
      "imageTooLarge": "画像が大きすぎるので貼りませんでした (20 MiB まで)",
      "jumping": "飛ぶ先の字を押してください (esc やめる)",
      "linkHidden": "隠した行です。H で表示すると行けます",
+     "moved": "報告が書き換わりました。カーソルの行を確かめてください",
      "noComments": "コメントはまだありません。m で書けます",
      "noFound": "当たるコメントはありません (esc で解除)",
      "noMarked": "印のある行はありません",
@@ -9838,7 +9847,8 @@
      "undo": 3,
      "write": 5
     },
-    "TopWithin": 500
+    "TopWithin": 500,
+    "ReportSum": "sum"
    },
    "Offers": {
     "-1:中": {
@@ -10675,6 +10685,7 @@
      "imageTooLarge": "画像が大きすぎるので貼りませんでした (20 MiB まで)",
      "jumping": "飛ぶ先の字を押してください (esc やめる)",
      "linkHidden": "隠した行です。H で表示すると行けます",
+     "moved": "報告が書き換わりました。カーソルの行を確かめてください",
      "noComments": "コメントはまだありません。m で書けます",
      "noFound": "当たるコメントはありません (esc で解除)",
      "noMarked": "印のある行はありません",
@@ -10809,7 +10820,8 @@
      "undo": 3,
      "write": 5
     },
-    "TopWithin": 500
+    "TopWithin": 500,
+    "ReportSum": "sum"
    },
    "Offers": {
     "def": {
@@ -11802,6 +11814,7 @@
      "imageTooLarge": "画像が大きすぎるので貼りませんでした (20 MiB まで)",
      "jumping": "飛ぶ先の字を押してください (esc やめる)",
      "linkHidden": "隠した行です。H で表示すると行けます",
+     "moved": "報告が書き換わりました。カーソルの行を確かめてください",
      "noComments": "コメントはまだありません。m で書けます",
      "noFound": "当たるコメントはありません (esc で解除)",
      "noMarked": "印のある行はありません",
@@ -11946,7 +11959,8 @@
      "undo": 3,
      "write": 5
     },
-    "TopWithin": 500
+    "TopWithin": 500,
+    "ReportSum": "sum"
    },
    "Offers": {
     "-1:ただの行にも長い列 ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZ": {
@@ -12474,6 +12488,7 @@
      "imageTooLarge": "画像が大きすぎるので貼りませんでした (20 MiB まで)",
      "jumping": "飛ぶ先の字を押してください (esc やめる)",
      "linkHidden": "隠した行です。H で表示すると行けます",
+     "moved": "報告が書き換わりました。カーソルの行を確かめてください",
      "noComments": "コメントはまだありません。m で書けます",
      "noFound": "当たるコメントはありません (esc で解除)",
      "noMarked": "印のある行はありません",
@@ -12602,7 +12617,8 @@
      "undo": 3,
      "write": 5
     },
-    "TopWithin": 500
+    "TopWithin": 500,
+    "ReportSum": ""
    }
   },
   "nosession": {
@@ -12636,6 +12652,7 @@
      "imageTooLarge": "画像が大きすぎるので貼りませんでした (20 MiB まで)",
      "jumping": "飛ぶ先の字を押してください (esc やめる)",
      "linkHidden": "隠した行です。H で表示すると行けます",
+     "moved": "報告が書き換わりました。カーソルの行を確かめてください",
      "noComments": "コメントはまだありません。m で書けます",
      "noFound": "当たるコメントはありません (esc で解除)",
      "noMarked": "印のある行はありません",
@@ -12748,7 +12765,8 @@
      "undo": 3,
      "write": 5
     },
-    "TopWithin": 500
+    "TopWithin": 500,
+    "ReportSum": ""
    }
   },
   "notfound": {
@@ -13668,6 +13686,7 @@
      "imageTooLarge": "画像が大きすぎるので貼りませんでした (20 MiB まで)",
      "jumping": "飛ぶ先の字を押してください (esc やめる)",
      "linkHidden": "隠した行です。H で表示すると行けます",
+     "moved": "報告が書き換わりました。カーソルの行を確かめてください",
      "noComments": "コメントはまだありません。m で書けます",
      "noFound": "当たるコメントはありません (esc で解除)",
      "noMarked": "印のある行はありません",
@@ -13817,7 +13836,8 @@
      "undo": 3,
      "write": 5
     },
-    "TopWithin": 500
+    "TopWithin": 500,
+    "ReportSum": "sum"
    },
    "Offers": {
     "c1": {
@@ -14573,6 +14593,7 @@
      "imageTooLarge": "画像が大きすぎるので貼りませんでした (20 MiB まで)",
      "jumping": "飛ぶ先の字を押してください (esc やめる)",
      "linkHidden": "隠した行です。H で表示すると行けます",
+     "moved": "報告が書き換わりました。カーソルの行を確かめてください",
      "noComments": "コメントはまだありません。m で書けます",
      "noFound": "当たるコメントはありません (esc で解除)",
      "noMarked": "印のある行はありません",
@@ -14707,7 +14728,8 @@
      "undo": 3,
      "write": 5
     },
-    "TopWithin": 500
+    "TopWithin": 500,
+    "ReportSum": "sum"
    },
    "Offers": {
     "h1:節": {

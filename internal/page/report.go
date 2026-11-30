@@ -1,6 +1,8 @@
 package page
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"os"
 	"strings"
@@ -11,8 +13,12 @@ import (
 
 // Report is the report as last read.
 type Report struct {
-	Path    string // "" when there is no session
-	Mtime   time.Time
+	Path  string // "" when there is no session
+	Mtime time.Time
+	// Sum is a hash of the file as last read ("" none): it changes when
+	// the report is rewritten (a browser's g leaves then, as the
+	// terminal's does on Stale).
+	Sum     string
 	Err     string // it could not be read (not a format problem)
 	Missing bool   // it does not exist yet
 	Nodes   []*report.Node
@@ -55,6 +61,8 @@ func (r *Report) Load() {
 		return
 	}
 	r.Err, r.Missing = "", false
+	sum := sha256.Sum256(b)
+	r.Sum = hex.EncodeToString(sum[:12])
 	src := strings.ReplaceAll(string(b), "\r\n", "\n")
 	err = Safely(func() error {
 		nodes, probs, err := report.Parse(src)

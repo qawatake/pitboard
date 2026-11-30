@@ -190,6 +190,8 @@ async function refresh(retry) {
   const first = !page;
   if (wasGone) stream.reopen();
   else if (stream) stream.revive();
+  const re = S.rewritten(ui, page, d);
+  ui = re.ui;
   page = d;
   if (first) fromURL();
   else if (urlCur && S.index(page).things.has(urlCur)) { ui = { ...ui, cur: urlCur, sel: S.index(page).things.get(urlCur).Token }; urlCur = ''; }
@@ -199,7 +201,8 @@ async function refresh(retry) {
   draw();
   if (first) focusCur();
   requestHint();
-  if (d.Say) say(d.Say);
+  if (re.moved) say(S.words(page, 'moved'), 'need');
+  else if (d.Say) say(d.Say);
 }
 
 async function act(action, extra = {}) {

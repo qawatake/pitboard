@@ -262,3 +262,41 @@ func TestTopAndSettle(t *testing.T) {
 		t.Errorf("E2: G right after g g: cur %q", pv.cur)
 	}
 }
+
+// The two times are kept apart (E4): between them (settleDelay passed,
+// page.TopWithin not yet), the line moved to by G no longer waits while a
+// second g still goes to the top; past page.TopWithin, a second g leaves.
+func TestTopAndSettleApart(t *testing.T) {
+	if !(settleDelay < page.TopWithin) {
+		t.Skip("the test reads the times in this order")
+	}
+	between := (settleDelay + page.TopWithin) / 2
+	a, pv, clk := topApp(t)
+	a.handle(key{r: 'G'})
+	a.render()
+	a.handle(key{r: 'g'})
+	clk.add(between)
+	if pv.settling() {
+		t.Fatalf("still settling %v after G", between)
+	}
+	if !hasTop(a) {
+		t.Fatalf("g 先頭 gone %v after g", between)
+	}
+	a.handle(key{r: 'g'})
+	a.render()
+	if pv.cur != "t1:題" {
+		t.Fatalf("g g %v apart: cur %q", between, pv.cur)
+	}
+
+	// Past page.TopWithin: the second g leaves.
+	a.handle(key{r: 'G'})
+	a.render()
+	last := pv.cur
+	a.handle(key{r: 'g'})
+	clk.add(page.TopWithin + time.Millisecond)
+	a.handle(key{r: 'g'})
+	a.render()
+	if pv.cur != last || a.jumping {
+		t.Errorf("late g after G: cur %q jumping %v", pv.cur, a.jumping)
+	}
+}

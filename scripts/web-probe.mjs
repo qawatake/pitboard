@@ -78,7 +78,8 @@
 //              TopWithin of the first (at it exactly too); a later g
 //              leaves, moving nothing; g 先頭 goes from the bar once the
 //              time has passed, goto mode kept (the page's clock is
-//              given: Date.now set by the probe)
+//              given: Date.now set by the probe); a rewrite of the
+//              report while g waits leaves goto mode and says so
 //   writes     the page's own writes (an answer, a comment) carry the
 //              server's Origin and go through (the server takes a change
 //              only with it), at 127.0.0.1 and at localhost
@@ -859,6 +860,23 @@ tests.topwithin = async () => {
   await key('g', 150);
   await key('g', 250);
   check('topwithin: g g again goes to the top', (await state()).cur.includes('一覧'), (await state()).cur);
+  // A rewrite of the report while g waits leaves goto mode and says so;
+  // a g within TopWithin of the first then waits anew, not the top (A19).
+  await down();
+  const at = (await state()).cur;
+  await key('g', 150);
+  const was = readFileSync(reportOf('list'), 'utf8');
+  writeFileSync(reportOf('list'), was.replace('ただの段落の行です。', 'ただの段落の行です (書き換えた)。'));
+  const said = () => ev(`return document.querySelector('.foot .status').textContent`);
+  for (let i = 0; i < 40 && !(await said()).includes('報告が書き換わりました'); i++) await sleep(100);
+  check('topwithin: a rewrite says so', (await said()).includes('報告が書き換わりました'), JSON.stringify(await said()));
+  check('topwithin: a rewrite leaves goto mode', !(await mode()).goto, JSON.stringify(await mode()));
+  await tick(100);
+  await key('g', 250);
+  const m3 = await mode();
+  check('topwithin: g after the rewrite waits anew', m3.goto && (await state()).cur === at, JSON.stringify([m3, (await state()).cur, at]));
+  await key('Escape', 150);
+  writeFileSync(reportOf('list'), was);
 };
 
 tests.writes = async () => {

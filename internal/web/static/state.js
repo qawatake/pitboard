@@ -272,6 +272,15 @@ export function topLeft(ui, page, now) {
   return left >= 0 ? left + 1 : 0;
 }
 
+// rewritten is ui after a page came (next, after prev): while g waits, a
+// rewrite of the report leaves goto mode (moved: the page says
+// MsgMoved), so a letter never comes to mean another place and a g after
+// it waits anew (as the terminal's).
+export function rewritten(ui, prev, next) {
+  if (ui.mode !== 'goto' || !prev || !next || prev.ReportSum === next.ReportSum) return { ui, moved: false };
+  return { ui: endGoto(ui), moved: true };
+}
+
 // topRunOut is ui once the time for g g has passed: the bar without g 先頭.
 export const topRunOut = (ui) => (ui.mode === 'goto' ? { ...ui, topGone: true } : ui);
 

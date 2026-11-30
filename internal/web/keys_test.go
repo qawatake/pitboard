@@ -261,3 +261,25 @@ func TestTopWithinGiven(t *testing.T) {
 		t.Fatalf("TopWithin %d, want %d", p.TopWithin, page.TopWithin.Milliseconds())
 	}
 }
+
+// A rewrite of the report while g waits leaves goto mode and says so;
+// a page that came for anything else (the same report) keeps it, and so
+// does a rewrite out of goto mode (A19).
+func TestRewriteLeavesGoto(t *testing.T) {
+	out := keysScript(t, `
+import { rewritten, startGoto } from './state.js';
+const page = (sum) => ({ Things: [{ Key: 't', Kind: 'title', Stop: true }], Comments: [], TopWithin: 500, ReportSum: sum });
+const ui = startGoto({ mode: 'normal', panel: false, cur: 't', conn: 'live', back: [] }, page('a'), 1000);
+const of = (u, p, n) => { const r = rewritten(u, p, n); return r.ui.mode + ' ' + r.moved + ' ' + r.ui.gotoAt; };
+console.log([
+  of(ui, page('a'), page('b')),
+  of(ui, page('a'), page('a')),
+  of({ ...ui, mode: 'normal' }, page('a'), page('b')),
+  of(ui, null, page('b')),
+].join('\n'));
+`)
+	want := "normal true null\ngoto false 1000\nnormal false 1000\ngoto false 1000"
+	if out != want {
+		t.Errorf("got:\n%s\nwant:\n%s", out, want)
+	}
+}

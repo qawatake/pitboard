@@ -245,6 +245,11 @@ func (g *gboard) situation(note string, showHidden, placed bool) *Situation {
 	walk(out.Page.Notices)
 	walk(out.Page.Things)
 	placeholdTokens(out.Page.Page)
+	// A hash of the report (it changes on a rewrite): a placeholder, as
+	// the tokens.
+	if out.Page.ReportSum != "" {
+		out.Page.ReportSum = "sum"
+	}
 	return out
 }
 
