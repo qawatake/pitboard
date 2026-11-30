@@ -116,7 +116,7 @@ func (b *Board) links(n *report.Node) ([]Link, map[*report.Node][]int) {
 		out[0].Num = num()
 	}
 	add := func(line *report.Node) {
-		ls := report.InlineLinks(line.Text)
+		ls := report.InlineLinks(line.InlineText())
 		ds := make([]int, len(ls))
 		for i, l := range ls {
 			if id, row := strings.CutPrefix(l.URL, "#"); row {

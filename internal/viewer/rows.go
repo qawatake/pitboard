@@ -319,7 +319,7 @@ func (a *app) rowNums(pv *view) func() {
 // section headings.
 func (a *app) paraText(n *report.Node, base string) text {
 	if n.Head {
-		return a.inlineOf(n, n.Text, base+bold+cStructure)
+		return a.inlineOf(n, n.InlineText(), base+bold+cStructure)
 	}
 	return a.inlineOf(n, n.Text, base)
 }
@@ -579,7 +579,7 @@ func (a *app) contents(pv *view, n *report.Node, ind int) []row {
 		base = dim
 	}
 	if n.Reason != "" {
-		rows = append(rows, a.para(ind, append(plainText("理由: ", dim), a.inline(n.Reason, base)...))...)
+		rows = append(rows, a.para(ind, append(plainText("理由: ", dim), a.inlineWithMarks(nil, n.Reason, base, "")...))...)
 	}
 	for i := 0; i < len(n.Body); i++ {
 		b := n.Body[i]

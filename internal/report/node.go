@@ -488,11 +488,13 @@ func wide(r rune) bool {
 	return false
 }
 
-var reMarkup = regexp.MustCompile("`([^`]+)`|\\[([^\\]]+)\\]\\([^)]*\\)|\\*\\*([^*]+)\\*\\*")
-
-// PlainOf drops inline markup, for text that goes to the AI or a title.
+// PlainOf is the displayed text, also used in titles sent to the AI.
 func PlainOf(s string) string {
-	return reMarkup.ReplaceAllString(s, "$1$2$3")
+	var out strings.Builder
+	for _, piece := range Pieces(s) {
+		out.WriteString(piece.Text)
+	}
+	return out.String()
 }
 
 // setDepth indents the contents of folds and the options of asks; the
@@ -512,16 +514,12 @@ func setDepth(ns []*Node, depth int) {
 // Jump is an inline jump to a row of the report: [Text](#Target).
 type Jump struct{ Text, Target string }
 
-// reJump finds inline jumps (a target "#…"); a code span is
-// matched first so that a jump inside one is not taken.
-var reJump = regexp.MustCompile("`[^`]+`|\\[([^\\]]+)\\]\\(#([^)]*)\\)")
-
-// Jumps is the jumps in text (inline Markdown), in order.
+// Jumps is the jumps in text, in display order.
 func Jumps(text string) []Jump {
 	var out []Jump
-	for _, m := range reJump.FindAllStringSubmatch(text, -1) {
-		if m[1] != "" || m[2] != "" {
-			out = append(out, Jump{Text: m[1], Target: m[2]})
+	for _, p := range Pieces(text) {
+		if id, ok := strings.CutPrefix(p.URL, "#"); p.Kind == PieceLink && ok {
+			out = append(out, Jump{p.Text, id})
 		}
 	}
 	return out
@@ -532,7 +530,7 @@ func Jumps(text string) []Jump {
 // only; Pieces trims its end), the first that starts there. The screens
 // draw by it (page.Spans, through Pieces) and check reads links by it, so
 // both see the same links.
-var ReInline = regexp.MustCompile("`([^`]+)`|\\[([^\\]]+)\\]\\(([^)]*)\\)|\\*\\*([^*]+)\\*\\*|\\b([A-Za-z][A-Za-z0-9+.-]*://[A-Za-z0-9\\-._~:/?#\\[\\]@!$&'()*+,;=%]+)")
+var ReInline = regexp.MustCompile("`([^`]+)`|\\[([^\\]]+)\\]\\(([^)]*)\\)|\\*\\*([^*]+)\\*\\*|\\b([A-Za-z][A-Za-z0-9+.-]*://[A-Za-z0-9\\-._~:/?#\\[\\]@!$&'()*+,;=%]+)|" + markTagPattern)
 
 // PieceKind is what a Piece of inline text is.
 type PieceKind int
@@ -543,6 +541,12 @@ const (
 	PieceLink // [Text](URL)
 	PieceBold
 	PieceBare // a bare URL that opens: Text and URL are the URL
+	PieceKey
+	PieceOK
+	PieceWarn
+	PieceBad
+	PieceQuiet
+	PieceInvalid // literal source for a mark that check warns about
 )
 
 // Piece is a run of inline text: plain, a code span, a link, **bold**, or
@@ -557,6 +561,12 @@ type Piece struct {
 // one that does not stays text (not an error: the AI may not have meant
 // a link). Its end is BareURL's.
 func Pieces(text string) []Piece {
+	return scanInline(text, nil)
+}
+
+// inspect receives each authored token at its source offset, before plain
+// runs are joined. Diagnostics and rendering therefore agree on its extent.
+func scanInline(text string, inspect func(int, Piece)) []Piece {
 	var out []Piece
 	plain := func(t string) {
 		if t == "" {
@@ -576,24 +586,39 @@ func Pieces(text string) []Piece {
 			return out
 		}
 		plain(s[:m[0]])
+		start, end := m[0], m[1]
+		var p Piece
 		switch {
 		case m[2] >= 0:
-			out = append(out, Piece{Kind: PieceCode, Text: s[m[2]:m[3]]})
+			p = Piece{Kind: PieceCode, Text: s[m[2]:m[3]]}
 		case m[4] >= 0:
-			out = append(out, Piece{Kind: PieceLink, Text: s[m[4]:m[5]], URL: s[m[6]:m[7]]})
+			p = Piece{Kind: PieceLink, Text: s[m[4]:m[5]], URL: s[m[6]:m[7]]}
 		case m[8] >= 0:
-			out = append(out, Piece{Kind: PieceBold, Text: s[m[8]:m[9]]})
-		default:
+			p = Piece{Kind: PieceBold, Text: s[m[8]:m[9]]}
+		case m[10] >= 0:
 			u := BareURL(cutBare(s[m[10]:m[11]], s[m[10]:]))
+			p = Piece{Kind: PiecePlain, Text: u}
 			if Opens(u) && !strings.HasSuffix(u, "://") && !glued(Scheme(u)) {
-				out = append(out, Piece{Kind: PieceBare, Text: u, URL: u})
-			} else {
-				plain(u)
+				p = Piece{Kind: PieceBare, Text: u, URL: u}
 			}
-			s = s[m[0]+len(u):]
-			continue
+			end = start + len(u)
+		default:
+			var size int
+			p, size = readMark(s[start:], end-start)
+			end = start + size
 		}
-		s = s[m[1]:]
+		if (p.Kind == PieceBold || p.Kind == PieceLink) && markTag.MatchString(p.Text) {
+			p = Piece{Kind: PieceInvalid, Text: s[start:end]}
+		}
+		if inspect != nil {
+			inspect(len(text)-len(s)+start, p)
+		}
+		if p.Kind == PiecePlain {
+			plain(p.Text)
+		} else {
+			out = append(out, p)
+		}
+		s = s[end:]
 	}
 }
 

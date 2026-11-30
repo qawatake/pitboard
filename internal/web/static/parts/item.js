@@ -14,7 +14,7 @@ export function contents(cx, t) {
   if (t.Note) {
     const p = el('div', 'para');
     p.appendChild(el('span', 'quiet', '理由: '));
-    spans(p, [{ Text: t.Note, Style: 'plain' }]);
+    spans(p, t.NoteSpans || [{ Text: t.Note, Style: 'plain' }]);
     box.appendChild(p);
   }
   for (const b of t.Body || []) box.appendChild(block(cx, b));

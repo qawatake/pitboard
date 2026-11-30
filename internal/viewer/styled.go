@@ -12,10 +12,12 @@ import (
 // on cells without cutting escape sequences.
 
 type cell struct {
-	r    rune
-	st   string
-	link string // a URL: the cell is part of an OSC 8 hyperlink
-	row  bool   // part of a jump ([text](#id)) or its digit
+	r        rune
+	st       string
+	link     string // a URL: the cell is part of an OSC 8 hyperlink
+	key      bool   // inside a single unbreakable key name
+	keyStart bool   // first cell of that key
+	row      bool   // part of a jump ([text](#id)) or its digit
 }
 
 type text []cell
@@ -35,6 +37,9 @@ func inline(s, base string) text {
 	for _, sp := range page.Spans(s) {
 		st := base
 		switch sp.Style {
+		case page.StyleMark, page.StyleKey:
+			t = append(t, markedText(sp, base)...)
+			continue
 		case page.StyleCode:
 			// the normal color: the palette has no meaning for code
 		case page.StyleLink:
@@ -61,11 +66,22 @@ func (a *app) inline(s, base string) text { return a.inlineOf(nil, s, base) }
 // head word): while g waits on n's row, each link of s carries n's digit
 // for it (page.LinkNums, by line, in order).
 func (a *app) inlineOf(n *report.Node, s, base string) text {
+	markBase := base
+	if n != nil && n.Inner && !n.Head && base == dim {
+		markBase = ""
+	}
+	return a.inlineWithMarks(n, s, base, markBase)
+}
+
+func (a *app) inlineWithMarks(n *report.Node, s, base, markBase string) text {
 	var t text
 	nums, k := a.linkNums[n], 0 // the digits of s's links, in order
 	for _, sp := range page.Spans(s) {
 		st := base
 		switch sp.Style {
+		case page.StyleMark, page.StyleKey:
+			t = append(t, markedText(sp, markBase)...)
+			continue
 		case page.StyleCode:
 			// the normal color: the palette has no meaning for code
 		case page.StyleLink:
@@ -99,6 +115,26 @@ func (a *app) inlineOf(n *report.Node, s, base string) text {
 			st += bold
 		}
 		t = append(t, plainText(sp.Text, st)...)
+	}
+	return t
+}
+
+// markedText applies semantic color except where the row supplies its own.
+func markedText(sp page.Span, base string) text {
+	st := base
+	heading := strings.Contains(base, cStructure) && strings.Contains(base, bold)
+	if !heading && !strings.Contains(base, dim) {
+		st = strings.ReplaceAll(st, bold, "") + palette[sp.Color]
+	}
+	if sp.Style == page.StyleKey && !strings.Contains(st, bold) {
+		st += bold
+	}
+	t := plainText(sp.Text, st)
+	if sp.Style == page.StyleKey && len(t) > 0 {
+		for i := range t {
+			t[i].key = true
+		}
+		t[0].keyStart = true
 	}
 	return t
 }
@@ -211,7 +247,27 @@ func (t text) wrap(w int) []text {
 	var out []text
 	var cur text
 	cw := 0
-	for _, c := range t {
+	for i := 0; i < len(t); i++ {
+		c := t[i]
+		if c.keyStart {
+			end := i + 1
+			for end < len(t) && t[end].key && !t[end].keyStart {
+				end++
+			}
+			key := t[i:end].trunc(w)
+			width := key.width()
+			if cw > 0 && cw+width > w {
+				for len(cur) > 0 && cur[len(cur)-1].r == ' ' {
+					cur = cur[:len(cur)-1]
+				}
+				out = append(out, cur)
+				cur, cw = nil, 0
+			}
+			cur = append(cur, key...)
+			cw += width
+			i = end - 1
+			continue
+		}
 		if c.r == '\n' { // a line break the AI asked for
 			out = append(out, cur)
 			cur, cw = nil, 0
@@ -223,13 +279,13 @@ func (t text) wrap(w int) []text {
 			if c.r != ' ' {
 				// back up to the start of an ASCII word
 				i := len(cur)
-				for i > 0 && cur[i-1].r < 0x80 && cur[i-1].r != ' ' {
+				for i > 0 && !cur[i-1].key && cur[i-1].r < 0x80 && cur[i-1].r != ' ' {
 					i--
 				}
 				if i > 0 && i < len(cur) && c.r < 0x80 {
 					carry = append(carry, cur[i:]...)
 					cur = cur[:i]
-				} else if strings.ContainsRune("、。，．）」』】！？!?,.)", c.r) && len(cur) > 1 {
+				} else if strings.ContainsRune("、。，．）」』】！？!?,.)", c.r) && len(cur) > 1 && !cur[len(cur)-1].key {
 					carry = text{cur[len(cur)-1]}
 					cur = cur[:len(cur)-1]
 				}

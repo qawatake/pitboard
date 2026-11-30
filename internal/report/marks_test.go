@@ -1,0 +1,40 @@
+package report
+
+import (
+	"strings"
+	"testing"
+)
+
+func TestInvalidInlineMarksStayLiteral(t *testing.T) {
+	for _, src := range []string{
+		"<em>[jump](#none)</em>", "<bad>x</warn>", "</quiet>", "<warn>outer <bad>inner</bad></warn>",
+		"text **<bad>failed</bad>**", "[<ok>pass</ok>](#none)", "<ok>**yes**</ok>",
+		"<quiet>2 < 3</quiet>", "<quiet>text <Look>more</Look></quiet>", "<bad>[link](file:///x)</bad>",
+		"<ok>one\n[jump](#none)\ntwo</ok>",
+	} {
+		ns, probs, warns, err := ParseWithWarnings("<Item id=\"x\">title\n" + src + "\n</Item>")
+		if err != nil || len(probs) != 0 || len(warns) != 1 || warns[0].Line != 2 {
+			t.Errorf("%q: problems %v warnings %v err %v", src, probs, warns, err)
+			continue
+		}
+		body := ns[0].Body[0].Text
+		if PlainOf(body) != src || len(InlineLinks(body)) != 0 || len(Jumps(body)) != 0 {
+			t.Errorf("%q shown %q, links %v", src, PlainOf(body), InlineLinks(body))
+		}
+	}
+}
+
+func TestMarkBoundaries(t *testing.T) {
+	src := "<Item id=\"x\"><ok>title</ok>\n<Look><bad>body</bad>\n</Look>\n</Item>\n**<kbd>cmd+2</kbd>**\n\n`<unknown>literal</unknown>`\n<Code>\n<em>[x](#none)</em>\n</Code>"
+	ns, probs, warns, err := ParseWithWarnings(src)
+	if err != nil || len(probs)+len(warns) != 0 {
+		t.Fatalf("%v %v %v", err, probs, warns)
+	}
+	if ns[0].Title() != "title" || PlainOf(ns[0].Body[0].Text) != "body" || !ns[1].Head || Pieces(ns[1].InlineText())[0].Kind != PieceKey || PlainOf(ns[2].Text) != "<unknown>literal</unknown>" {
+		t.Fatalf("nodes %+v", ns)
+	}
+	_, probs, warns, _ = ParseWithWarnings("<Item id=\"x\">text</item>\n</Item>")
+	if len(probs) != 2 || len(warns) != 0 || !strings.Contains(probs[0].Msg, "capital letter") {
+		t.Errorf("wrong-case closers: %v, %v", probs, warns)
+	}
+}

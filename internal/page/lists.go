@@ -3,6 +3,8 @@ package page
 import (
 	"regexp"
 	"strings"
+
+	"github.com/qawatake/pitboard/internal/report"
 )
 
 // How a list and a run-in head word read, on every screen.
@@ -30,7 +32,7 @@ var reHeadWord = regexp.MustCompile(`^\*\*([^*\n]+)\*\*\s*[:：]\s*`)
 // colon) into its head word and its body; ok is false for any other line.
 func HeadWord(s string) (head, body string, ok bool) {
 	m := reHeadWord.FindStringSubmatchIndex(s)
-	if m == nil {
+	if m == nil || report.ContainsMarkTag(s[m[2]:m[3]]) {
 		return "", s, false
 	}
 	head = strings.TrimSpace(s[m[2]:m[3]])
