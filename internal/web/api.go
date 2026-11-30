@@ -74,6 +74,9 @@ type PageJSON struct {
 	// Drop is, for each key's Do, the order the bar leaves it out in when
 	// there is no room (page.DropRank: lowest first; absent, never).
 	Drop map[string]int
+	// TopWithin is, in milliseconds, how soon after g the second g must
+	// come for g g (page.TopWithin: the terminal's value).
+	TopWithin int64
 }
 
 var words = map[string]string{
@@ -149,6 +152,7 @@ func (t *tab) pageJSON(st *board.Store, showHidden bool) PageJSON {
 	out := PageJSON{Page: p, ImageMax: board.ImageMax, Say: t.say, Words: words, Clears: clears}
 	out.More, out.Tail = t.b.Bar(showHidden)
 	out.Drop = page.DropRanks()
+	out.TopWithin = page.TopWithin.Milliseconds()
 	out.Palette = palette
 	out.Comment = page.CommentHints(p.CanWrite)
 	out.ToComments, out.ToReport = page.CommentsHint(t.b.OpenComments()), page.ToReport()

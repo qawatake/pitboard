@@ -1,11 +1,14 @@
 package web
 
 import (
+	"encoding/json"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/qawatake/pitboard/internal/page"
 )
 
 // keysScript runs script (an ES module) with static/keys.js and state.js
@@ -168,7 +171,7 @@ const ui = (o) => ({ mode: 'normal', panel: false, cur: 'a', conn: 'live', back:
 const of = (k, u) => JSON.stringify(intentOf({ key: k, target: {} }, u, page));
 console.log([
   of('G', ui({})),
-  of('g', ui({ mode: 'goto' })),
+  JSON.stringify(intentOf({ key: 'g', target: {} }, ui({ mode: 'goto', gotoAt: 0 }), { ...page, TopWithin: 500 }, 100)),
   of('G', ui({ panel: true, mode: 'comments', cur: '#l:1' })),
   String(canGoto(ui({}), page)),
   String(canGoto(ui({}), { Things: [] })),
@@ -195,5 +198,66 @@ console.log([of({ tagName: 'A' }), of({})].join('\n'));
 `)
 	if want := "null\n" + `{"do":"toggle"}`; out != want {
 		t.Errorf("intents:\n%s\nwant:\n%s", out, want)
+	}
+}
+
+// g g goes to the top only when the second g comes within TopWithin of the
+// first (at it exactly too); a later g leaves (late), letters, digits and
+// - are the same at any time, and the bar's g 先頭 goes once it has
+// passed (受け入れの表 A2 A3 A5 A9-A15 A18 A21). The time is given: no
+// sleep.
+func TestTopWithin(t *testing.T) {
+	out := keysScript(t, `
+import { intentOf } from './keys.js';
+import { startGoto, endGoto, topLeft, topRunOut } from './state.js';
+const page = {
+  Things: [{ Key: 't', Kind: 'title', Stop: true }, { Key: 'a', Kind: 'item', Stop: true }],
+  Comments: [], TopWithin: 500,
+};
+const ui = startGoto({ mode: 'normal', panel: false, cur: 'a', conn: 'live', back: [] }, page, 1000);
+const of = (k, at, u = ui) => JSON.stringify(intentOf({ key: k, target: {} }, u, page, at));
+console.log([
+  ui.mode + ' ' + ui.gotoAt,
+  of('g', 1000), of('g', 1499), of('g', 1500), of('g', 1501), of('g', 9000),
+  of('a', 9000), of('1', 9000), of('-', 9000), of('Escape', 9000), of('G', 9000), of('j', 9000),
+  topLeft(ui, page, 1000), topLeft(ui, page, 1500), topLeft(ui, page, 1501),
+  topLeft(topRunOut(ui), page, 1000),
+  of('g', 1000, topRunOut(ui)),
+  JSON.stringify(topRunOut({ mode: 'normal' })),
+  JSON.stringify([endGoto(topRunOut(ui)).mode, endGoto(topRunOut(ui)).topGone, endGoto(ui).gotoAt]),
+  startGoto(endGoto(ui), page, 5000).gotoAt,
+  topLeft(endGoto(ui), page, 1000),
+].join('\n'));
+`)
+	want := strings.Join([]string{
+		"goto 1000",
+		`{"do":"goto","key":"g"}`, `{"do":"goto","key":"g"}`, `{"do":"goto","key":"g"}`,
+		`{"do":"goto","key":"g","late":true}`, `{"do":"goto","key":"g","late":true}`,
+		`{"do":"goto","key":"a"}`, `{"do":"goto","key":"1"}`, `{"do":"goto","key":"-"}`,
+		`{"do":"goto","key":"Escape"}`, `{"do":"goto","key":"G"}`, `{"do":"goto","key":"j"}`,
+		"501", "1", "0",
+		"0",
+		`{"do":"goto","key":"g","late":true}`,
+		`{"mode":"normal"}`,
+		`["normal",false,null]`,
+		"5000",
+		"0",
+	}, "\n")
+	if out != want {
+		t.Errorf("got:\n%s\nwant:\n%s", out, want)
+	}
+}
+
+// The page is given the terminal's time for g g (page.TopWithin), one
+// value for both (E6 A24).
+func TestTopWithinGiven(t *testing.T) {
+	f := setup(t)
+	resp := f.req("GET", f.base+"/api/page", nil, nil)
+	var p struct{ TopWithin int64 }
+	if err := json.NewDecoder(resp.Body).Decode(&p); err != nil {
+		t.Fatal(err)
+	}
+	if p.TopWithin != page.TopWithin.Milliseconds() || p.TopWithin != 500 {
+		t.Fatalf("TopWithin %d, want %d", p.TopWithin, page.TopWithin.Milliseconds())
 	}
 }

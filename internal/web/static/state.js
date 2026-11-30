@@ -256,10 +256,24 @@ export function edgeKey(page, ui, d) {
   return (d < 0 ? keys[0] : keys[keys.length - 1]) || '';
 }
 
-export function startGoto(ui, page) {
+// startGoto is g: the page waits for a letter. at is when g was pressed
+// (now: ms); a second g goes to the top only within page.TopWithin of it.
+export function startGoto(ui, page, at) {
   if (!canGoto(ui, page)) return ui;
-  return { ...ui, mode: 'goto' };
+  return { ...ui, mode: 'goto', gotoAt: at, topGone: false };
 }
+
+// topLeft is how long, at now (ms), a g still goes to the top while g
+// waits (0 none: a g leaves, and the bar no longer lists g 先頭). At
+// page.TopWithin exactly it still does (1: the last ms).
+export function topLeft(ui, page, now) {
+  if (ui.mode !== 'goto' || ui.topGone || typeof ui.gotoAt !== 'number') return 0;
+  const left = (page.TopWithin || 0) - (now - ui.gotoAt);
+  return left >= 0 ? left + 1 : 0;
+}
+
+// topRunOut is ui once the time for g g has passed: the bar without g 先頭.
+export const topRunOut = (ui) => (ui.mode === 'goto' ? { ...ui, topGone: true } : ui);
 
 // linkOf is the cursor line's link digit k follows (null none).
 export function linkOf(page, ui, k) {
@@ -279,7 +293,7 @@ export function follow(page, target) {
 // remember is ui with where it is now (the cursor, the scroll) pushed for
 // g - to come back to (20 at most).
 export const remember = (ui, y) => ({ ...ui, back: [...(ui.back || []), { cur: ui.cur, y }].slice(-20) });
-export const endGoto = (ui) => ({ ...ui, mode: base(ui) });
+export const endGoto = (ui) => ({ ...ui, mode: base(ui), gotoAt: null, topGone: false });
 
 // jumpOf is the place g goes to with letter k (null none).
 export function jumpOf(page, k) {

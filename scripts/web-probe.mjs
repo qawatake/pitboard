@@ -74,6 +74,11 @@
 //              terminal's TestDigitsTable), with nothing open, the
 //              top-level Folds open and everything open: the digits g
 //              shows, its list, the g N hint and where the line goes
+//   topwithin  g g goes to the top only when the second g comes within
+//              TopWithin of the first (at it exactly too); a later g
+//              leaves, moving nothing; g 先頭 goes from the bar once the
+//              time has passed, goto mode kept (the page's clock is
+//              given: Date.now set by the probe)
 //   writes     the page's own writes (an answer, a comment) carry the
 //              server's Origin and go through (the server takes a change
 //              only with it), at 127.0.0.1 and at localhost
@@ -812,6 +817,48 @@ tests.linkclick = async () => {
   check('linkclick: g on a nested line numbers its own links', JSON.stringify(nested) === '["1https://example.com/p/q","2j"]', JSON.stringify(nested));
   await key('1');
   check('linkclick: 1 opens the nested line\'s URL', (await opened()).at(-1) === 'https://example.com/p/q', JSON.stringify(await opened()));
+};
+
+tests.topwithin = async () => {
+  await open('list', 1280, 800);
+  // The page's clock is the probe's: Date.now returns window.__now.
+  await ev(`window.__now = 1e12; Date.now = () => window.__now; return 1`);
+  const tick = (ms) => ev(`window.__now += ${ms}; return 1`);
+  const mode = () => ev(`return { goto: document.querySelector('.foot .bar').classList.contains('jumps'), top: !!document.querySelector('.foot [data-act="top"]') }`);
+  const down = async () => { for (let i = 0; i < 3; i++) await key('j', 120); };
+  await ev(`window.__page = null; fetch('api/page').then((r) => r.json()).then((p) => { window.__page = p; }); return 1`);
+  for (let i = 0; i < 30 && !(await ev(`return !!window.__page`)); i++) await sleep(100);
+  const within = await ev(`return window.__page.TopWithin`);
+  check('topwithin: the page is given TopWithin', within === 500, String(within));
+  for (const [name, after, top] of [['within', 499, true], ['exactly', 500, true], ['after', 501, false]]) {
+    await down();
+    const from = (await state()).cur;
+    await key('g', 150);
+    const m = await mode();
+    check(`topwithin ${name}: g waits with g 先頭`, m.goto && m.top, JSON.stringify(m));
+    await tick(after);
+    await key('g', 250);
+    const st = await state();
+    const m2 = await mode();
+    check(`topwithin ${name}: goto mode left`, !m2.goto, JSON.stringify(m2));
+    if (top) check(`topwithin ${name}: g g on the title`, st.cur.includes('一覧') && st.top <= 1, JSON.stringify(st));
+    else check(`topwithin ${name}: a late g moves nothing`, st.cur === from, `${st.cur} (was ${from})`);
+  }
+  // g 先頭 goes from the bar with no key pressed; goto mode is kept, and
+  // a g then leaves.
+  await down();
+  const from = (await state()).cur;
+  await key('g', 150);
+  await tick(600);
+  let m = await mode();
+  for (let i = 0; i < 20 && m.top; i++) { await sleep(100); m = await mode(); }
+  check('topwithin: g 先頭 gone after the time', m.goto && !m.top, JSON.stringify(m));
+  await key('g', 250);
+  check('topwithin: g after it leaves', !(await mode()).goto && (await state()).cur === from, JSON.stringify(await state()));
+  // g g again at once: the top (A4).
+  await key('g', 150);
+  await key('g', 250);
+  check('topwithin: g g again goes to the top', (await state()).cur.includes('一覧'), (await state()).cur);
 };
 
 tests.writes = async () => {

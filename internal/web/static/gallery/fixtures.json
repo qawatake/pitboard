@@ -1179,7 +1179,8 @@
      "read": 8,
      "undo": 3,
      "write": 5
-    }
+    },
+    "TopWithin": 500
    },
    "Offers": {
     "c1": {
@@ -3661,7 +3662,8 @@
      "read": 8,
      "undo": 3,
      "write": 5
-    }
+    },
+    "TopWithin": 500
    },
    "Offers": {
     "-1:id の要らない、ただの行": {
@@ -7649,7 +7651,8 @@
      "read": 8,
      "undo": 3,
      "write": 5
-    }
+    },
+    "TopWithin": 500
    }
   },
   "found": {
@@ -8774,7 +8777,8 @@
      "read": 8,
      "undo": 3,
      "write": 5
-    }
+    },
+    "TopWithin": 500
    },
    "Offers": {
     "c1": {
@@ -9833,7 +9837,8 @@
      "read": 8,
      "undo": 3,
      "write": 5
-    }
+    },
+    "TopWithin": 500
    },
    "Offers": {
     "-1:中": {
@@ -10803,7 +10808,8 @@
      "read": 8,
      "undo": 3,
      "write": 5
-    }
+    },
+    "TopWithin": 500
    },
    "Offers": {
     "def": {
@@ -11939,7 +11945,8 @@
      "read": 8,
      "undo": 3,
      "write": 5
-    }
+    },
+    "TopWithin": 500
    },
    "Offers": {
     "-1:ただの行にも長い列 ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZ": {
@@ -12594,7 +12601,8 @@
      "read": 8,
      "undo": 3,
      "write": 5
-    }
+    },
+    "TopWithin": 500
    }
   },
   "nosession": {
@@ -12739,7 +12747,8 @@
      "read": 8,
      "undo": 3,
      "write": 5
-    }
+    },
+    "TopWithin": 500
    }
   },
   "notfound": {
@@ -13807,7 +13816,8 @@
      "read": 8,
      "undo": 3,
      "write": 5
-    }
+    },
+    "TopWithin": 500
    },
    "Offers": {
     "c1": {
@@ -14696,7 +14706,8 @@
      "read": 8,
      "undo": 3,
      "write": 5
-    }
+    },
+    "TopWithin": 500
    },
    "Offers": {
     "h1:節": {
