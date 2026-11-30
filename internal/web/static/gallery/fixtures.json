@@ -790,9 +790,7 @@
          }
         ]
        }
-      ],
-      "Jump": 1,
-      "JumpKey": "a"
+      ]
      }
     ],
     "Waiting": 1,
@@ -804,8 +802,20 @@
     "CanWrite": true,
     "CanUndo": false,
     "CanSend": true,
-    "JumpTo": [
-     "c1"
+    "Jumps": [
+     {
+      "Key": "h1:行に付いたコメント",
+      "Letter": "a",
+      "Title": "行に付いたコメント",
+      "To": "c1"
+     },
+     {
+      "Key": "u1",
+      "Letter": "b",
+      "Title": "送った答えを取り消した問い",
+      "To": "u1",
+      "Line": true
+     }
     ],
     "Next": [
      {
@@ -1805,9 +1815,7 @@
         "Token": "tok-Line|restart\n新しい版を入れました。q で閉じて、もう一度 pitboard を動かします。",
         "Row": "restart"
        }
-      ],
-      "Jump": 1,
-      "JumpKey": "a"
+      ]
      },
      {
       "Kind": "notice",
@@ -1846,9 +1854,7 @@
        "At": "2026-11-20T18:30:00+09:00",
        "AtText": "11/20 18:30"
       },
-      "At": "2026-11-20T18:30:00+09:00",
-      "Jump": 2,
-      "JumpKey": "b"
+      "At": "2026-11-20T18:30:00+09:00"
      }
     ],
     "Things": [
@@ -2479,9 +2485,7 @@
         "State": "todo",
         "Note": "上の問いの答え"
        }
-      ],
-      "Jump": 3,
-      "JumpKey": "c"
+      ]
      },
      {
       "Kind": "section",
@@ -2832,9 +2836,7 @@
          }
         ]
        }
-      ],
-      "Jump": 4,
-      "JumpKey": "d"
+      ]
      },
      {
       "Kind": "section",
@@ -3253,9 +3255,7 @@
         "OpenSign": "·",
         "Token": "tok-Line|\n続けて書き直したただの行"
        }
-      ],
-      "Jump": 5,
-      "JumpKey": "e"
+      ]
      },
      {
       "Kind": "section",
@@ -3276,9 +3276,7 @@
        "Read": false
       },
       "Token": "tok-Line|\nあとで",
-      "None": "なし",
-      "Jump": 6,
-      "JumpKey": "f"
+      "None": "なし"
      },
      {
       "Kind": "fold",
@@ -3425,9 +3423,7 @@
         ],
         "Depth": 1
        }
-      ],
-      "Jump": 7,
-      "JumpKey": "h"
+      ]
      }
     ],
     "Waiting": 1,
@@ -3439,14 +3435,86 @@
     "CanWrite": true,
     "CanUndo": false,
     "CanSend": true,
-    "JumpTo": [
-     "restart",
-     "ci",
-     "unit",
-     "impl",
-     "spec",
-     "",
-     "fold:1"
+    "Jumps": [
+     {
+      "Key": "restart",
+      "Letter": "a",
+      "Title": "pitboard を開き直してください",
+      "To": "restart"
+     },
+     {
+      "Key": "ci",
+      "Letter": "b",
+      "Title": "CI が赤です",
+      "To": "ci"
+     },
+     {
+      "Key": "h1:あなたへ",
+      "Letter": "c",
+      "Title": "あなたへ",
+      "To": "unit"
+     },
+     {
+      "Key": "where",
+      "Letter": "d",
+      "Title": "データの置き場所",
+      "To": "where",
+      "Line": true
+     },
+     {
+      "Key": "reply",
+      "Letter": "e",
+      "Title": "\u003e 左の印の列をどこに置くか",
+      "To": "reply",
+      "Line": true
+     },
+     {
+      "Key": "revised/p1:ただし、明るい画面では明るい黄と緑にする。濃い色だと沈むので。",
+      "Letter": "f",
+      "Title": "ただし、明るい画面では明るい黄と緑にする。濃い色だと沈むので。",
+      "To": "revised/p1:ただし、明るい画面では明るい黄と緑にする。濃い色だと沈むので。",
+      "Line": true,
+      "Open": [
+       "revised"
+      ]
+     },
+     {
+      "Key": "parts",
+      "Letter": "h",
+      "Title": "部品の一覧を決める",
+      "To": "parts",
+      "Line": true
+     },
+     {
+      "Key": "h1:進行中",
+      "Letter": "i",
+      "Title": "進行中",
+      "To": "impl"
+     },
+     {
+      "Key": "h1:見せたいもの",
+      "Letter": "j",
+      "Title": "見せたいもの",
+      "To": "spec"
+     },
+     {
+      "Key": "-1:書き直したただの行",
+      "Letter": "k",
+      "Title": "書き直したただの行",
+      "To": "-1:書き直したただの行",
+      "Line": true
+     },
+     {
+      "Key": "h1:あとで",
+      "Letter": "l",
+      "Title": "あとで"
+     },
+     {
+      "Key": "fold:1",
+      "Letter": "m",
+      "Title": "決まったこと (3)",
+      "To": "fold:1"
+     }
     ],
     "Next": [
      {
@@ -7503,7 +7571,7 @@
     "CanWrite": true,
     "CanUndo": false,
     "CanSend": false,
-    "JumpTo": null,
+    "Jumps": null,
     "Next": null,
     "Summary": [
      {
@@ -8323,9 +8391,7 @@
          }
         ]
        }
-      ],
-      "Jump": 1,
-      "JumpKey": "a"
+      ]
      }
     ],
     "Waiting": 1,
@@ -8337,8 +8403,20 @@
     "CanWrite": true,
     "CanUndo": false,
     "CanSend": true,
-    "JumpTo": [
-     "c1"
+    "Jumps": [
+     {
+      "Key": "h1:行に付いたコメント",
+      "Letter": "a",
+      "Title": "行に付いたコメント",
+      "To": "c1"
+     },
+     {
+      "Key": "u1",
+      "Letter": "b",
+      "Title": "送った答えを取り消した問い",
+      "To": "u1",
+      "Line": true
+     }
     ],
     "Next": [
      {
@@ -9360,9 +9438,7 @@
       "Sign": "⌀",
       "OpenSign": "⌀",
       "Hidden": true,
-      "Token": "tok-n1",
-      "Jump": 1,
-      "JumpKey": "a"
+      "Token": "tok-n1"
      },
      {
       "Kind": "notice",
@@ -9384,9 +9460,7 @@
       },
       "Sign": "!",
       "OpenSign": "!",
-      "Token": "tok-n2",
-      "Jump": 2,
-      "JumpKey": "b"
+      "Token": "tok-n2"
      }
     ],
     "Things": [
@@ -9654,9 +9728,7 @@
          }
         ]
        }
-      ],
-      "Jump": 3,
-      "JumpKey": "c"
+      ]
      }
     ],
     "Waiting": 0,
@@ -9668,10 +9740,25 @@
     "CanWrite": true,
     "CanUndo": false,
     "CanSend": true,
-    "JumpTo": [
-     "n1",
-     "n2",
-     "h1"
+    "Jumps": [
+     {
+      "Key": "n1",
+      "Letter": "a",
+      "Title": "隠したお知らせ",
+      "To": "n1"
+     },
+     {
+      "Key": "n2",
+      "Letter": "b",
+      "Title": "見えているお知らせ",
+      "To": "n2"
+     },
+     {
+      "Key": "h1:節",
+      "Letter": "c",
+      "Title": "節",
+      "To": "h1"
+     }
     ],
     "Next": null,
     "Summary": [
@@ -10635,9 +10722,7 @@
          }
         ]
        }
-      ],
-      "Jump": 1,
-      "JumpKey": "a"
+      ]
      }
     ],
     "Waiting": 0,
@@ -10649,8 +10734,13 @@
     "CanWrite": true,
     "CanUndo": false,
     "CanSend": false,
-    "JumpTo": [
-     "tight"
+    "Jumps": [
+     {
+      "Key": "h1:箇条",
+      "Letter": "a",
+      "Title": "箇条",
+      "To": "tight"
+     }
     ],
     "Next": null,
     "Summary": [
@@ -11346,8 +11436,6 @@
         }
        }
       ],
-      "Jump": 1,
-      "JumpKey": "a",
       "Links": [
        {
         "Text": "https://example.com/a/very/long/path/that/has/no/spaces/at/all/and/keeps/going/for/a/while/until/it/overflows/the/box",
@@ -11730,9 +11818,7 @@
         "OpenSign": "·",
         "Token": "tok-Line|\nただの行にも長い列 ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZ"
        }
-      ],
-      "Jump": 2,
-      "JumpKey": "b"
+      ]
      }
     ],
     "Waiting": 1,
@@ -11744,9 +11830,26 @@
     "CanWrite": true,
     "CanUndo": false,
     "CanSend": true,
-    "JumpTo": [
-     "long",
-     "url"
+    "Jumps": [
+     {
+      "Key": "long",
+      "Letter": "a",
+      "Title": "とても長いお知らせの題がここに入ります。とても長いお知らせの題がここに入ります。ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZ",
+      "To": "long"
+     },
+     {
+      "Key": "h1:長いもの ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZ",
+      "Letter": "b",
+      "Title": "長いもの ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZ",
+      "To": "url"
+     },
+     {
+      "Key": "lask",
+      "Letter": "c",
+      "Title": "長い選択肢",
+      "To": "lask",
+      "Line": true
+     }
     ],
     "Next": [
      {
@@ -12448,7 +12551,7 @@
     "CanWrite": true,
     "CanUndo": false,
     "CanSend": false,
-    "JumpTo": null,
+    "Jumps": null,
     "Next": null,
     "Summary": [
      {
@@ -12614,7 +12717,7 @@
     "CanWrite": false,
     "CanUndo": false,
     "CanSend": false,
-    "JumpTo": null,
+    "Jumps": null,
     "Next": null,
     "Summary": null,
     "Comments": null,
@@ -13413,9 +13516,7 @@
          }
         ]
        }
-      ],
-      "Jump": 1,
-      "JumpKey": "a"
+      ]
      }
     ],
     "Waiting": 1,
@@ -13427,8 +13528,20 @@
     "CanWrite": true,
     "CanUndo": false,
     "CanSend": true,
-    "JumpTo": [
-     "c1"
+    "Jumps": [
+     {
+      "Key": "h1:行に付いたコメント",
+      "Letter": "a",
+      "Title": "行に付いたコメント",
+      "To": "c1"
+     },
+     {
+      "Key": "u1",
+      "Letter": "b",
+      "Title": "送った答えを取り消した問い",
+      "To": "u1",
+      "Line": true
+     }
     ],
     "Next": [
      {
@@ -14528,9 +14641,7 @@
         "Token": "tok-Line|\n段落の中の、断る scheme の [文中のリンク](javascript:history.back)",
         "Gap": true
        }
-      ],
-      "Jump": 1,
-      "JumpKey": "a"
+      ]
      }
     ],
     "Waiting": 0,
@@ -14542,8 +14653,13 @@
     "CanWrite": true,
     "CanUndo": false,
     "CanSend": false,
-    "JumpTo": [
-     "ok"
+    "Jumps": [
+     {
+      "Key": "h1:節",
+      "Letter": "a",
+      "Title": "節",
+      "To": "ok"
+     }
     ],
     "Next": null,
     "Summary": [

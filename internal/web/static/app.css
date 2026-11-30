@@ -272,7 +272,10 @@ pre.code .cl { display: block; white-space: pre-wrap; overflow-wrap: anywhere; w
   content: ">"; position: absolute; left: calc(-1 * var(--cur-x, 1.4em)); top: 0;
   color: var(--structure); font-weight: 800; font-size: 1rem; line-height: inherit;
 }
-.line.cur:has(> .jumpkey.hang)::before { content: none; }
+.line.cur:has(> .jumpkey.hang)::before, .line.cur:has(> .jumpkey.lkey)::before { content: none; }
+/* A marked line of text's letter while g waits: in the cursor's column,
+   however deep the line is (--key-x: render.lineKeys). */
+.line > .jumpkey.lkey { position: absolute; top: 0; left: calc(-1 * var(--key-x, 1.4em)); font-size: 1rem; line-height: inherit; }
 .line > .right { float: right; } .list.line > .right { float: none; margin-left: auto; }
 /* A link to a row of the report: structure, underlined on hover and
    focus; its digit only while g waits on its line. */

@@ -50,24 +50,45 @@ const (
 	aboutThen   = " (書いたときは: "
 )
 
+// MaxJumps is how many places g letters (a to z but g, which is g g).
+const MaxJumps = 25
+
+// Jump is a place g goes to: a notice, a Section, a top-level Fold
+// (Node), or a marked line (Line: one space walks through, Board.Next),
+// with the Folds (and the Item) to open to show it.
+type Jump struct {
+	Node  *report.Node
+	Line  bool
+	Folds []*report.Node
+}
+
 // Jumps is where the person can go straight to: each notice (first, as
-// they are shown above the page), each Section, each top-level Fold, in
-// the order of the report, 25 at most (a viewer letters them a to z
-// but g, which leaves goto mode). Hidden ones only with showHidden,
-// and not a Section whose lines are all hidden.
-func (b *Board) Jumps(showHidden bool) []*report.Node {
-	var out []*report.Node
+// they are shown above the page) and the marked lines in it, then in the
+// order of the report each Section, each top-level Fold, and the marked
+// lines (space's: Lines with a mark or wait="you") each holds, every one
+// of them (a viewer letters the first MaxJumps). A notice or Fold whose
+// own row is marked is one place. Hidden ones only with showHidden, and
+// not a Section whose lines are all hidden.
+func (b *Board) Jumps(showHidden bool) []Jump {
+	var out []Jump
 	for _, notices := range []bool{true, false} {
 		for _, n := range b.Report.Nodes {
-			if (n.Kind == report.KindNotice) != notices || len(out) == 25 {
+			if (n.Kind == report.KindNotice) != notices {
 				continue
 			}
 			if !showHidden && (b.IsHidden(n) || (n.Kind == report.KindSection && b.allHidden(n.Kids))) {
 				continue
 			}
+			place := false
 			switch n.Kind {
 			case report.KindNotice, report.KindSection, report.KindDetails:
-				out = append(out, n)
+				out, place = append(out, Jump{Node: n}), true
+			}
+			for _, l := range b.linesIn([]*report.Node{n}, showHidden) {
+				if (l.Mark == MarkNone && !l.You) || (place && l.Node == n) {
+					continue
+				}
+				out = append(out, Jump{Node: l.Node, Line: true, Folds: l.Folds})
 			}
 		}
 	}

@@ -15,7 +15,7 @@
 
 import { el } from './dom.js';
 import { markOf, patch, rightOf } from './parts/row.js';
-import { index, isOpen, words } from './state.js';
+import { index, isOpen, letterAt, words } from './state.js';
 import * as notice from './parts/notice.js';
 import * as section from './parts/section.js';
 import * as item from './parts/item.js';
@@ -253,6 +253,7 @@ export function render(app, page, ui, memo, env, only) {
     cx.rows = memo.rows;
     cursor(cx);
     lineNums(cx);
+    lineKeys(cx, app);
     bar.draw(cx, q(app, '.foot'));
     return;
   }
@@ -285,6 +286,7 @@ export function render(app, page, ui, memo, env, only) {
   cursor(cx);
   lineNums(cx);
   marks(app);
+  lineKeys(cx, app);
   editor.place(cx, app);
   help.draw(cx, q(app, '.help'));
   image.draw(cx, q(app, '.viewer'));
@@ -308,6 +310,7 @@ export function renderPart(app, page, ui, memo, env, ts) {
   cursor(cx);
   lineNums(cx);
   marks(app);
+  lineKeys(cx, app);
 }
 
 // lineNums shows, while g waits, the digits of the links of each line
@@ -326,6 +329,29 @@ function lineNums(cx) {
     const on = !!(t && (t.Row || t.Key) === cur);
     box.classList.toggle('nums', on);
     box.classList.toggle('numsoff', !!t && !on);
+  }
+}
+
+// lineKeys puts, while g waits, the letter of each place that is a line
+// of text (a marked one: the first line of an unread Look) in the
+// cursor's column, as a row's goes in its gutter (row.js) and a Section's
+// at its heading (section.js); and takes it away after. The line may be
+// drawn inside a row kept from before (cx.memo): it is put on the line as
+// it is now, however it was drawn. --key-x is the line's distance from
+// that column (as hang's --cur-x).
+function lineKeys(cx, app) {
+  const b = app.querySelector('.board');
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  const col = b ? b.getBoundingClientRect().left + rem : 0;
+  for (const [k, box] of cx.rows) {
+    if (!box.classList.contains('line') || box.matches('h2.section')) continue;
+    const had = box.querySelector(':scope > .jumpkey.lkey');
+    const letter = letterAt(cx.ui, cx.page, k);
+    if (had && had.textContent === letter) continue;
+    if (had) had.remove();
+    if (!letter) continue;
+    box.prepend(el('span', 'jumpkey lkey', letter));
+    box.style.setProperty('--key-x', (box.getBoundingClientRect().left - col) + 'px');
   }
 }
 

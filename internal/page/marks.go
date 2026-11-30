@@ -257,7 +257,10 @@ type Marked struct {
 // line" walks through. Hidden lines are left out unless showHidden, and
 // so is what is inside an Ask. A Fold's or an Item's own mark here is
 // only its own unread; what it holds counts on its own.
-func (b *Board) Lines(showHidden bool) []Marked {
+func (b *Board) Lines(showHidden bool) []Marked { return b.linesIn(b.Report.Nodes, showHidden) }
+
+// linesIn is Lines of the report's lines ns (and what they hold).
+func (b *Board) linesIn(top []*report.Node, showHidden bool) []Marked {
 	var out []Marked
 	var rec func(ns []*report.Node, folds []*report.Node)
 	rec = func(ns []*report.Node, folds []*report.Node) {
@@ -291,7 +294,7 @@ func (b *Board) Lines(showHidden bool) []Marked {
 			}
 		}
 	}
-	rec(b.Report.Nodes, nil)
+	rec(top, nil)
 	return out
 }
 
