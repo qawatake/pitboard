@@ -2,6 +2,7 @@ package viewer
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
 	"time"
 
@@ -10,7 +11,8 @@ import (
 )
 
 // g goes to a place in the report: each notice, each Section, each
-// top-level Fold and each marked line (space's) gets a letter (a to z but
+// top-level Fold and each marked line (including closed parents showing
+// a child's mark) gets a letter (a to z but
 // g, from the top of the report, on screen or not; past the 25th none). The letter is drawn at the head of its row (the
 // cursor's column) when it is on screen, and the hints line lists them.
 // The letters are given when g is pressed and stay until it is left: a
@@ -23,7 +25,20 @@ func (a *app) jumpTargets(pv *view) []page.Jump {
 	if pv == nil || a.st == nil || a.b.NoSession || pv.Missing {
 		return nil
 	}
-	return a.b.Jumps(pv.showHidden)
+	return slices.DeleteFunc(a.b.Jumps(pv.showHidden), func(j page.Jump) bool {
+		if !j.ClosedOnly {
+			return false
+		}
+		if pv.open[j.Node.Key] {
+			return true
+		}
+		for _, f := range j.Folds {
+			if !pv.open[f.Key] {
+				return true
+			}
+		}
+		return false
+	})
 }
 
 // jumpLetter is the letter of the i-th place: a to z, skipping g (g in

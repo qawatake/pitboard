@@ -303,8 +303,7 @@ func TestCommentAnswersAsk(t *testing.T) {
 	}
 }
 
-// A Look in an Item is one place of g's, its first line (opened to, the
-// Item with it), not the Item; past MaxJumps, places have no letter.
+// A Look in an Item contributes its closed parent and the first line of the Look.
 func TestJumpsLookAndPast25(t *testing.T) {
 	var src strings.Builder
 	src.WriteString("<Item id=\"lk\">中に\n<Look>\n- 一\n- 二\n</Look>\n</Item>\n")
@@ -312,10 +311,13 @@ func TestJumpsLookAndPast25(t *testing.T) {
 		fmt.Fprintf(&src, "<Item id=\"m%d\" look=\"y\">印%d</Item>\n", i, i)
 	}
 	p := open(t, src.String()).Page(false)
-	if len(p.Jumps) != 31 {
+	if len(p.Jumps) != 32 {
 		t.Fatalf("%d places", len(p.Jumps))
 	}
-	if j := p.Jumps[0]; j.Title != "一" || !j.Line || j.Letter != "a" || !slices.Equal(j.Open, []string{"lk"}) || j.Key != j.To {
+	if j := p.Jumps[0]; j.Key != "lk" || !j.ClosedOnly || !j.Line || j.Letter != "a" {
+		t.Errorf("closed Item %+v", j)
+	}
+	if j := p.Jumps[1]; j.Title != "一" || j.ClosedOnly || !j.Line || j.Letter != "b" || !slices.Equal(j.Open, []string{"lk"}) || j.Key != j.To {
 		t.Errorf("the Look %+v", j)
 	}
 	if p.Jumps[24].Letter != "z" || p.Jumps[25].Letter != "" {
