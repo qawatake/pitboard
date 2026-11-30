@@ -99,10 +99,12 @@
 //              does after the mark is read meanwhile; past 25 no letter,
 //              one "… +N" with those the bar leaves out; g 飛ぶ with only
 //              a marked line
+//   title      board and index tab titles on navigation and live report changes
 //   writes     the page's own writes (an answer, a comment) carry the
 //              server's Origin and go through (the server takes a change
 //              only with it), at 127.0.0.1 and at localhost
 
+import { titleBoard, checkTitle } from './web-probe-title.mjs';
 import { spawn, execFileSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, rmdirSync, writeFileSync, appendFileSync, readFileSync, readdirSync, existsSync, rmSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -135,6 +137,7 @@ function findChrome() {
 
 const items = (n, p = '項目', id = 'i', from = 0) => Array.from({ length: n }, (_, j) => { const i = from + j; return `<Item id="${id}${i}">${p} ${String(i).padStart(2, '0')}</Item>`; }).join('\n');
 const boards = {
+  title: titleBoard,
   list: `<Title>一覧</Title>
 
 <Section title="節">
@@ -568,6 +571,7 @@ function check(name, ok, detail) {
   else log(`ok   ${name}${detail ? ': ' + detail : ''}`);
 }
 const tests = {};
+tests.title = () => checkTitle({ call, ev, sleep, check, reportOf, urlOf });
 
 tests.column = async () => {
   await open('list', 1280, 700);
