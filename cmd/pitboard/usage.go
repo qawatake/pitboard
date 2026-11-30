@@ -112,6 +112,7 @@ Writing report.md:
   level), with inline Markdown (` + "`code`" + `, **bold**, [title](url));
   [text](#id) is a jump to the row with that id. Attributes are name="value";
   write " as &quot;. (Tags and text in full: pitboard help format.)
+  Mark words by meaning with <kbd>cmd+2</kbd>, <ok>, <warn>, <bad>, <quiet>.
 
     <Title>Build the minimal pitboard</Title>
 
@@ -300,6 +301,18 @@ Text (paragraphs, an Item's contents, text in a Section or Fold):
     **...** alone on a line       a small heading (a blank line above it)
     two spaces or \ at the end    a line break (the next line is not joined)
     ` + "`code`" + `, **bold**              inline Markdown
+    <kbd>cmd+2</kbd>              a key to press, bold teal, kept together
+    <ok>passed</ok>               good or passed (green)
+    <warn>take care</warn>        needs attention (yellow)
+    <bad>failed</bad>             failed or broken (red)
+    <quiet>as before</quiet>      an aside (faint)
+                                  Say the meaning in words too. Use paired
+                                  lowercase tags around plain text on one line.
+                                  Unknown or mismatched tags, nesting, < inside,
+                                  or combining with bold or a link are shown
+                                  as written; check warns. Code stays literal.
+                                  Done and hidden rows and headings keep their
+                                  own color. Expanded body text uses the marks.
     [text](#id)                   a jump: to the row with that id (an Item,
                                   Ask, Door, Notice or Fold of this report;
                                   check refuses one no row has). In a title
