@@ -94,3 +94,18 @@ func (b *Board) Jumps(showHidden bool) []Jump {
 	}
 	return out
 }
+
+// CommentGoRefusal explains why a comment cannot be followed to its line.
+func (b *Board) CommentGoRefusal(t *board.Thought, showHidden bool) string {
+	if t.ID == "" {
+		return MsgGoNoLine
+	}
+	f, ok := b.Follow(t.ID)
+	if !ok {
+		return MsgGoGone
+	}
+	if f.Hidden && !showHidden {
+		return MsgLinkHidden
+	}
+	return ""
+}

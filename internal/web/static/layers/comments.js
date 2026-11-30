@@ -12,7 +12,7 @@
 
 import { el, plain } from '../dom.js';
 import { panelRow } from '../parts/comment.js';
-import { found, index, panelOrder, searching, shownComments } from '../state.js';
+import { found, panelOrder, searching, shownComments } from '../state.js';
 
 // open is how many comments the AI has not settled (コメント N).
 export const open = (page) => ((page && page.Comments) || []).filter((c) => !c.Finished).length;
@@ -42,10 +42,9 @@ export function draw(cx, cpage) {
   else if (!cs.length) out.push(el('p', 'msg quiet', cx.words('noFound')));
   // Said once for all, not under each comment.
   if (cs.some((c) => c.Note === cx.words('notSent'))) out.push(el('p', 'cnote quiet', cx.words('notSent')));
-  const byTarget = index(cx.page).byTarget;
   for (const c of cs) {
     const key = '#l:' + c.N;
-    const r = panelRow(cx, c, key, !!(c.Target && byTarget.has(c.Target)), f && f.Hits[c.N]);
+    const r = panelRow(cx, c, key, !c.GoRefusal, f && f.Hits[c.N]);
     cx.rows.set(key, r);
     out.push(r);
   }

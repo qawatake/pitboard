@@ -259,7 +259,7 @@ func (a *app) enter(pv *view) {
 // ---- the comments screen ----
 
 // handleList is the keys on the comments screen: j k move, enter opens
-// the comment (its whole text and what the AI wrote) and closes it, g goes
+// the comment (its whole text and what the AI wrote) and closes it, o goes
 // to its line in the report, e x rewrite and take it back, / searches,
 // l tab q esc go back to the report (esc first shows every comment again
 // when the list is narrowed).
@@ -287,7 +287,11 @@ func (a *app) handleList(k key) (quit bool) {
 		a.ltop, a.lfollow = max(a.ltop+scrollKey(k, a.t.h), 0), false
 	case k.name == "enter" && len(ts) > 0 && a.lcurShown:
 		a.lopen[ts[i].N] = !a.lopen[ts[i].N]
-	case k.r == 'g' && len(ts) > 0 && a.lcurShown:
+	case k.r == 'g' && len(ts) > 0:
+		a.jumping, a.jumpAt = true, keyTime(k)
+	case k.r == 'G':
+		a.listEdge(1)
+	case k.r == 'o' && len(ts) > 0 && a.lcurShown:
 		a.goToComment(ts[i])
 	case k.r == 'x' && len(ts) > 0 && a.lcurShown:
 		a.retract(ts, ts[i].N, func(n int) { a.lcur, a.lfollow = n, true })
@@ -299,6 +303,23 @@ func (a *app) handleList(k key) (quit bool) {
 		a.wake()
 	}
 	return false
+}
+
+// listEdge selects an end of the filtered list. draw aligns the comment
+// after the space available for the list and its hints is known.
+func (a *app) listEdge(d int) {
+	ts := a.listed()
+	if len(ts) == 0 {
+		return
+	}
+	n := ts[0].N
+	if d > 0 {
+		n = ts[len(ts)-1].N
+	}
+	if n != a.lcur {
+		a.tauto, a.tautoAt = n, time.Time{}
+	}
+	a.lcur, a.ledge, a.lfollow = n, d, false
 }
 
 // listMove is j (d 1) and k (-1) on the comments screen: the cursor to
@@ -326,7 +347,12 @@ func (a *app) listMove(d int) {
 // then waits settleDelay before x works on it, so x pressed twice does not
 // take back a thought the person has not seen. u undoes it.
 func (a *app) retract(order []*board.Thought, n int, move func(n int)) {
-	if !a.canWrite() || a.tsettling(n) {
+	if !a.canWrite() {
+		return
+	}
+	if a.tsettling(n) {
+		a.msg = page.MsgSettlingRetract
+		a.tauto = 0 // a second x on this comment confirms it
 		return
 	}
 	msg, err := a.b.Retract(n)

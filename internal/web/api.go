@@ -260,6 +260,7 @@ type Cur struct {
 	How string
 	// Ago is how long ago it became the cursor's line, in ms.
 	Ago int
+	At  float64 // browser time of placement, to distinguish repeat visits to a comment
 	// Sel is the line's Token when it became the cursor's ("": Seen).
 	Sel string
 	// Open says whether the line is open (an Ask's options shown).
@@ -429,8 +430,12 @@ func (t *tab) act(a Act) Result {
 		// A comment the page just moved the cursor to (after x) waits, as
 		// a line does: x pressed twice takes back only the first.
 		if (page.Touch{Auto: a.Cur.How == "app", Shown: time.Duration(max(a.Cur.Ago, 0)) * time.Millisecond}).Settling() {
-			return Result{}
+			if t.retractAgain != a.N || t.retractAt != a.Cur.At {
+				t.retractAgain, t.retractAt = a.N, a.Cur.At
+				return Result{Message: page.MsgSettlingRetract}
+			}
 		}
+		t.retractAgain = 0
 		return res(b.Retract(a.N))
 	case "readall":
 		return res(b.ReadAll("A (すべて読んだことにする)"))

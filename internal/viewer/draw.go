@@ -2,6 +2,7 @@ package viewer
 
 import (
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/qawatake/pitboard/internal/report"
@@ -114,6 +115,12 @@ func (a *app) draw() {
 		}
 		h := max(a.t.h-guess, 1)
 		*top, *follow = top0, follow0
+		if a.onComments() && !a.help && a.ledge != 0 && ci >= 0 {
+			*top = 0
+			if a.ledge > 0 {
+				*top = min(ci, a.lends[a.lcur]-off-h)
+			}
+		}
 		if ci >= 0 && *follow {
 			*follow = false
 			// The whole of the cursor's line (a wrapped title) comes into
@@ -155,6 +162,12 @@ func (a *app) draw() {
 	if cur != nil {
 		a.top().atEnd = *top+h >= len(rows)
 		a.top().viewH, a.top().rowCount = h, len(rows)
+	}
+	if a.onComments() && !a.help && a.ledge != 0 {
+		a.ledge = 0
+		if *top != top0 {
+			a.tauto, a.tautoAt = a.lcur, time.Time{}
+		}
 	}
 	if a.tauto != 0 {
 		on, shown := 0, true

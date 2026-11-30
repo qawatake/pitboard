@@ -456,11 +456,13 @@ function toEdge(d) {
     const end = Math.max(scroller.scrollHeight - scroller.clientHeight, 0);
     const r = d > 0 && lineEl(key);
     if (!r) return d < 0 ? 0 : end;
-    const head = r.getBoundingClientRect().top - view().top + scroller.scrollTop;
-    return Math.max(Math.min(end, Math.round(head)), 0);
+    const rect = r.getBoundingClientRect();
+    const visible = view();
+    const offset = ui.panel && rect.height <= visible.h ? rect.bottom - visible.bottom : rect.top - visible.top;
+    return Math.max(Math.min(end, Math.round(scroller.scrollTop + offset)), 0);
   };
   if (ui.cur === key && Math.abs(scroller.scrollTop - y()) <= 1) return;
-  ui = S.remember(ui, scroller.scrollTop);
+  if (!ui.panel) ui = S.remember(ui, scroller.scrollTop);
   setCursor(key, 'app', true);
   scroller.scrollTop = y();
 }
@@ -586,14 +588,10 @@ function findKey(e) {
 
 function goToComment(n) {
   const c = S.commentOf(page, n);
-  const key = c && S.index(page).byTarget.get(c.Target);
-  if (!key) return;
+  if (!c) return;
+  if (c.GoRefusal) { say(c.GoRefusal, 'need'); return; }
   closePanel(false);
-  const up = (S.index(page).parents.get(key) || []).filter((k) => !S.isOpen(ui, S.index(page).things.get(k)));
-  if (up.length) set(S.setOpen(ui, up));
-  setCursor(key, 'person');
-  const r = memo.rows.get(key);
-  if (r) r.scrollIntoView({ block: 'center' });
+  followLink(c.Target);
 }
 
 // ---- actions ----
@@ -623,7 +621,7 @@ async function pressOnce(k) {
 }
 
 async function retract(n) {
-  const r = await act('retract', { N: n, Cur: { How: ui.how, Ago: Math.round(now() - ui.at) } });
+  const r = await act('retract', { N: n, Cur: { How: ui.how, At: ui.at, Ago: Math.round(now() - ui.at) } });
   if (r && r.OK) { ui = { ...ui, going: ui.cur }; await refresh(); }
   focusCur();
 }
@@ -806,7 +804,7 @@ function doAct(what, key) {
     case 'keys': openHelp(); break;
     case 'edit': { const c = S.cursorComment(page, ui); if (c) editComment(c.N); break; }
     case 'retract': { const c = S.cursorComment(page, ui); if (c) retract(c.N); break; }
-    case 'go': { const c = S.cursorComment(page, ui); if (c) goToComment(c.N); break; }
+    case 'go': { if (ui.mode === 'goto') set(S.endGoto(ui)); const c = S.cursorComment(page, ui); if (c) goToComment(c.N); break; }
     case 'comments': openPanel(); break;
     case 'report': if (ui.mode !== 'editor') closePanel(); break;
     case 'find': case 'found': openFind(); break;
@@ -837,13 +835,20 @@ function run(it, e) {
   e.preventDefault();
   clear('key');
   switch (it.do) {
+    case 'commentGoto':
+      // The keyboard intent already checked the deadline at keydown.
+      set(S.endGoto(ui));
+      if (it.act === 'top') toEdge(-1);
+      else if (it.act === 'go') toggle(ui.cur);
+      else focusCur();
+      return;
     case 'goto': {
       const l = S.linkOf(page, ui, it.key);
       const t = S.jumpOf(ui, page, it.key);
       set(S.endGoto(ui));
       if (it.late) focusCur(); // g after the time for g g: it only leaves
-      else if (it.key === '-') goBack();
       else if (it.key === 'g') toEdge(-1);
+      else if (it.key === '-') goBack();
       else if (l) goLink(l);
       else if (t) goTo(t);
       else focusCur();

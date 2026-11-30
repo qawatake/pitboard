@@ -5,6 +5,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/qawatake/pitboard/internal/board"
 	"github.com/qawatake/pitboard/internal/page"
@@ -132,10 +133,10 @@ func TestCommentsScreen(t *testing.T) {
 		t.Errorf("cursor:\n%s", s)
 	}
 	// Its continuation rows start where the text starts.
-	if r := rowOf(ls, "とても長いコメント"); r >= 0 && width(ls[r+1]) - width(strings.TrimLeft(ls[r+1], " ")) != width(ls[r][:strings.Index(ls[r], "とても")]) {
+	if r := rowOf(ls, "とても長いコメント"); r >= 0 && width(ls[r+1])-width(strings.TrimLeft(ls[r+1], " ")) != width(ls[r][:strings.Index(ls[r], "とても")]) {
 		t.Errorf("not aligned:\n%s", s)
 	}
-	if s := hintLine(a); s != "      enter 開く  g 行へ  e 直す  x 取り消す  l 報告へ  s 送る  m 書く  ? キー" {
+	if s := hintLine(a); s != "      enter 開く  o 行へ  e 直す  x 取り消す  l 報告へ  s 送る  m 書く  ? キー" {
 		t.Errorf("hints %q", s)
 	}
 	// enter opens the whole text and what the AI wrote in full.
@@ -146,9 +147,9 @@ func TestCommentsScreen(t *testing.T) {
 	if a.lcur != 2 {
 		t.Fatalf("lcur %d", a.lcur)
 	}
-	// Room for / 探す too (the first to go: it went with g on the line).
+	// Room for / 探す too (the first to go: it went with o on the line).
 	if s := hintLine(a); s != "      enter 開く  e 直す  x 取り消す  / 探す  l 報告へ  s 送る  m 書く  ? キー" {
-		t.Errorf("no line, no g: %q", s)
+		t.Errorf("no line, no o: %q", s)
 	}
 	a.handle(key{name: "enter"})
 	a.render()
@@ -160,7 +161,7 @@ func TestCommentsScreen(t *testing.T) {
 	}
 	// Nothing is recorded on a comment by other letters.
 	n := len(st.Events())
-	for _, r := range "ycHao" {
+	for _, r := range "ycHab" {
 		a.handle(key{r: r})
 	}
 	if len(st.Events()) != n {
@@ -168,10 +169,10 @@ func TestCommentsScreen(t *testing.T) {
 	}
 }
 
-// g goes to the comment's line in the report: the Folds around it open,
+// o goes to the comment's line in the report: the Folds around it open,
 // the cursor on it. A comment on no line, a line gone, or a hidden one
 // stays, and says why.
-func TestGGoesToTheCommentsLine(t *testing.T) {
+func TestOGoesToTheCommentsLine(t *testing.T) {
 	st := testStore(t)
 	os.WriteFile(st.ReportPath(), []byte(`<Item id="top">上の行</Item>
 <Fold title="中">
@@ -207,10 +208,10 @@ func TestGGoesToTheCommentsLine(t *testing.T) {
 	for _, c := range tries {
 		a.lcur, a.lfollow = c.n, true
 		a.render()
-		if strings.Contains(hintLine(a), "g 行へ") {
-			t.Errorf("%d: g offered: %q", c.n, hintLine(a))
+		if strings.Contains(hintLine(a), "o 行へ") {
+			t.Errorf("%d: o offered: %q", c.n, hintLine(a))
 		}
-		a.handle(key{r: 'g'})
+		a.handle(key{r: 'o'})
 		a.render()
 		if a.view != viewComments || a.msg != c.msg {
 			t.Errorf("%d: view %d msg %q, want %q", c.n, a.view, a.msg, c.msg)
@@ -222,10 +223,10 @@ func TestGGoesToTheCommentsLine(t *testing.T) {
 	}
 	a.lcur, a.lfollow = 1, true
 	a.render()
-	a.handle(key{r: 'g'})
+	a.handle(key{r: 'o'})
 	a.render()
 	if a.view != viewReport || pv.nodeAt(pv.cur) == nil || pv.nodeAt(pv.cur).ID != "deep" || !pv.curShown {
-		t.Fatalf("g: view %d cursor %q shown %v", a.view, pv.cur, pv.curShown)
+		t.Fatalf("o: view %d cursor %q shown %v", a.view, pv.cur, pv.curShown)
 	}
 	if s := shown(a); !strings.Contains(s, "> ") || !strings.Contains(s, "奥の行") {
 		t.Errorf("the Fold did not open:\n%s", s)
@@ -333,8 +334,8 @@ func TestCommentsScreenScrolls(t *testing.T) {
 	}
 }
 
-// g reaches a Fold without an id: its comments go by its title.
-func TestGGoesToAFoldWithoutID(t *testing.T) {
+// o reaches a Fold without an id: its comments go by its title.
+func TestOGoesToAFoldWithoutID(t *testing.T) {
 	st := testStore(t)
 	os.WriteFile(st.ReportPath(), []byte("<Item id=\"top\">上の行</Item>\n<Fold title=\"外\">\n<Fold title=\"題なしの内\">\n<Item id=\"deep\">奥</Item>\n</Fold>\n</Fold>\n"), 0o644)
 	st.Append(board.Event{Op: "thought", ID: "Fold|title=題なしの内", Title: "題なしの内", Text: "内へ"})
@@ -346,13 +347,13 @@ func TestGGoesToAFoldWithoutID(t *testing.T) {
 	if s := listText(a); !strings.Contains(s, "← 題なしの内") {
 		t.Fatalf("comments screen:\n%s", s)
 	}
-	if s := hintLine(a); !strings.Contains(s, "g 行へ") {
+	if s := hintLine(a); !strings.Contains(s, "o 行へ") {
 		t.Errorf("hints %q", s)
 	}
-	a.handle(key{r: 'g'})
+	a.handle(key{r: 'o'})
 	a.render()
 	if n := pv.nodeAt(pv.cur); a.view != viewReport || n == nil || n.Text != "題なしの内" || !pv.curShown {
-		t.Fatalf("g: view %d cursor %q msg %q", a.view, pv.cur, a.msg)
+		t.Fatalf("o: view %d cursor %q msg %q", a.view, pv.cur, a.msg)
 	}
 }
 
@@ -375,5 +376,103 @@ func TestRetractKeyStaysWhenOpened(t *testing.T) {
 		if s := hintLine(a); !strings.Contains(s, "x 取り消す") || !strings.Contains(s, "l 報告へ") {
 			t.Errorf("open %v: hints %q", open, s)
 		}
+	}
+}
+
+func TestCommentEdgesAndRetract(t *testing.T) {
+	clk := useStepClock(t)
+	st := testStore(t)
+	for i := range 14 {
+		text := "other"
+		if i%2 == 0 {
+			text = "match"
+		}
+		st.Append(board.Event{Op: "thought", ID: "hook", Text: text})
+	}
+	st.Append(board.Event{Op: "settle", Thought: 5, Value: "done", Text: "done"})
+	a := testApp(t, st)
+	a.t.h = 9
+	a.find = "match"
+	press := func(k key) { a.handle(k); a.render() }
+	ch := func(r rune) { press(key{r: r}) }
+	ch('l')
+	first, last := a.listed()[0].N, a.listed()[len(a.listed())-1].N
+	if last != 5 {
+		t.Fatalf("last filtered comment = %d", last)
+	}
+	ch('G')
+	if a.lcur != last || !a.lcurShown || !a.tsettling(last) || len(a.top().back) != 0 {
+		t.Fatalf("G: cursor %d, shown %v, guard %v, history %v", a.lcur, a.lcurShown, a.tsettling(last), a.top().back)
+	}
+	for _, k := range []key{{name: "esc"}, {r: '/'}, {r: 'j'}, {r: 'G'}, {r: 'x'}, {r: 'e'}, {r: '-'}, {r: '1'}} {
+		ch('g')
+		if hints := plainLines(a.bottomLines(0)); !strings.Contains(hints, "g 先頭  o 行へ") {
+			t.Fatalf("goto hints: %q", hints)
+		}
+		press(k)
+		if a.jumping || a.find != "match" || a.in != nil || a.finding != nil || a.lcur != last {
+			t.Fatalf("g %+v changed the list", k)
+		}
+	}
+	ch('g')
+	clk.add(page.TopWithin + time.Millisecond)
+	if hasTop(a) {
+		t.Fatal("expired top still offered")
+	}
+	ch('g')
+	if a.lcur != last || a.jumping {
+		t.Fatal("late gg moved")
+	}
+	ch('g')
+	clk.add(page.TopWithin)
+	ch('g')
+	if a.lcur != first || a.ltop > 1 || !a.tsettling(first) {
+		t.Fatalf("gg: cursor %d, top %d", a.lcur, a.ltop)
+	}
+	ch('x')
+	if a.msg != page.MsgSettlingRetract || a.lcur != first {
+		t.Fatalf("guard: %q, cursor %d", a.msg, a.lcur)
+	}
+	ch('x')
+	if a.lcur == first || !a.tsettling(a.lcur) {
+		t.Fatal("confirmed x did not retract and guard the next comment")
+	}
+	ch('G')
+	ch('g')
+	ch('g')
+	if !a.tsettling(a.lcur) {
+		t.Fatal("gg did not rearm the guard")
+	}
+	ch('e')
+	if a.in == nil {
+		t.Fatal("guard blocked e")
+	}
+}
+
+func TestCommentEdgeTallAndEmpty(t *testing.T) {
+	st := testStore(t)
+	st.Append(board.Event{Op: "thought", Text: strings.Repeat("long line\n", 24)})
+	st.Append(board.Event{Op: "thought", Text: "short"})
+	a := testApp(t, st)
+	a.t.h = 9
+	press := func(k key) { a.handle(k); a.render() }
+	press(key{r: 'l'})
+	press(key{r: 'G'})
+	press(key{name: "enter"})
+	press(key{r: 'G'})
+	rows := a.listRows()
+	if !rows[a.ltop].isCur {
+		t.Fatal("head of tall last comment is not at the top")
+	}
+	a.tauto = 0
+	press(key{r: 'G'})
+	if a.tauto != 0 {
+		t.Fatal("G at aligned edge rearmed the guard")
+	}
+	a.find = "missing"
+	press(key{r: 'g'})
+	press(key{r: 'G'})
+	if a.jumping || a.ledge != 0 {
+		t.Fatal("empty results entered goto or moved")
 	}
 }

@@ -61,7 +61,7 @@ export function items(cx) {
     out.push(w, key(cx, fk[1]));
   }
   if (c) {
-    if (c.Target && index(page).byTarget.has(c.Target)) out.push(key(cx, { Do: 'go', Key: 'enter', Word: cx.words("go") }));
+    if (!c.GoRefusal) out.push(key(cx, { Do: 'go', Key: 'enter', Word: cx.words("go") }));
     for (const h of page.Comment || []) out.push(key(cx, h));
   }
   // The search, with two comments or more: the first key to go.
@@ -196,7 +196,7 @@ export function fit(foot) {
 
 const at = (cur, extra) => ({ cur, ...extra });
 
-export const covers = {"mode": {"normal": ["an Item: enter c x, space g, s m ?"]}, "action": {"Options": ["an open Ask: its options"], "Comment": ["an Item: enter c x, space g, s m ?"], "Hide": ["a list line: x, and room for u 元に戻す, space 次へ"], "Read": ["unread: r 読んだ"]}, "hint": {"undo": ["after an act in this tab: u 元に戻す"], "open": ["an Item: enter c x, space g, s m ?"], "close": ["an open Item: enter 閉じる"], "read": ["unread: r 読んだ"], "answer": ["an open Ask: its options"], "clear": ["an answered Ask: esc 答えを消す"], "wait": ["placed by the page: j k 動かすと…"], "comment": ["an Item: enter c x, space g, s m ?"], "hide": ["a list line: x, and room for u 元に戻す, space 次へ"], "next": ["a list line: x, and room for u 元に戻す, space 次へ"], "jump": ["an Item: enter c x, space g, s m ?"], "send": ["an Item: enter c x, space g, s m ?"], "write": ["an Item: enter c x, space g, s m ?"], "keys": ["an Item: enter c x, space g, s m ?"], "link": ["a line with one jump: g 1 → where it goes"], "back": ["after a jump: g - ← 戻る"], "comments": ["an Item: enter c x, space g, s m ?"]}, "refusal": {"back": ["refusal: back"], "changed": ["refusal: changed"], "emptyComment": ["refusal: emptyComment"], "goGone": ["refusal: goGone"], "goNoLine": ["refusal: goNoLine"], "linkHidden": ["refusal: linkHidden"], "moved": ["refusal: moved"], "noHide": ["refusal: noHide"], "noMarked": ["refusal: noMarked"], "placedAnswer": ["refusal: placedAnswer"], "placedClear": ["refusal: placedClear"], "settlingClear": ["refusal: settlingClear"], "settlingHide": ["refusal: settlingHide"], "settlingReact": ["refusal: settlingReact"], "settlingShow": ["refusal: settlingShow"], "tooLong": ["refusal: tooLong"]}};
+export const covers = {"mode": {"normal": ["an Item: enter c x, space g, s m ?"]}, "action": {"Options": ["an open Ask: its options"], "Comment": ["an Item: enter c x, space g, s m ?"], "Hide": ["a list line: x, and room for u 元に戻す, space 次へ"], "Read": ["unread: r 読んだ"]}, "hint": {"undo": ["after an act in this tab: u 元に戻す"], "open": ["an Item: enter c x, space g, s m ?"], "close": ["an open Item: enter 閉じる"], "read": ["unread: r 読んだ"], "answer": ["an open Ask: its options"], "clear": ["an answered Ask: esc 答えを消す"], "wait": ["placed by the page: j k 動かすと…"], "comment": ["an Item: enter c x, space g, s m ?"], "hide": ["a list line: x, and room for u 元に戻す, space 次へ"], "next": ["a list line: x, and room for u 元に戻す, space 次へ"], "jump": ["an Item: enter c x, space g, s m ?"], "send": ["an Item: enter c x, space g, s m ?"], "write": ["an Item: enter c x, space g, s m ?"], "keys": ["an Item: enter c x, space g, s m ?"], "link": ["a line with one jump: g 1 → where it goes"], "back": ["after a jump: g - ← 戻る"], "comments": ["an Item: enter c x, space g, s m ?"]}, "refusal": {"back": ["refusal: back"], "changed": ["refusal: changed"], "emptyComment": ["refusal: emptyComment"], "goGone": ["refusal: goGone"], "goNoLine": ["refusal: goNoLine"], "linkHidden": ["refusal: linkHidden"], "moved": ["refusal: moved"], "noHide": ["refusal: noHide"], "noMarked": ["refusal: noMarked"], "placedAnswer": ["refusal: placedAnswer"], "placedClear": ["refusal: placedClear"], "settlingClear": ["refusal: settlingClear"], "settlingHide": ["refusal: settlingHide"], "settlingReact": ["refusal: settlingReact"], "settlingRetract": ["refusal: settlingRetract"], "settlingShow": ["refusal: settlingShow"], "tooLong": ["refusal: tooLong"]}};
 
 export const differences = {"message": ["a message"], "sent": ["sent"]};
 
@@ -228,6 +228,7 @@ export const variants = [
   { name: 'refusal: noMarked', ui: at('hook'), refusal: 'noMarked' },
   { name: 'refusal: placedAnswer', ui: at('hook'), refusal: 'placedAnswer' },
   { name: 'refusal: settlingHide', ui: at('hook'), refusal: 'settlingHide' },
+  { name: 'refusal: settlingRetract', fixture: 'comments', ui: { panel: true, mode: 'comments', cur: '#l:first' }, refusal: 'settlingRetract' },
   { name: 'refusal: settlingReact', ui: at('hook'), refusal: 'settlingReact' },
   { name: 'refusal: placedClear', ui: at('hook'), refusal: 'placedClear' },
   { name: 'refusal: settlingClear', ui: at('hook'), refusal: 'settlingClear' },

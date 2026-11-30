@@ -40,6 +40,11 @@ export function intentOf(e, ui, page, now) {
   const onButton = tg.tagName === 'BUTTON' && !(tg.dataset && tg.dataset.nav);
   // While g waits, a second g goes to the top only soon after the first
   // (page.TopWithin); later it leaves, as a key nothing has (late).
+  if (ui.mode === 'goto' && ui.panel) {
+    if (k === 'o') return { do: 'commentGoto', act: 'go' };
+    if (k === 'g' && topLeft(ui, page, now)) return { do: 'commentGoto', act: 'top' };
+    return { do: 'commentGoto', act: 'endGoto' };
+  }
   if (ui.mode === 'goto') return k === 'g' && !topLeft(ui, page, now) ? { do: 'goto', key: k, late: true } : { do: 'goto', key: k };
   switch (k) {
     // j k move the cursor's line; ↑ ↓ are the browser's (the page
@@ -59,15 +64,8 @@ export function intentOf(e, ui, page, now) {
     case 'm': return { do: 'write' };
     case 'H': return ui.panel ? null : { do: 'showHidden' };
     case 'A': return ui.panel ? null : { do: 'readAll' };
-    // G goes to the report's last line (g g to its first: goto). Never
-    // the server's guard (no option has an upper-case key); nothing on
-    // the comments page.
-    case 'G': return ui.panel ? null : { do: 'edge', d: 1 };
-    // On the comments page, g goes to the comment's line (as the
-    // terminal's comments screen; enter does too: the page shows each
-    // whole).
+    case 'G': return ui.panel && (ui.mode !== 'comments' || !canGoto(ui, page)) ? null : { do: 'edge', d: 1 };
     case 'g':
-      if (ui.panel) return cursorComment(page, ui) ? { do: 'toggle' } : null;
       return canGoto(ui, page) ? { do: 'startGoto' } : null;
     // l goes to the comments page and back to the report (the
     // terminal's l, its two screens), as the bar's コメント N / ← 報告.
@@ -100,6 +98,7 @@ export function intentOf(e, ui, page, now) {
   }
   const c = cursorComment(page, ui);
   if (c) {
+    if (k === 'o' && ui.mode === 'comments') return { do: 'toggle' };
     if (k === 'e') return { do: 'editComment', n: c.N };
     if (k === 'x') return { do: 'retract', n: c.N };
     return null;

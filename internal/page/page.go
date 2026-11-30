@@ -239,9 +239,10 @@ type Place struct {
 
 // Comment is one of the person's comments, as shown.
 type Comment struct {
-	N      int
-	Text   string // may hold "[Image #N]"
-	Target string // the line it was written on ("" for none)
+	N         int
+	Text      string // may hold "[Image #N]"
+	Target    string // the line it was written on ("" for none)
+	GoRefusal string `json:",omitempty"` // why this comment cannot go to its line
 	// About is that line's title (see Board.About).
 	About string
 	// TitleThen is the line's title when it was written, if it is not
@@ -301,6 +302,7 @@ func (b *Board) Page(showHidden bool) *Page {
 	comments := map[int]*Comment{}
 	for _, t := range b.Pending() {
 		c := b.comment(t)
+		c.GoRefusal = b.CommentGoRefusal(t, showHidden)
 		comments[t.N] = c
 		p.Comments = append(p.Comments, c)
 	}

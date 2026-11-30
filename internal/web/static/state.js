@@ -84,12 +84,8 @@ export function index(page) {
 export const comments = (page) => (page && page.Comments) || [];
 export const commentOf = (page, n) => comments(page).find((c) => c.N === n);
 
-// panelOrder is the comments as the comments page lists them: those the AI has not
-// settled first, then the settled; newest first in each.
-export function panelOrder(page) {
-  const cs = [...comments(page)].sort((a, b) => b.N - a.N);
-  return [...cs.filter((c) => !c.Finished), ...cs.filter((c) => c.Finished)];
-}
+// The server supplies Board.Pending order, including settlement order.
+export const panelOrder = comments;
 
 // searching says whether ui.find has a word to look for (spaces alone do
 // not narrow).
@@ -243,7 +239,8 @@ export function closePanel(ui) {
 // canGoto says whether g has anywhere to go: a place, a link of the
 // cursor's line, back, or the top (g g: any line at all).
 export function canGoto(ui, page) {
-  if (ui.panel || !page) return false;
+  if (!page) return false;
+  if (ui.panel) return ui.mode === 'comments' && shownComments(page, ui).length > 0;
   const t = index(page).things.get(ui.cur);
   return !!((page.Jumps || []).length || (t && (t.Links || []).some((l) => l.Num)) || (ui.back || []).length || navKeys(page, ui).length);
 }
@@ -251,8 +248,8 @@ export function canGoto(ui, page) {
 // edgeKey is the report's first line (d -1: its title) or its last (d 1),
 // where g g and G go ('' none). The pinned notices are not among them.
 export function edgeKey(page, ui, d) {
-  if (ui.panel || !page) return '';
-  const keys = navKeys({ ...page, Notices: [] }, ui);
+  if (!page) return '';
+  const keys = navKeys(ui.panel ? page : { ...page, Notices: [] }, ui);
   return (d < 0 ? keys[0] : keys[keys.length - 1]) || '';
 }
 
