@@ -244,6 +244,10 @@ ${items(30)}
 
 段落の文。
 
+<Code>
+${Array.from({ length: 70 }, (_, i) => `画面より高いコードの ${i} 行目`).join('\n')}
+</Code>
+
 - 最上位の箇条
   - 入れ子の箇条
     - さらに入れ子
@@ -899,7 +903,13 @@ tests.stops = async () => {
   // $PROBE_STOPS: more reports to compare on (paths, comma-separated).
   const more = (process.env.PROBE_STOPS || '').split(',').filter(Boolean);
   for (const [name, text] of [['stops', boards.stops], ...more.map((f) => [f, readFileSync(f, 'utf8')])]) {
-    if (name !== 'stops') { writeFileSync(reportOf('stops'), text); await sleep(800); }
+    if (name !== 'stops') {
+      // One that does not pass check would leave the page on the last
+      // good report (and the terminal draw it anyway): say so instead.
+      writeFileSync(reportOf('stops'), text);
+      try { execFileSync(bin, ['check', '-s', ids.stops], { cwd: work, env, stdio: 'pipe' }); } catch (e) { check(`stops ${name}: passes check`, false, `${e.stdout}${e.stderr}`); continue; }
+      await sleep(800);
+    }
     await stopsOn(name);
   }
   writeFileSync(reportOf('stops'), boards.stops);
@@ -912,7 +922,7 @@ async function stopsOn(name) {
     execFileSync('go', ['test', './internal/viewer', '-run', '^TestStopsOf$', '-count=1', '-args', '-stops-report', reportOf('stops'), '-stops-out', out], { cwd: repo, stdio: 'pipe' });
   } catch (e) { check(`stops ${name}: the terminal lists its stops`, false, `${e.stdout}${e.stderr}`); return; }
   const [term0, term1] = readFileSync(out, 'utf8').trim().split('\n--\n').map((x) => x.split('\n'));
-  const CUR = `const c = document.querySelector('.top .row.cur, .board .row.cur, .board .line.cur'); return c ? c.dataset.key || c.dataset.nav || '' : ''`;
+  const CUR = `const c = document.querySelector('.top .row.cur, .board .row.cur, .board .line.cur'); return c ? (c.dataset.key || c.dataset.nav || '').replaceAll('\\n', '\\\\n') : ''`;
   // walk goes from the first line to the last with j, and says where it
   // stopped; open: enter on each line the bar offers to open (not a
   // notice).
@@ -921,9 +931,18 @@ async function stopsOn(name) {
     await key('g'); await key('g');
     for (let i = 0, was = ''; i < 6 && (await ev(CUR)) !== was; i++) { was = await ev(CUR); await key('k', 120); }
     const seen = [];
-    for (let i = 0; i < 400; i++) {
+    for (let i = 0, same = 0; i < 800; i++) {
       const k = await ev(CUR);
-      if (seen.at(-1) === k) break;
+      // j on a line taller than the view reads on (the cursor stays):
+      // the walk ends only when j moves neither the cursor nor the page.
+      if (seen.at(-1) === k) {
+        const s = await state();
+        if (s.top === same || s.top >= s.max - 1) break;
+        same = s.top;
+        await key('j', 120);
+        continue;
+      }
+      same = -1;
       seen.push(k);
       if (open && await ev(`return !!document.querySelector('.board .row.cur:not(.k-notice)') && [...document.querySelectorAll('.foot .hints > *')].some((x) => /^enter\\s*開く/.test(x.textContent.trim()))`)) await key('Enter', 400);
       await key('j', 120);
