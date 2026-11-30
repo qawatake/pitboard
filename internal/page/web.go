@@ -18,7 +18,7 @@ import (
 
 var (
 	kindNames  = []string{"notice", "title", "section", "item", "ask", "option", "door", "fold", "para", "list", "code"}
-	styleNames = []string{"plain", "bold", "code", "link"}
+	styleNames = []string{"plain", "bold", "code", "link", "key", "mark"}
 	toneNames  = []string{"quiet", "need", "move", "normal"}
 	markNames  = []string{"none", "new", "waiting"}
 )

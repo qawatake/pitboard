@@ -32,6 +32,8 @@ export function spans(parent, ss, inButton) {
   for (const s of ss || []) {
     let e;
     switch (s.Style) {
+      case 'key': e = el('kbd', 'inline-key ' + s.Color); break;
+      case 'mark': e = el('span', 'inline-mark ' + s.Color); break;
       case 'bold': e = el('strong', 'b'); break;
       case 'code': e = el('code'); break;
       case 'link':
@@ -53,7 +55,7 @@ export function spans(parent, ss, inButton) {
           e = el('span', 'link');
         }
         break;
-      default: e = document.createDocumentFragment();
+      default: e = s.Literal ? el('span', 'literal-mark') : document.createDocumentFragment();
     }
     s.Text.split('\n').forEach((part, i) => {
       if (i > 0) e.appendChild(el('br'));

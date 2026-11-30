@@ -67,3 +67,30 @@ func TestDoorURLOpensOnlyWhenItMay(t *testing.T) {
 		t.Errorf("javascript: %q", s)
 	}
 }
+
+func TestSemanticMarksInTerminal(t *testing.T) {
+	for tag, color := range map[string]string{"kbd": cYours, "ok": cMove, "warn": cNeed, "bad": cBad, "quiet": cQuiet} {
+		for _, base := range []string{"", dim, bold + cStructure} {
+			src := "<" + tag + ">X</" + tag + ">"
+			for _, body := range []text{inline(src, base), new(app).inline(src, base)} {
+				if body.plain() != "X" {
+					t.Fatalf("drew %q", body.plain())
+				}
+				st := body[0].st
+				if base == "" && (!strings.Contains(st, color) || strings.Contains(st, bold) != (tag == "kbd")) {
+					t.Errorf("%s: %q", tag, st)
+				}
+				if base != "" && (!strings.Contains(st, strings.ReplaceAll(base, bold, "")) || strings.Contains(st, bold) != (tag == "kbd")) {
+					t.Errorf("%s on %q: %q", tag, base, st)
+				}
+			}
+		}
+	}
+	rows := inline("abc<kbd>F 変換</kbd>X", "").wrap(7)
+	if len(rows) != 2 || rows[1].plain() != "F 変換X" {
+		t.Errorf("wrapped inside key: %v", rows)
+	}
+	if got := inline("<kbd>long-key</kbd>", "").wrap(4); len(got) != 1 || got[0].plain() != "lon…" {
+		t.Errorf("oversize key %v", got)
+	}
+}

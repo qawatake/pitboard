@@ -62,17 +62,18 @@ const AtLayout = "2006-01-02 15:04"
 var partNames = []string{"Title", "Section", "Item", "Ask", "Option", "Door", "Fold", "Notice", "Code", "Look"}
 
 var (
-	reOpen     = regexp.MustCompile(`^<([A-Z][A-Za-z0-9]*)((?:\s+[A-Za-z_][A-Za-z0-9_-]*="[^"]*")*)\s*>(.*)$`)
-	reOpenAny  = regexp.MustCompile(`^<([A-Z][A-Za-z0-9]*)`)
-	reAttr     = regexp.MustCompile(`([A-Za-z_][A-Za-z0-9_-]*)="([^"]*)"`)
-	reClose    = regexp.MustCompile(`^</([A-Za-z][A-Za-z0-9]*)>\s*(.*)$`)
-	reTail     = regexp.MustCompile(`^(.*?)</([A-Za-z][A-Za-z0-9]*)>\s*$`)
-	reIDForm   = regexp.MustCompile(`^[a-z0-9-]{1,16}$`)
-	reKeyForm  = regexp.MustCompile(`^[a-z]$`)
-	reTagName  = regexp.MustCompile(`^</?([A-Za-z][A-Za-z0-9]*)`)
-	reNumbered = regexp.MustCompile(`^([0-9]{1,3}\.)\s+(.*)$`)
-	reSubHead  = regexp.MustCompile(`^\*\*[^*]+\*\*$`)
-	reHeadWord = regexp.MustCompile(`^\*\*[^*]+\*\*[:：]`)
+	reOpen      = regexp.MustCompile(`(?s)^<([A-Z][A-Za-z0-9]*)((?:\s+[A-Za-z_][A-Za-z0-9_-]*="[^"]*")*)\s*>(.*)$`)
+	reOpenAny   = regexp.MustCompile(`^<([A-Z][A-Za-z0-9]*)`)
+	reAttr      = regexp.MustCompile(`([A-Za-z_][A-Za-z0-9_-]*)="([^"]*)"`)
+	reClose     = regexp.MustCompile(`^</([A-Za-z][A-Za-z0-9]*)>\s*(.*)$`)
+	reTail      = regexp.MustCompile(`(?s)^(.*?)</([A-Za-z][A-Za-z0-9]*)>\s*$`)
+	inlineClose = regexp.MustCompile(`^</[a-z][a-z0-9-]*>`)
+	reIDForm    = regexp.MustCompile(`^[a-z0-9-]{1,16}$`)
+	reKeyForm   = regexp.MustCompile(`^[a-z]$`)
+	reTagName   = regexp.MustCompile(`^</?([A-Za-z][A-Za-z0-9_-]*)`)
+	reNumbered  = regexp.MustCompile(`(?s)^([0-9]{1,3}\.)[ \t]+(.*)$`)
+	reSubHead   = regexp.MustCompile(`^\*\*[^*]+\*\*$`)
+	reHeadWord  = regexp.MustCompile(`^\*\*[^*]+\*\*[:：]`)
 )
 
 // maxNotices is how many Notice parts a report may have.
@@ -134,7 +135,8 @@ type reportParser struct {
 	nodes   []*Node
 	// jumps is every jump ([text](#id)) read, with its line: checked
 	// against the ids once the whole report is read.
-	jumps []lineJump
+	jumps    []lineJump
+	warnings []Problem
 }
 
 type lineJump struct {
@@ -200,20 +202,26 @@ func (p *reportParser) add(f *frame, n *Node) {
 // Problem and the rest is still returned. err is set only if the parser
 // itself failed (a bug); it never panics.
 func Parse(src string) (nodes []*Node, probs []Problem, err error) {
+	nodes, probs, _, err = ParseWithWarnings(src)
+	return
+}
+
+// ParseWithWarnings also returns recoverable inline-mark diagnostics for check.
+func ParseWithWarnings(src string) (nodes []*Node, probs, warnings []Problem, err error) {
 	defer func() {
 		if r := recover(); r != nil {
 			nodes, probs, err = nil, nil, fmt.Errorf("could not read the report (pitboard bug): %v", r)
 		}
 	}()
-	nodes, probs = parseReportUnsafe(src)
-	return nodes, probs, nil
+	nodes, probs, warnings = parseReportUnsafe(src)
+	return nodes, probs, warnings, nil
 }
 
-func parseReportUnsafe(src string) ([]*Node, []Problem) {
+func parseReportUnsafe(src string) ([]*Node, []Problem, []Problem) {
 	p := &reportParser{ids: map[string]int{}, root: frame{base: -1}}
 	lines := strings.Split(strings.ReplaceAll(src, "\r\n", "\n"), "\n")
-	for i, raw := range lines {
-		p.line(i+1, raw)
+	for _, line := range markLines(lines) {
+		p.line(line.number, line.text)
 	}
 	for len(p.stack) > 0 {
 		f := p.stack[len(p.stack)-1]
@@ -231,7 +239,8 @@ func parseReportUnsafe(src string) ([]*Node, []Problem) {
 	lookKeys(p.nodes)
 	setDepth(p.nodes, 0)
 	sort.SliceStable(p.probs, func(i, j int) bool { return p.probs[i].Line < p.probs[j].Line })
-	return p.nodes, p.probs
+	sort.SliceStable(p.warnings, func(i, j int) bool { return p.warnings[i].Line < p.warnings[j].Line })
+	return p.nodes, p.probs, p.warnings
 }
 
 func (p *reportParser) line(no int, raw string) {
@@ -257,19 +266,6 @@ func (p *reportParser) line(no int, raw string) {
 		}
 	}
 
-	for _, l := range Jumps(trim) {
-		p.jumps = append(p.jumps, lineJump{no, l.Target})
-	}
-	// An inline link with no scheme (a relative path) is fine: it does
-	// not open. One with a scheme that cannot be opened is an error.
-	for _, u := range LinkURLs(trim) {
-		switch {
-		case Scheme(u) != "" && !Opens(u):
-			p.errShut(no, u)
-		case Scheme(u) != "" && Unclean(u):
-			p.errUnclean(no, u)
-		}
-	}
 	p.indent = len(raw) - len(strings.TrimLeft(raw, " \t"))
 	p.brk = strings.HasSuffix(raw, "  ") || strings.HasSuffix(trim, "\\")
 	switch {
@@ -278,7 +274,7 @@ func (p *reportParser) line(no int, raw string) {
 		f.para, f.list, f.cols, f.brk = nil, nil, nil, false
 		f.gap = true
 		return
-	case strings.HasPrefix(trim, "</"):
+	case strings.HasPrefix(trim, "</") && !inlineClose.MatchString(trim):
 		m := reClose.FindStringSubmatch(trim)
 		if m == nil {
 			p.errLost(no, "malformed closing tag")
@@ -294,7 +290,7 @@ func (p *reportParser) line(no int, raw string) {
 		return
 	}
 	// A text line may end the part it is in: "title</Item>".
-	if m := reTail.FindStringSubmatch(trim); m != nil {
+	if m := p.partTail(trim); m != nil {
 		p.text(no, m[1])
 		p.close(no, p.partName(no, m[2]))
 		return
@@ -488,6 +484,12 @@ func (p *reportParser) open(no int, raw, trim string) {
 		}
 	}
 	p.add(parent, n)
+	if n.Text != "" {
+		p.checkInline(no, n.Text)
+	}
+	if n.Reason != "" {
+		p.checkInline(no, n.Reason)
+	}
 
 	indent := len(raw) - len(strings.TrimLeft(raw, " \t"))
 	p.stack = append(p.stack, &frame{name: name, n: n, line: no, indent: indent, base: -1})
@@ -532,7 +534,7 @@ func (p *reportParser) openLook(no int, raw, attrText, rest string) {
 		return
 	}
 	p.indent = indent
-	if m := reTail.FindStringSubmatch(rest); m != nil {
+	if m := p.partTail(rest); m != nil {
 		p.text(no, m[1])
 		p.close(no, p.partName(no, m[2]))
 		return
@@ -548,12 +550,28 @@ func (p *reportParser) rest(no int, name, rest string) {
 	if rest == "" {
 		return
 	}
-	if m := reTail.FindStringSubmatch(rest); m != nil {
+	if m := p.partTail(rest); m != nil {
 		p.text(no, m[1])
 		p.close(no, p.partName(no, m[2]))
 		return
 	}
 	p.text(no, rest)
+}
+
+func (p *reportParser) partTail(s string) []string {
+	m := reTail.FindStringSubmatch(s)
+	if m != nil {
+		// An unknown part is transparent, but its own closer still ends it.
+		if canonicalPart(m[2]) != "" {
+			return m
+		}
+		for _, f := range p.stack {
+			if f.name == m[2] {
+				return m
+			}
+		}
+	}
+	return nil
 }
 
 // partName is a part name as written in a closing tag after text
@@ -656,12 +674,14 @@ func (p *reportParser) text(no int, s string) {
 			p.errf(no, "<%s> takes one line of text", f.name)
 		}
 		f.n.Text = joinLines(f.n.Text, s)
+		p.checkInline(no, s)
 		return
 	case (f.name == "Item" || f.name == "Ask" || f.name == "Notice") && !f.titled:
 		if l := p.looking(); l != nil && l.look != nil {
 			p.errf(no, `<Look> wraps the contents of an <%s>, not its title: put look="y" on it instead`, f.name)
 		}
 		f.n.Text, f.titled = s, true
+		p.checkInline(no, s)
 		return
 	case f.name == "Ask":
 		p.errLost(no, "<Ask> holds its question and <Option> parts only")
@@ -672,7 +692,7 @@ func (p *reportParser) text(no int, s string) {
 
 // reInlineLook finds the tags of a Look written inside a line of text
 // (not in a code span: a code span is matched first and skipped).
-var reInlineLook = regexp.MustCompile("`[^`]+`|</?Look>")
+var reInlineLook = regexp.MustCompile("`[^`]+`|</?Look>|" + markTagPattern)
 
 // reListLook is a list line whose text starts with <Look>.
 var reListLook = regexp.MustCompile(`^(-|[0-9]{1,3}\.)\s+<Look>`)
@@ -684,17 +704,33 @@ var reListLook = regexp.MustCompile(`^(-|[0-9]{1,3}\.)\s+<Look>`)
 // without them and how many opened and closed.
 func (p *reportParser) inlineLooks(no int, s string) (string, int, int) {
 	opens, closes := 0, 0
-	out := reInlineLook.ReplaceAllStringFunc(s, func(m string) string {
-		switch m {
+	if !strings.Contains(s, "Look>") {
+		return s, 0, 0
+	}
+	var rendered strings.Builder
+	for rest := s; rest != ""; {
+		m := reInlineLook.FindStringIndex(rest)
+		if m == nil {
+			rendered.WriteString(rest)
+			break
+		}
+		rendered.WriteString(rest[:m[0]])
+		tag := rest[m[0]:m[1]]
+		switch tag {
 		case "<Look>":
 			opens++
 		case "</Look>":
 			closes++
 		default:
-			return m
+			if tag[0] == '<' {
+				_, size := readMark(rest[m[0]:], len(tag))
+				m[1] = m[0] + size
+			}
+			rendered.WriteString(rest[m[0]:m[1]])
 		}
-		return ""
-	})
+		rest = rest[m[1]:]
+	}
+	out := rendered.String()
 	if opens+closes == 0 {
 		return s, 0, 0
 	}
@@ -752,7 +788,7 @@ func (p *reportParser) block(no int, f *frame, s string) {
 		} else {
 			n.Text = joinLines(n.Text, s)
 		}
-		f.brk = brk
+		f.brk = p.checkInline(no, s) || brk
 	}
 
 	num, body, isList := "", "", false
@@ -792,6 +828,7 @@ func (p *reportParser) block(no int, f *frame, s string) {
 		}
 		level = min(level, len(f.list)) // no skipping a level
 		n := &Node{Kind: KindPlain, Text: body, Num: num, Level: level, line: no, Gap: gap}
+		brk = p.checkInline(no, body) || brk
 		if level == 0 {
 			p.add(f, n)
 		} else {
@@ -815,7 +852,9 @@ func (p *reportParser) block(no int, f *frame, s string) {
 	}
 	f.list, f.cols = nil, nil
 	if reSubHead.MatchString(s) {
-		p.add(f, &Node{Kind: KindPara, Text: s, Head: true, line: no, Gap: gap})
+		n := &Node{Kind: KindPara, Text: s, Head: true, line: no, Gap: gap}
+		p.add(f, n)
+		p.checkInline(no, n.InlineText())
 		f.para, f.brk = nil, false
 		return
 	}
@@ -826,7 +865,7 @@ func (p *reportParser) block(no int, f *frame, s string) {
 		return
 	}
 	f.para = &Node{Kind: KindPara, Text: s, line: no, Gap: gap}
-	f.brk = brk
+	f.brk = p.checkInline(no, s) || brk
 	p.add(f, f.para)
 }
 

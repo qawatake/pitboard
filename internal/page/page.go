@@ -81,14 +81,18 @@ const (
 	StyleBold
 	StyleCode
 	StyleLink // URL is where it goes
+	StyleKey
+	StyleMark
 )
 
 // Span is a run of inline text in one style. Text may hold "\n" where the
 // AI asked for a line break.
 type Span struct {
-	Text  string
-	Style Style
-	URL   string
+	Text    string
+	Style   Style
+	Color   string `json:",omitempty"`
+	Literal bool   `json:",omitempty"` // preserve authored spacing in rejected markup
+	URL     string
 	// Target is, on a jump ([text](#id) to a row in the report), the
 	// row's id (URL is then ""); Num the digit g follows it with, on the
 	// line's own links (0: none). A link to a row no longer there is plain.
@@ -158,14 +162,15 @@ type Thing struct {
 	// itself carries this instead.
 	Token string `json:",omitempty"`
 	// Open says whether it starts open (StartsOpen).
-	Open  bool      `json:",omitempty"`
-	Right Right     `json:",omitzero"`
-	State string    `json:",omitempty"` // an Item's: todo, doing, done
-	Note  string    `json:",omitempty"` // an Item's note: why its status (shown when opened)
-	Path  string    `json:",omitempty"` // a Door's file path, as written
-	URL   string    `json:",omitempty"` // a Door's URL
-	Opens Opens     `json:",omitempty"` // how a Door's URL opens (OpensOf)
-	At    time.Time `json:",omitzero"`  // a Notice's: when the AI put it up
+	Open      bool      `json:",omitempty"`
+	Right     Right     `json:",omitzero"`
+	State     string    `json:",omitempty"` // an Item's: todo, doing, done
+	NoteSpans []Span    `json:",omitempty"` // a marked note as drawn in the open body
+	Note      string    `json:",omitempty"` // an Item's note: why its status (shown when opened)
+	Path      string    `json:",omitempty"` // a Door's file path, as written
+	URL       string    `json:",omitempty"` // a Door's URL
+	Opens     Opens     `json:",omitempty"` // how a Door's URL opens (OpensOf)
+	At        time.Time `json:",omitzero"`  // a Notice's: when the AI put it up
 	// Comments are the comments written on it: those the AI is not done
 	// with, oldest first, then those done (Finished), oldest first. Under
 	// the line the done ones fold into one line, DoneFold (all of them
@@ -405,9 +410,12 @@ var kinds = map[report.Kind]Kind{
 func (b *Board) thing(n *report.Node, comments map[int]*Comment) *Thing {
 	t := &Thing{
 		Kind: kinds[n.Kind], Node: n, Key: n.Key, Target: report.Target(n),
-		Title: Spans(n.Text), Note: n.Reason, Path: n.Path, URL: n.URL, Opens: OpensOf(n.URL), At: n.At,
+		Title: Spans(n.InlineText()), Note: n.Reason, Path: n.Path, URL: n.URL, Opens: OpensOf(n.URL), At: n.At,
 		OptionKey: n.Label, Num: n.Num, Level: n.Level, Head: n.Head, Gap: n.Gap,
 		Lang: n.Lang, Code: n.Code, Depth: n.Depth, Hidden: b.IsHidden(n),
+	}
+	if report.ContainsMarkTag(n.Reason) {
+		t.NoteSpans = Spans(n.Reason)
 	}
 	if (n.Kind == report.KindPara && !n.Head) || n.Kind == report.KindPlain {
 		if head, body, ok := HeadWord(n.Text); ok {
@@ -540,6 +548,12 @@ func (b *Board) rowLinks(spans []Span, row *report.Node, nums []int) {
 	}
 }
 
+// The report names a meaning; each screen maps its palette color locally.
+var inlineColors = map[report.PieceKind]string{
+	report.PieceKey: ColorYours, report.PieceOK: ColorMove, report.PieceWarn: ColorNeed,
+	report.PieceBad: ColorBad, report.PieceQuiet: ColorQuiet,
+}
+
 // Spans is inline Markdown as runs of styled text: code spans (without
 // backticks), links (their title, and the URL) and **bold**.
 func Spans(s string) []Span {
@@ -555,6 +569,14 @@ func Spans(s string) []Span {
 	}
 	for _, p := range report.Pieces(s) {
 		switch p.Kind {
+		case report.PieceKey, report.PieceOK, report.PieceWarn, report.PieceBad, report.PieceQuiet:
+			style := StyleMark
+			if p.Kind == report.PieceKey {
+				style = StyleKey
+			}
+			out = append(out, Span{Text: p.Text, Style: style, Color: inlineColors[p.Kind]})
+		case report.PieceInvalid:
+			out = append(out, Span{Text: p.Text, Style: StylePlain, Literal: true})
 		case report.PieceCode:
 			add(p.Text, StyleCode, "")
 		case report.PieceLink, report.PieceBare:

@@ -110,7 +110,9 @@
    "plain",
    "bold",
    "code",
-   "link"
+   "link",
+   "key",
+   "mark"
   ],
   "tone": [
    "quiet",
@@ -1153,11 +1155,11 @@
     "Palette": [
      {
       "Name": "need",
-      "Label": "黄: あなたの手が要る (人待ちの ●・未送信・断り)"
+      "Label": "黄: あなたの手・注意が要る (人待ちの ●・未送信・断り)"
      },
      {
       "Name": "move",
-      "Label": "緑: 動いている (作業中・対応中)・未読の ●・足した行"
+      "Label": "緑: 動いている (作業中・対応中)・未読の ●・足した行・良い"
      },
      {
       "Name": "quiet",
@@ -1169,11 +1171,11 @@
      },
      {
       "Name": "yours",
-      "Label": "青緑: あなたが入れたもの (答えのキー・選んだ答え)"
+      "Label": "青緑: あなたが入れる・入れたもの (答えのキー・選んだ答え・押すキー)"
      },
      {
       "Name": "bad",
-      "Label": "赤: 誤り・消した行"
+      "Label": "赤: 誤り・消した行・失敗"
      }
     ],
     "Drop": {
@@ -1886,8 +1888,8 @@
      },
      {
       "Kind": "para",
-      "Key": "p1:inbox を広げた pitboard を作る。いまは **報告の書き方** を決めている。`report.md` は [仕様](https://example.com/spec) のとおり。",
-      "Target": "Line|\ninbox を広げた pitboard を作る。いまは **報告の書き方** を決めている。`report.md` は [仕様](https://example.com/spec) のとおり。",
+      "Key": "p1:inbox を広げた pitboard を作る。いまは **報告の書き方** を決めている。`report.md` は [仕様](https://example.com/spec) のとおり。\u003ckbd\u003ecmd+2\u003c/kbd\u003e で確認し、\u003cok\u003e通過\u003c/ok\u003e・\u003cwarn\u003e注意\u003c/warn\u003e・\u003cbad\u003e失敗\u003c/bad\u003eを記録する。\u003cquiet\u003e前回と同じ手順。\u003c/quiet\u003e",
+      "Target": "Line|\ninbox を広げた pitboard を作る。いまは **報告の書き方** を決めている。`report.md` は [仕様](https://example.com/spec) のとおり。\u003ckbd\u003ecmd+2\u003c/kbd\u003e で確認し、\u003cok\u003e通過\u003c/ok\u003e・\u003cwarn\u003e注意\u003c/warn\u003e・\u003cbad\u003e失敗\u003c/bad\u003eを記録する。\u003cquiet\u003e前回と同じ手順。\u003c/quiet\u003e",
       "Title": [
        {
         "Text": "inbox を広げた pitboard を作る。いまは ",
@@ -1925,6 +1927,56 @@
         "Text": " のとおり。",
         "Style": "plain",
         "URL": ""
+       },
+       {
+        "Text": "cmd+2",
+        "Style": "key",
+        "Color": "yours",
+        "URL": ""
+       },
+       {
+        "Text": " で確認し、",
+        "Style": "plain",
+        "URL": ""
+       },
+       {
+        "Text": "通過",
+        "Style": "mark",
+        "Color": "move",
+        "URL": ""
+       },
+       {
+        "Text": "・",
+        "Style": "plain",
+        "URL": ""
+       },
+       {
+        "Text": "注意",
+        "Style": "mark",
+        "Color": "need",
+        "URL": ""
+       },
+       {
+        "Text": "・",
+        "Style": "plain",
+        "URL": ""
+       },
+       {
+        "Text": "失敗",
+        "Style": "mark",
+        "Color": "bad",
+        "URL": ""
+       },
+       {
+        "Text": "を記録する。",
+        "Style": "plain",
+        "URL": ""
+       },
+       {
+        "Text": "前回と同じ手順。",
+        "Style": "mark",
+        "Color": "quiet",
+        "URL": ""
        }
       ],
       "Line": true,
@@ -1934,7 +1986,7 @@
        "Hide": false,
        "Read": false
       },
-      "Token": "tok-Line|\ninbox を広げた pitboard を作る。いまは **報告の書き方** を決めている。`report.md` は [仕様](https://example.com/spec) のとおり。",
+      "Token": "tok-Line|\ninbox を広げた pitboard を作る。いまは **報告の書き方** を決めている。`report.md` は [仕様](https://example.com/spec) のとおり。\u003ckbd\u003ecmd+2\u003c/kbd\u003e で確認し、\u003cok\u003e通過\u003c/ok\u003e・\u003cwarn\u003e注意\u003c/warn\u003e・\u003cbad\u003e失敗\u003c/bad\u003eを記録する。\u003cquiet\u003e前回と同じ手順。\u003c/quiet\u003e",
       "Gap": true,
       "Links": [
        {
@@ -3704,11 +3756,11 @@
     "Palette": [
      {
       "Name": "need",
-      "Label": "黄: あなたの手が要る (人待ちの ●・未送信・断り)"
+      "Label": "黄: あなたの手・注意が要る (人待ちの ●・未送信・断り)"
      },
      {
       "Name": "move",
-      "Label": "緑: 動いている (作業中・対応中)・未読の ●・足した行"
+      "Label": "緑: 動いている (作業中・対応中)・未読の ●・足した行・良い"
      },
      {
       "Name": "quiet",
@@ -3720,11 +3772,11 @@
      },
      {
       "Name": "yours",
-      "Label": "青緑: あなたが入れたもの (答えのキー・選んだ答え)"
+      "Label": "青緑: あなたが入れる・入れたもの (答えのキー・選んだ答え・押すキー)"
      },
      {
       "Name": "bad",
-      "Label": "赤: 誤り・消した行"
+      "Label": "赤: 誤り・消した行・失敗"
      }
     ],
     "Drop": {
@@ -4707,7 +4759,7 @@
       "Locked": false
      }
     },
-    "p1:inbox を広げた pitboard を作る。いまは **報告の書き方** を決めている。`report.md` は [仕様](https://example.com/spec) のとおり。": {
+    "p1:inbox を広げた pitboard を作る。いまは **報告の書き方** を決めている。`report.md` は [仕様](https://example.com/spec) のとおり。\u003ckbd\u003ecmd+2\u003c/kbd\u003e で確認し、\u003cok\u003e通過\u003c/ok\u003e・\u003cwarn\u003e注意\u003c/warn\u003e・\u003cbad\u003e失敗\u003c/bad\u003eを記録する。\u003cquiet\u003e前回と同じ手順。\u003c/quiet\u003e": {
      "Closed": {
       "Hints": [
        {
@@ -6162,7 +6214,7 @@
      "Recheck": 0,
      "Locked": false
     },
-    "p1:inbox を広げた pitboard を作る。いまは **報告の書き方** を決めている。`report.md` は [仕様](https://example.com/spec) のとおり。": {
+    "p1:inbox を広げた pitboard を作る。いまは **報告の書き方** を決めている。`report.md` は [仕様](https://example.com/spec) のとおり。\u003ckbd\u003ecmd+2\u003c/kbd\u003e で確認し、\u003cok\u003e通過\u003c/ok\u003e・\u003cwarn\u003e注意\u003c/warn\u003e・\u003cbad\u003e失敗\u003c/bad\u003eを記録する。\u003cquiet\u003e前回と同じ手順。\u003c/quiet\u003e": {
      "Hints": [
       {
        "Do": "comment",
@@ -7078,7 +7130,7 @@
      "Recheck": 0,
      "Locked": false
     },
-    "p1:inbox を広げた pitboard を作る。いまは **報告の書き方** を決めている。`report.md` は [仕様](https://example.com/spec) のとおり。": {
+    "p1:inbox を広げた pitboard を作る。いまは **報告の書き方** を決めている。`report.md` は [仕様](https://example.com/spec) のとおり。\u003ckbd\u003ecmd+2\u003c/kbd\u003e で確認し、\u003cok\u003e通過\u003c/ok\u003e・\u003cwarn\u003e注意\u003c/warn\u003e・\u003cbad\u003e失敗\u003c/bad\u003eを記録する。\u003cquiet\u003e前回と同じ手順。\u003c/quiet\u003e": {
      "Hints": [
       {
        "Do": "comment",
@@ -7695,11 +7747,11 @@
     "Palette": [
      {
       "Name": "need",
-      "Label": "黄: あなたの手が要る (人待ちの ●・未送信・断り)"
+      "Label": "黄: あなたの手・注意が要る (人待ちの ●・未送信・断り)"
      },
      {
       "Name": "move",
-      "Label": "緑: 動いている (作業中・対応中)・未読の ●・足した行"
+      "Label": "緑: 動いている (作業中・対応中)・未読の ●・足した行・良い"
      },
      {
       "Name": "quiet",
@@ -7711,11 +7763,11 @@
      },
      {
       "Name": "yours",
-      "Label": "青緑: あなたが入れたもの (答えのキー・選んだ答え)"
+      "Label": "青緑: あなたが入れる・入れたもの (答えのキー・選んだ答え・押すキー)"
      },
      {
       "Name": "bad",
-      "Label": "赤: 誤り・消した行"
+      "Label": "赤: 誤り・消した行・失敗"
      }
     ],
     "Drop": {
@@ -8835,11 +8887,11 @@
     "Palette": [
      {
       "Name": "need",
-      "Label": "黄: あなたの手が要る (人待ちの ●・未送信・断り)"
+      "Label": "黄: あなたの手・注意が要る (人待ちの ●・未送信・断り)"
      },
      {
       "Name": "move",
-      "Label": "緑: 動いている (作業中・対応中)・未読の ●・足した行"
+      "Label": "緑: 動いている (作業中・対応中)・未読の ●・足した行・良い"
      },
      {
       "Name": "quiet",
@@ -8851,11 +8903,11 @@
      },
      {
       "Name": "yours",
-      "Label": "青緑: あなたが入れたもの (答えのキー・選んだ答え)"
+      "Label": "青緑: あなたが入れる・入れたもの (答えのキー・選んだ答え・押すキー)"
      },
      {
       "Name": "bad",
-      "Label": "赤: 誤り・消した行"
+      "Label": "赤: 誤り・消した行・失敗"
      }
     ],
     "Drop": {
@@ -9906,11 +9958,11 @@
     "Palette": [
      {
       "Name": "need",
-      "Label": "黄: あなたの手が要る (人待ちの ●・未送信・断り)"
+      "Label": "黄: あなたの手・注意が要る (人待ちの ●・未送信・断り)"
      },
      {
       "Name": "move",
-      "Label": "緑: 動いている (作業中・対応中)・未読の ●・足した行"
+      "Label": "緑: 動いている (作業中・対応中)・未読の ●・足した行・良い"
      },
      {
       "Name": "quiet",
@@ -9922,11 +9974,11 @@
      },
      {
       "Name": "yours",
-      "Label": "青緑: あなたが入れたもの (答えのキー・選んだ答え)"
+      "Label": "青緑: あなたが入れる・入れたもの (答えのキー・選んだ答え・押すキー)"
      },
      {
       "Name": "bad",
-      "Label": "赤: 誤り・消した行"
+      "Label": "赤: 誤り・消した行・失敗"
      }
     ],
     "Drop": {
@@ -10882,11 +10934,11 @@
     "Palette": [
      {
       "Name": "need",
-      "Label": "黄: あなたの手が要る (人待ちの ●・未送信・断り)"
+      "Label": "黄: あなたの手・注意が要る (人待ちの ●・未送信・断り)"
      },
      {
       "Name": "move",
-      "Label": "緑: 動いている (作業中・対応中)・未読の ●・足した行"
+      "Label": "緑: 動いている (作業中・対応中)・未読の ●・足した行・良い"
      },
      {
       "Name": "quiet",
@@ -10898,11 +10950,11 @@
      },
      {
       "Name": "yours",
-      "Label": "青緑: あなたが入れたもの (答えのキー・選んだ答え)"
+      "Label": "青緑: あなたが入れる・入れたもの (答えのキー・選んだ答え・押すキー)"
      },
      {
       "Name": "bad",
-      "Label": "赤: 誤り・消した行"
+      "Label": "赤: 誤り・消した行・失敗"
      }
     ],
     "Drop": {
@@ -12034,11 +12086,11 @@
     "Palette": [
      {
       "Name": "need",
-      "Label": "黄: あなたの手が要る (人待ちの ●・未送信・断り)"
+      "Label": "黄: あなたの手・注意が要る (人待ちの ●・未送信・断り)"
      },
      {
       "Name": "move",
-      "Label": "緑: 動いている (作業中・対応中)・未読の ●・足した行"
+      "Label": "緑: 動いている (作業中・対応中)・未読の ●・足した行・良い"
      },
      {
       "Name": "quiet",
@@ -12050,11 +12102,11 @@
      },
      {
       "Name": "yours",
-      "Label": "青緑: あなたが入れたもの (答えのキー・選んだ答え)"
+      "Label": "青緑: あなたが入れる・入れたもの (答えのキー・選んだ答え・押すキー)"
      },
      {
       "Name": "bad",
-      "Label": "赤: 誤り・消した行"
+      "Label": "赤: 誤り・消した行・失敗"
      }
     ],
     "Drop": {
@@ -12692,11 +12744,11 @@
     "Palette": [
      {
       "Name": "need",
-      "Label": "黄: あなたの手が要る (人待ちの ●・未送信・断り)"
+      "Label": "黄: あなたの手・注意が要る (人待ちの ●・未送信・断り)"
      },
      {
       "Name": "move",
-      "Label": "緑: 動いている (作業中・対応中)・未読の ●・足した行"
+      "Label": "緑: 動いている (作業中・対応中)・未読の ●・足した行・良い"
      },
      {
       "Name": "quiet",
@@ -12708,11 +12760,11 @@
      },
      {
       "Name": "yours",
-      "Label": "青緑: あなたが入れたもの (答えのキー・選んだ答え)"
+      "Label": "青緑: あなたが入れる・入れたもの (答えのキー・選んだ答え・押すキー)"
      },
      {
       "Name": "bad",
-      "Label": "赤: 誤り・消した行"
+      "Label": "赤: 誤り・消した行・失敗"
      }
     ],
     "Drop": {
@@ -12840,11 +12892,11 @@
     "Palette": [
      {
       "Name": "need",
-      "Label": "黄: あなたの手が要る (人待ちの ●・未送信・断り)"
+      "Label": "黄: あなたの手・注意が要る (人待ちの ●・未送信・断り)"
      },
      {
       "Name": "move",
-      "Label": "緑: 動いている (作業中・対応中)・未読の ●・足した行"
+      "Label": "緑: 動いている (作業中・対応中)・未読の ●・足した行・良い"
      },
      {
       "Name": "quiet",
@@ -12856,11 +12908,11 @@
      },
      {
       "Name": "yours",
-      "Label": "青緑: あなたが入れたもの (答えのキー・選んだ答え)"
+      "Label": "青緑: あなたが入れる・入れたもの (答えのキー・選んだ答え・押すキー)"
      },
      {
       "Name": "bad",
-      "Label": "赤: 誤り・消した行"
+      "Label": "赤: 誤り・消した行・失敗"
      }
     ],
     "Drop": {
@@ -13923,11 +13975,11 @@
     "Palette": [
      {
       "Name": "need",
-      "Label": "黄: あなたの手が要る (人待ちの ●・未送信・断り)"
+      "Label": "黄: あなたの手・注意が要る (人待ちの ●・未送信・断り)"
      },
      {
       "Name": "move",
-      "Label": "緑: 動いている (作業中・対応中)・未読の ●・足した行"
+      "Label": "緑: 動いている (作業中・対応中)・未読の ●・足した行・良い"
      },
      {
       "Name": "quiet",
@@ -13939,11 +13991,11 @@
      },
      {
       "Name": "yours",
-      "Label": "青緑: あなたが入れたもの (答えのキー・選んだ答え)"
+      "Label": "青緑: あなたが入れる・入れたもの (答えのキー・選んだ答え・押すキー)"
      },
      {
       "Name": "bad",
-      "Label": "赤: 誤り・消した行"
+      "Label": "赤: 誤り・消した行・失敗"
      }
     ],
     "Drop": {
@@ -14818,11 +14870,11 @@
     "Palette": [
      {
       "Name": "need",
-      "Label": "黄: あなたの手が要る (人待ちの ●・未送信・断り)"
+      "Label": "黄: あなたの手・注意が要る (人待ちの ●・未送信・断り)"
      },
      {
       "Name": "move",
-      "Label": "緑: 動いている (作業中・対応中)・未読の ●・足した行"
+      "Label": "緑: 動いている (作業中・対応中)・未読の ●・足した行・良い"
      },
      {
       "Name": "quiet",
@@ -14834,11 +14886,11 @@
      },
      {
       "Name": "yours",
-      "Label": "青緑: あなたが入れたもの (答えのキー・選んだ答え)"
+      "Label": "青緑: あなたが入れる・入れたもの (答えのキー・選んだ答え・押すキー)"
      },
      {
       "Name": "bad",
-      "Label": "赤: 誤り・消した行"
+      "Label": "赤: 誤り・消した行・失敗"
      }
     ],
     "Drop": {

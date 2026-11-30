@@ -308,7 +308,7 @@ const denseReport = `<Notice id="restart" at="2026-11-24 09:12">pitboard を開�
 <Notice id="ci" at="2026-11-20 18:30">CI が赤です</Notice>
 <Title>pitboard を作る</Title>
 
-inbox を広げた pitboard を作る。いまは **報告の書き方** を決めている。` + "`report.md`" + ` は [仕様](https://example.com/spec) のとおり。
+inbox を広げた pitboard を作る。いまは **報告の書き方** を決めている。` + "`report.md`" + ` は [仕様](https://example.com/spec) のとおり。<kbd>cmd+2</kbd> で確認し、<ok>通過</ok>・<warn>注意</warn>・<bad>失敗</bad>を記録する。<quiet>前回と同じ手順。</quiet>
 
 <Section title="あなたへ">
   <Ask id="unit">ページの単位

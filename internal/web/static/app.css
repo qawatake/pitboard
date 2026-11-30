@@ -154,6 +154,13 @@ a { color: var(--structure); }
 .yours { color: var(--yours); }
 .bad { color: var(--bad); }
 /* An answer at the right end: the option key the person pressed, bold. */
+.literal-mark { white-space: pre-wrap; }
+.inline-mark { font-weight: 400; }
+.inline-key {
+  display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis;
+  vertical-align: bottom; white-space: nowrap; font-weight: 700;
+}
+:is(.section, .para.head, .row:is(.done,.hidden,.heading) > .rowbtn > .title) :is(.inline-key,.inline-mark) { color: inherit; }
 .optkey { color: var(--yours); font-weight: 700; }
 .err { color: var(--bad); }
 .msg { color: var(--quiet); margin: 1.5rem 0; }

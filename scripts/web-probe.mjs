@@ -149,6 +149,18 @@ ${items(2)}
 ${items(38, '項目', 'i', 2)}
 </Section>
 `,
+  inlinemarks: `<Section title="Section <kbd>Enter</kbd>">
+<Item id="m" state="done"><ok>Done</ok>
+  <kbd>cmd+2</kbd> <ok>passed</ok> <warn>caution</warn> <bad>failed</bad> <quiet>aside</quiet>
+
+  **Heading <kbd>F2</kbd>**
+
+  1. <bad>broken
+    [jump](#missing)
+  </bad>
+</Item>
+</Section>
+`,
   tall: `<Title>高いコード</Title>
 
 ${items(3, '前', 'a')}
@@ -1430,6 +1442,38 @@ tests.digitstable = async () => {
     }
     for (const [k, c] of want) check(`digitstable ${st} ${c.at}`, false, 'never reached ' + k);
   }
+};
+
+tests.inlinemarks = async () => {
+  await open('inlinemarks', 390, 700);
+  await ev(`document.querySelector('[data-key="m"] > .rowbtn').click(); return true`);
+  await sleep(200);
+  const result = await ev(`
+    const row = document.querySelector('[data-key="m"]');
+    const key = row.querySelector('.body kbd');
+    const keyStyle = getComputedStyle(key);
+    const names = [...row.querySelectorAll('.body .inline-mark')].map(e => {
+      const reference = document.createElement('span');
+      reference.style.color = 'var(--' + e.classList[1] + ')';
+      e.parentElement.append(reference);
+      const correct = getComputedStyle(e).color === getComputedStyle(reference).color && getComputedStyle(e).fontWeight === '400';
+      reference.remove();
+      return correct;
+    });
+    const inherits = [...document.querySelectorAll('.section kbd,.para.head kbd,.done > .rowbtn .inline-mark')]
+      .map(e => getComputedStyle(e).color === getComputedStyle(e.parentElement).color);
+    return { key: [key.textContent, keyStyle.fontWeight, keyStyle.whiteSpace, keyStyle.fontFamily,
+      keyStyle.borderTopWidth, keyStyle.backgroundColor], names, inherits,
+      literal: row.querySelector('.list .lm')?.textContent === '1.' &&
+        row.querySelector('.literal-mark')?.textContent.includes('    [jump](#missing)') &&
+        getComputedStyle(row.querySelector('.literal-mark')).whiteSpace === 'pre-wrap' && !row.querySelector('.rowlink') };
+  `);
+  check('inline marks: key element and appearance', result.key[0] === 'cmd+2' && result.key[1] === '700' &&
+    result.key[2] === 'nowrap' && result.key[3].includes('monospace') && result.key[4] === '0px' &&
+    result.key[5] === 'rgba(0, 0, 0, 0)', JSON.stringify(result.key));
+  check('inline marks: body uses all four palette colors at normal weight', result.names.length === 4 && result.names.every(Boolean), JSON.stringify(result.names));
+  check('inline marks: headings and done title keep their colors', result.inherits.length === 3 && result.inherits.every(Boolean), JSON.stringify(result.inherits));
+  check('inline marks: malformed link stays literal', result.literal, JSON.stringify(result));
 };
 
 tests.jumpmarks = async () => {

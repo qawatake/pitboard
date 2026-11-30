@@ -248,11 +248,11 @@ func run(args []string, out io.Writer) error {
 		if err != nil {
 			return err
 		}
-		_, probs, perr := report.Parse(string(b))
+		_, probs, warnings, perr := report.ParseWithWarnings(string(b))
 		if perr != nil {
 			return perr
 		}
-		for _, p := range probs {
+		for _, p := range append(probs, warnings...) {
 			fmt.Fprintf(out, "%s:%d: %s\n", st.ReportPath(), p.Line, p.Msg)
 		}
 		// Warnings do not change the exit code: the report is fine, but a

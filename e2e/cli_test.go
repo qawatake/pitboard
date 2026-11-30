@@ -688,3 +688,12 @@ func TestRemovedRowWarnings(t *testing.T) {
 		t.Errorf("ack-removed still runs: %q", r.stdout)
 	}
 }
+
+func TestCheckWarnsForInlineMarks(t *testing.T) {
+	ss := newSandbox(t).session("abcdef12345")
+	ss.write("<Item id=\"s\">title\n<bad>[gone](#missing)</bad>\n</Item>")
+	r := ss.run("check")
+	if r.code != 0 || !strings.Contains(r.stdout, ":2: warning: <bad>") {
+		t.Fatalf("check returned %+v", r)
+	}
+}

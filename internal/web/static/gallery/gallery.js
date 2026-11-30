@@ -270,6 +270,8 @@ function facts(app) {
   if (all(app, '.list').length) add('kind', 'list');
   if (all(app, 'pre.code').length) add('kind', 'code');
   if (all(app, '.option').length) add('kind', 'option');
+  for (const e of all(app, 'kbd.inline-key')) if (e.textContent) add('style', 'key');
+  for (const e of all(app, '.inline-mark')) if (e.textContent) add('style', 'mark');
   for (const e of all(app, '.board strong, .notices strong')) if (e.textContent) add('style', 'bold');
   for (const e of all(app, '.board code, .notices code')) if (!e.closest('pre')) add('style', 'code');
   for (const e of all(app, '.board .link, .notices .link')) if (e.textContent) add('style', 'link');
