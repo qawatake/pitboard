@@ -84,6 +84,7 @@
    "settlingClear",
    "settlingHide",
    "settlingReact",
+   "settlingRetract",
    "settlingShow",
    "tooLong"
   ],
@@ -842,6 +843,7 @@
       "N": 20,
       "Text": "報告から消えた行へのコメント",
       "Target": "gone",
+      "GoRefusal": "その行は報告にもうありません",
       "About": "(報告にもうない行) (書いたときは: 消えた行の題)",
       "TitleThen": "",
       "Word": {
@@ -858,6 +860,7 @@
       "N": 19,
       "Text": "宛先なしのコメント",
       "Target": "",
+      "GoRefusal": "宛先なしのコメントです。行はありません",
       "About": "",
       "TitleThen": "",
       "Word": {
@@ -8452,6 +8455,7 @@
       "N": 20,
       "Text": "報告から消えた行へのコメント",
       "Target": "gone",
+      "GoRefusal": "その行は報告にもうありません",
       "About": "(報告にもうない行) (書いたときは: 消えた行の題)",
       "TitleThen": "",
       "Word": {
@@ -8468,6 +8472,7 @@
       "N": 19,
       "Text": "宛先なしのコメント",
       "Target": "",
+      "GoRefusal": "宛先なしのコメントです。行はありません",
       "About": "",
       "TitleThen": "",
       "Word": {
@@ -13595,6 +13600,7 @@
       "N": 20,
       "Text": "報告から消えた行へのコメント",
       "Target": "gone",
+      "GoRefusal": "その行は報告にもうありません",
       "About": "(報告にもうない行) (書いたときは: 消えた行の題)",
       "TitleThen": "",
       "Word": {
@@ -13611,6 +13617,7 @@
       "N": 19,
       "Text": "宛先なしのコメント",
       "Target": "",
+      "GoRefusal": "宛先なしのコメントです。行はありません",
       "About": "",
       "TitleThen": "",
       "Word": {
@@ -15158,6 +15165,7 @@
   "settlingClear": "いま移った行です。もう一度押すと答えが消えます",
   "settlingHide": "いま移った行です。もう一度押すと隠れます",
   "settlingReact": "いま移った行です。もう一度押すと付きます",
+  "settlingRetract": "いま移ったコメントです。もう一度押すと取り消します",
   "settlingShow": "いま移った行です。もう一度押すと表示に戻ります",
   "tooLong": "長すぎるので受け取れませんでした"
  },

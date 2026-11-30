@@ -4,7 +4,7 @@
 // the terminal's does.
 
 import { destText, el, keyLabel, plain } from '../dom.js';
-import { index, places } from '../state.js';
+import { cursorComment, index, places } from '../state.js';
 
 // items is the bar while g waits: esc, then each place's letter and
 // title ("… +N" for those past the 25th: no letter), then the cursor
@@ -13,6 +13,12 @@ import { index, places } from '../state.js';
 // until the time for it has passed (topGone).
 export function items(cx, key) {
   const out = [key(cx, { Do: 'endGoto', Key: 'esc', Word: 'やめる' })];
+  if (cx.ui.panel) {
+    if (!cx.ui.topGone) out.push(key(cx, { Do: 'top', Key: 'g', Word: cx.words('top') }));
+    const c = cursorComment(cx.page, cx.ui);
+    if (c && !c.GoRefusal) out.push(key(cx, { Do: 'go', Key: 'o', Word: cx.words('go') }));
+    return out;
+  }
   let none = 0;
   for (const p of places(cx.ui, cx.page)) {
     if (!p.Letter) { none++; continue; }
@@ -59,6 +65,7 @@ export const covers = {"mode": {"goto": ["g: letters in the gutter, the places i
 export const differences = {"link-digits": ["g on a line with links: their digits, and - back"]};
 
 export const variants = [
+  { name: 'g on a comment: top or its line', fixture: 'comments', ui: { panel: true, mode: 'goto', cur: '#l:1' }, responsive: true },
   { name: 'g: letters in the gutter, the places in the bar', ui: { mode: 'goto' }, responsive: true },
   { name: 'g on a line with links: their digits, and - back', ui: { mode: 'goto', cur: 'reply', open: { reply: true }, back: [{ cur: 'hook', y: 0 }] }, responsive: true },
   { name: 'g on a line with links out: their URLs', ui: { mode: 'goto', cur: 'refs', open: { refs: true } }, responsive: true },

@@ -31,15 +31,16 @@ const SettleDelay = 400 * time.Millisecond
 
 // Why a key did nothing.
 const (
-	MsgBack          = "カーソルの行に戻りました"
-	MsgPlacedAnswer  = "j k で動かすと答えられます"
-	MsgSettlingReact = "いま移った行です。もう一度押すと付きます"
-	MsgSettlingHide  = "いま移った行です。もう一度押すと隠れます"
-	MsgSettlingShow  = "いま移った行です。もう一度押すと表示に戻ります"
-	MsgPlacedClear   = "j k で動かすと答えを消せます"
-	MsgSettlingClear = "いま移った行です。もう一度押すと答えが消えます"
-	MsgNoMarked      = "印のある行はありません"
-	MsgJumpLetter    = "飛ぶ先の字を押してください (esc やめる)"
+	MsgBack            = "カーソルの行に戻りました"
+	MsgPlacedAnswer    = "j k で動かすと答えられます"
+	MsgSettlingReact   = "いま移った行です。もう一度押すと付きます"
+	MsgSettlingRetract = "いま移ったコメントです。もう一度押すと取り消します"
+	MsgSettlingHide    = "いま移った行です。もう一度押すと隠れます"
+	MsgSettlingShow    = "いま移った行です。もう一度押すと表示に戻ります"
+	MsgPlacedClear     = "j k で動かすと答えを消せます"
+	MsgSettlingClear   = "いま移った行です。もう一度押すと答えが消えます"
+	MsgNoMarked        = "印のある行はありません"
+	MsgJumpLetter      = "飛ぶ先の字を押してください (esc やめる)"
 )
 
 // Touch is how the cursor came to be on its line, as the screen saw it.

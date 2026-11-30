@@ -35,7 +35,7 @@ func (a *app) onComments() bool { return a.view == viewComments }
 // ---- the comments screen ----
 
 // commentBodyRows is how many rows a comment's text takes at most on the
-// comments screen (o opens it whole).
+// comments screen (enter opens it whole).
 const commentBodyRows = 2
 
 // listed is the comments in the order the screen shows them: those the AI
@@ -183,28 +183,15 @@ func (a *app) listRows() []row {
 // (while hidden lines are not shown) stays, and says why.
 func (a *app) goToComment(t *board.Thought) {
 	pv := a.top()
-	if t.ID == "" {
-		a.msg = page.MsgGoNoLine
-		return
-	}
-	f, ok := a.b.Follow(t.ID)
-	switch {
-	case !ok:
-		a.msg = page.MsgGoGone
-		return
-	case f.Hidden && !pv.showHidden:
-		a.msg = page.MsgLinkHidden
+	if msg := a.b.CommentGoRefusal(t, pv.showHidden); msg != "" {
+		a.msg = msg
 		return
 	}
 	a.followLink(pv, page.Link{Target: t.ID})
 	a.view = viewReport
 }
 
-// canGo says whether g takes comment t to its line.
+// canGo says whether o takes comment t to its line.
 func (a *app) canGo(t *board.Thought) bool {
-	if t == nil || t.ID == "" {
-		return false
-	}
-	f, ok := a.b.Follow(t.ID)
-	return ok && (!f.Hidden || a.top().showHidden)
+	return t != nil && a.b.CommentGoRefusal(t, a.top().showHidden) == ""
 }

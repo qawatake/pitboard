@@ -273,7 +273,7 @@ func TestLCyclesToComments(t *testing.T) {
 }
 
 // SPEC.md "コメントの画面": each comment with the line it is about; enter
-// opens it, g goes to its line.
+// opens it, o goes to its line.
 func TestCommentsScreen(t *testing.T) {
 	t.Parallel()
 	v, ss := open(t, "<Item id=\"a\">項目A</Item>\n", 80, 24, "項目A")
@@ -293,13 +293,15 @@ func TestCommentsScreen(t *testing.T) {
 		return r1 >= 0 && r2 > r1
 	})
 	v.MoveTo("古いコメント")
-	v.WaitBottom("enter 開く  g 行へ")
+	v.WaitBottom("enter 開く  o 行へ")
 	v.Keys("enter")
 	// Opened: the line's title (and the title when written), and how far
 	// it got.
 	v.WaitFor("行: 項目A (書いたときは: 古い題)", "まだ送っていません")
-	v.WaitBottom("enter 閉じる  g 行へ")
+	v.WaitBottom("enter 閉じる  o 行へ")
 	v.Keys("g")
+	v.WaitBottom("o 行へ")
+	v.Keys("o")
 	v.WaitCursorOn("項目A")
 	v.WaitBottom("c 行に書く")
 }

@@ -157,7 +157,7 @@ func TestHelpNamesTheBarsButton(t *testing.T) {
 
 // G goes to the report's last line (never the server's guard), g g to
 // its first: the pinned notices are not among them. g waits even with no
-// place, link or back (for g g); on the comments page neither works.
+// place, link or back (for g g); an empty comments page has no edge.
 func TestEdgeKeys(t *testing.T) {
 	out := keysScript(t, `
 import { intentOf } from './keys.js';
@@ -281,5 +281,55 @@ console.log([
 	want := "normal true null\ngoto false 1000\nnormal false 1000\ngoto false 1000"
 	if out != want {
 		t.Errorf("got:\n%s\nwant:\n%s", out, want)
+	}
+}
+
+func TestFilteredCommentMotionKeys(t *testing.T) {
+	keysScript(t, `
+import assert from 'node:assert/strict';
+import { intentOf } from './keys.js';
+import * as S from './state.js';
+const page = {
+  TopWithin: 500, Comments: [{N: 4}, {N: 2}, {N: 1, Finished: true}, {N: 3, Finished: true}],
+  Found: {Query: 'match', N: [4, 1, 3]}, Jumps: [{Letter: 'a', Key: 'row'}]
+};
+const ui = { ...S.initial(), mode: 'comments', panel: true, cur: '#l:1', find: 'match', back: [{cur:'row'}] };
+const press = (key, u, at, target = {}) => intentOf({key, target}, u, page, at);
+const pending = S.startGoto(ui, page, 1000);
+assert.equal(pending.mode, 'goto');
+assert.equal(press('Shift', pending, 1100), null);
+assert.deepEqual(press('G', ui), {do:'edge', d:1});
+assert.deepEqual(press('o', ui), {do:'toggle'});
+assert.equal(S.edgeKey(page, ui, -1), '#l:4');
+assert.equal(S.edgeKey(page, ui, 1), '#l:3');
+for (const t of [1499, 1500]) assert.deepEqual(press('g', pending, t), {do:'commentGoto', act:'top'});
+assert.deepEqual(press('g', pending, 1501), {do:'commentGoto', act:'endGoto'});
+assert.deepEqual(press('o', S.topRunOut(pending), 2000), {do:'commentGoto', act:'go'});
+for (const k of ['Escape', '/', 'G', 'a', '1', '-', 'e', 'x', 'j']) {
+  assert.deepEqual(press(k, pending, 1200), {do:'commentGoto', act:'endGoto'});
+}
+assert.equal(S.endGoto(pending).find, 'match');
+for (const k of ['g','G','o']) assert.equal(press(k, ui, 1100, {tagName:'INPUT'}), null);
+page.Found.N = [];
+assert.equal(S.canGoto(ui, page), false);
+assert.equal(S.edgeKey(page, ui, 1), '');
+`)
+}
+
+func TestCommentRetractConfirmation(t *testing.T) {
+	f := setup(t)
+	f.page("tab1")
+	if r := f.act("tab1", Act{Action: "comment", Text: "test comment"}); !r.OK {
+		t.Fatalf("create comment: %+v", r)
+	}
+	a := Act{Action: "retract", N: 1, Cur: Cur{How: "app", Ago: 399, At: 100}}
+	for _, at := range []float64{100, 250} {
+		a.Cur.At = at
+		if r := f.act("tab1", a); r.OK || r.Message != page.MsgSettlingRetract {
+			t.Fatalf("first x for placement %v: %+v", at, r)
+		}
+	}
+	if r := f.act("tab1", a); !r.OK || r.Message != page.MsgRetracted {
+		t.Fatalf("confirmed x: %+v", r)
 	}
 }

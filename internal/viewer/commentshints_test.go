@@ -22,7 +22,7 @@ func TestCommentsHintsNarrow(t *testing.T) {
 		a.handle(key{r: 'l'})
 		a.render()
 		s := hintLine(a)
-		if strings.Contains(s, "e 直す") && (!strings.Contains(s, "enter 開く") || !strings.Contains(s, "g 行へ")) {
+		if strings.Contains(s, "e 直す") && (!strings.Contains(s, "enter 開く") || !strings.Contains(s, "o 行へ")) {
 			t.Errorf("%d: e kept over enter or g: %q", w, s)
 		}
 		if w == 60 && !strings.Contains(s, "enter 開く") {

@@ -190,11 +190,12 @@ type app struct {
 	view int
 
 	// The comments screen: the comment under the cursor (its number), where
-	// each comment's rows end (from listRows), those opened with o, how far
+	// each comment's rows end (from listRows), those opened with enter, how far
 	// it is scrolled.
 	lcur      int
 	lends     map[int]int
 	lopen     map[int]bool
+	ledge     int // align the list at this end on the next draw
 	ltop      int
 	lfollow   bool
 	lahead    int // as view.ahead, on the comments screen

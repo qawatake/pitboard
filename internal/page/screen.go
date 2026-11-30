@@ -143,7 +143,7 @@ func Enums() map[string][]string {
 // (the screens show them as needing the person).
 var Refusals = map[string]string{
 	"back": MsgBack, "placedAnswer": MsgPlacedAnswer,
-	"settlingReact": MsgSettlingReact, "settlingHide": MsgSettlingHide, "settlingShow": MsgSettlingShow,
+	"settlingRetract": MsgSettlingRetract, "settlingReact": MsgSettlingReact, "settlingHide": MsgSettlingHide, "settlingShow": MsgSettlingShow,
 	"placedClear": MsgPlacedClear, "settlingClear": MsgSettlingClear,
 	"noMarked": MsgNoMarked, "changed": MsgChanged, "moved": MsgMoved,
 	"emptyComment": MsgEmptyComment, "tooLong": MsgTooLong,

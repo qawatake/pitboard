@@ -115,7 +115,9 @@ type tab struct {
 	seen map[string]seenLine
 	// again is the press last dropped while the cursor's line settled
 	// (page.Touch.Again).
-	again string
+	again        string
+	retractAgain int // comment and placement of the last guarded x
+	retractAt    float64
 	// say is what to tell the person with the next page (a hidden line
 	// came back), once.
 	say string

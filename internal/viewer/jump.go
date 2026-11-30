@@ -277,6 +277,19 @@ func (a *app) handleJump(k key) {
 	if k.name != "" {
 		return
 	}
+	if a.onComments() {
+		switch k.r {
+		case 'g':
+			if t.Sub(at) <= page.TopWithin {
+				a.listEdge(-1)
+			}
+		case 'o':
+			if c := a.listCur(); c != nil && a.lcurShown {
+				a.goToComment(c)
+			}
+		}
+		return
+	}
 	pv := a.top()
 	if k.r == '-' {
 		a.goBack(pv)

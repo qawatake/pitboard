@@ -25,7 +25,17 @@ func (a *app) bottomLines(n int) []string {
 	case a.finding != nil && a.onComments():
 		return a.findLines()
 	}
-	if a.jumping && !a.onComments() {
+	if a.jumping && a.onComments() {
+		keys := []hint{{k: "esc", d: "やめる"}}
+		if a.topLive() {
+			keys = append(keys, hint{k: "g", d: page.WordTop})
+		}
+		if a.lcurShown && a.canGo(a.listCur()) {
+			keys = append(keys, hint{k: "o", d: page.WordGo})
+		}
+		return a.packKeys(keys, nil, false)
+	}
+	if a.jumping {
 		return a.jumpLines(a.jumpTo)
 	}
 	return a.bottom()
@@ -70,8 +80,8 @@ func (a *app) helpRows() []row {
 		{"", "日本語入力のままでも、ctrl+n ctrl+p と全角の英字 (ｊ ｙ など) が効く"},
 		{"g", "節へ飛ぶ: お知らせ・節・いちばん外の折りたたみと、印のある行に a b c … が付く。その字で、そこの最初の行へ (見出しを画面の上に。印のある行は space と同じく開いて)。esc でやめる"},
 		{"g 1 … 9", "カーソルの行の中のジャンプとリンクに、出てくる順に 1 から。その数字で、ジャンプ (→) は指す行へ (折りたたみは開く)、リンクと Door の URL (↗) は外のアプリで開く"},
-		{"gg", "報告のいちばん上の行へ (続けて押す。お知らせには行かない)"},
-		{"G", "報告のいちばん下の行へ"},
+		{"gg", "報告のいちばん上の行へ (続けて押す。お知らせには行かない)。コメントの画面ではいちばん上のコメントへ"},
+		{"G", "報告のいちばん下の行へ。コメントの画面ではいちばん下のコメントへ"},
 		{"g -", "戻る: g で飛ぶ前の行へ (飛ぶたびに覚え、新しい順に戻る。gg・G も)"},
 		{"", "j k は見えている行を 1 つずつ動く (段落・見出し・開いた中身の行も。文の行で効くのは c だけ)。1 つの行が画面より高ければ (長いコードなど)、次 (前) の行へ移る前に半画面ずつスクロールする (カーソルは動かず、画面の外に出ることもある。そのとき x r c と答えのキーは、まずカーソルの行を画面に戻す)"},
 		{"space", "カーソルより下で、いちばん近い印のある行 (黄の ●・人待ちの項目・緑の ●) へ。下に無ければ上から。折りたたみは開く"},
@@ -87,7 +97,7 @@ func (a *app) helpRows() []row {
 		{"x", "この行を隠す (隠した行の上では表示に戻す)"},
 		{"H", "隠した行を表示する / しない"},
 		{"l", "コメントの画面 / 報告へ (押すたびに切り替わる。tab も)。報告のカーソルと開閉はそのまま"},
-		{"g (コメント)", "コメントの画面で、そのコメントの行へ (折りたたみは開く。g - で戻る)"},
+		{"o (コメント)", "コメントの画面で、そのコメントの行へ (折りたたみは開く。g - で戻る)"},
 		{"x (コメント)", "コメントの画面で、そのコメントを取り消す"},
 		{"e (コメント)", "コメントの画面で、そのコメントを直す (enter で置き換える。esc でやめる)"},
 		{"/ (コメント)", "コメントを探す: 本文・行の題・AI の対応に、空白で区切った語をすべて含むものだけに絞る (打つたびに。大文字小文字・全角半角は同じとみなす)。enter で決める、esc でやめる。絞っている間の esc は、まず絞り込みを解く。日本語入力のままの ・ も /"},
@@ -208,7 +218,7 @@ func (a *app) bottom() []string {
 			keys = append(keys, a.foundHints()...)
 		}
 		if t := a.listCur(); t != nil && a.lcurShown {
-			// enter and g, what a comment is for here (read it, go to its
+			// enter and o, what a comment is for here (read it, go to its
 			// line), outlast e and x.
 			if a.lopen[t.N] {
 				keys = append(keys, hint{k: "enter", d: page.WordClose, rank: rankC})
@@ -216,7 +226,7 @@ func (a *app) bottom() []string {
 				keys = append(keys, hint{k: "enter", d: "開く", rank: rankC})
 			}
 			if a.canGo(t) {
-				keys = append(keys, hint{k: "g", d: page.WordGo, rank: rankC})
+				keys = append(keys, hint{k: "o", d: page.WordGo, rank: rankC})
 			}
 			keys = append(keys, commentHints(a.canWrite())...)
 		}
