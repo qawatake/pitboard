@@ -233,12 +233,13 @@ func firstStop(t *Thing) string {
 // space goes: what is around it opened (Open, outermost first), the line
 // brought into view (not scrolled to the top).
 type Place struct {
-	Key    string
-	Letter string `json:",omitempty"`
-	Title  string
-	To     string   `json:",omitempty"`
-	Line   bool     `json:",omitempty"`
-	Open   []string `json:",omitempty"`
+	ClosedOnly bool `json:",omitempty"` // a parent with a mark from inside (see Jump)
+	Key        string
+	Letter     string `json:",omitempty"`
+	Title      string
+	To         string   `json:",omitempty"`
+	Line       bool     `json:",omitempty"`
+	Open       []string `json:",omitempty"`
 }
 
 // Comment is one of the person's comments, as shown.
@@ -355,7 +356,7 @@ func (b *Board) Page(showHidden bool) *Page {
 		if t == nil {
 			continue
 		}
-		pl := Place{Key: t.Key, Title: report.PlainOf(j.Node.Text), To: firstStop(t), Line: j.Line}
+		pl := Place{Key: t.Key, Title: report.PlainOf(j.Node.Text), To: firstStop(t), Line: j.Line, ClosedOnly: j.ClosedOnly}
 		if j.Line {
 			pl.To = t.Key
 			for _, f := range j.Folds {

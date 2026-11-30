@@ -253,6 +253,18 @@ export function edgeKey(page, ui, d) {
   return (d < 0 ? keys[0] : keys[keys.length - 1]) || '';
 }
 
+// A parent marked only by its contents gets a letter while visible and
+// closed. The server gives the candidates in report order and the letters
+// for each position, including empty letters beyond the limit.
+function jumpPlaces(page, ui) {
+  const candidates = (page && page.Jumps) || [];
+  if (!candidates.some((p) => p.ClosedOnly)) return candidates;
+  const { things } = index(page);
+  const open = (k) => isOpen(ui, things.get(k));
+  return candidates.filter((p) => !p.ClosedOnly || (!open(p.Key) && (p.Open || []).every(open)))
+    .map((p, i) => ({ ...p, Letter: candidates[i].Letter }));
+}
+
 // startGoto enters g with the places as they are now (page.Jumps): their
 // letters and where they go stay until g is left, the page read again
 // meanwhile or not (a mark gone since still goes to its line; a rewrite
@@ -260,12 +272,12 @@ export function edgeKey(page, ui, d) {
 // a second g goes to the top only within page.TopWithin of it.
 export function startGoto(ui, page, at) {
   if (!canGoto(ui, page)) return ui;
-  return { ...ui, mode: 'goto', jumps: page.Jumps || [], gotoAt: at, topGone: false };
+  return { ...ui, mode: 'goto', jumps: jumpPlaces(page, ui), gotoAt: at, topGone: false };
 }
 
 // places is g's places: those given when g was pressed, or the page's
 // (a page drawn in g without pressing it: the gallery).
-export const places = (ui, page) => (ui.mode === 'goto' && ui.jumps ? ui.jumps : (page && page.Jumps) || []);
+export const places = (ui, page) => (ui.mode === 'goto' && ui.jumps ? ui.jumps : jumpPlaces(page, ui));
 
 // letterAt is the letter of the place at line key while g waits ('' none).
 export function letterAt(ui, page, key) {

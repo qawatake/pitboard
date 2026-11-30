@@ -99,10 +99,12 @@
 //              does after the mark is read meanwhile; past 25 no letter,
 //              one "… +N" with those the bar leaves out; g 飛ぶ with only
 //              a marked line
+//   title      board and index tab titles on navigation and live report changes
 //   writes     the page's own writes (an answer, a comment) carry the
 //              server's Origin and go through (the server takes a change
 //              only with it), at 127.0.0.1 and at localhost
 
+import { titleBoard, checkTitle } from './web-probe-title.mjs';
 import { spawn, execFileSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, rmdirSync, writeFileSync, appendFileSync, readFileSync, readdirSync, existsSync, rmSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -135,6 +137,7 @@ function findChrome() {
 
 const items = (n, p = '項目', id = 'i', from = 0) => Array.from({ length: n }, (_, j) => { const i = from + j; return `<Item id="${id}${i}">${p} ${String(i).padStart(2, '0')}</Item>`; }).join('\n');
 const boards = {
+  title: titleBoard,
   list: `<Title>一覧</Title>
 
 <Section title="節">
@@ -578,6 +581,7 @@ function check(name, ok, detail) {
   else log(`ok   ${name}${detail ? ': ' + detail : ''}`);
 }
 const tests = {};
+tests.title = () => checkTitle({ call, ev, sleep, check, reportOf, urlOf });
 
 tests.column = async () => {
   await open('list', 1280, 700);
@@ -1393,7 +1397,8 @@ tests.jumpmarks = async () => {
   const shownN = () => ev(`return [...document.querySelectorAll('.foot [data-act="jumpTo"]')].filter((b) => !b.hidden).length`);
   const more = () => ev(`const m = document.querySelector('.foot .jmore, .foot .more'); return m ? m.textContent : ''`);
   await key('g');
-  const want = ['aお知らせ', 'bあなたへ', 'c決める？', 'd待つ', 'e読む', 'f一', 'h束', 'i深い？', 'j後', 'k最後の印'];
+  const opened = ['aお知らせ', 'bあなたへ', 'c決める？', 'd待つ', 'e読む', 'f一', 'h束', 'i深い？', 'j後', 'k最後の印'];
+  const want = ['aお知らせ', 'bあなたへ', 'c決める？', 'd待つ', 'e読む', 'f中に Look', 'h一', 'i束', 'j深い？', 'k後', 'l最後の印'];
   check('jumpmarks: the bar lists the places and the marked lines', JSON.stringify(await bar()) === JSON.stringify(want), JSON.stringify(await bar()));
   // Letters in the rows' > column, a closed line's only in the bar.
   const col = await ev(`
@@ -1401,19 +1406,32 @@ tests.jumpmarks = async () => {
     const at = (k) => { const e = document.querySelector('[data-key="' + k + '"] > .rowbtn > .gut'); return e ? [e.textContent, e.getBoundingClientRect().left - g] : null; };
     return { q: at('q'), w: at('w'), lk: at('lk'), lkey: document.querySelectorAll('.jumpkey.lkey').length };`);
   check('jumpmarks: a marked row has its letter in the > column', col.q && col.q[0] === 'c' && Math.abs(col.q[1]) <= 1 && col.w && col.w[0] === 'd', JSON.stringify(col));
-  check('jumpmarks: the Item a Look is in has no letter; the closed Look none on the page', col.lk && col.lk[0] === '' && col.lkey === 0, JSON.stringify(col));
+  check('jumpmarks: the closed Item has a letter; its Look is only in the list', col.lk && col.lk[0] === 'f' && col.lkey === 0, JSON.stringify(col));
   await key('f', 400);
   let st = await state();
-  check('jumpmarks: f opens the Item and goes to the Look\'s first line', st.cur.includes('一') && await ev(`return !!document.querySelector('[data-key="lk"].open')`), JSON.stringify(st));
+  check('jumpmarks: f lands on the closed Item', st.cur.includes('中に Look') && !await ev(`return !!document.querySelector('[data-key="lk"].open')`), JSON.stringify(st));
   await key('g');
+  await key('h', 400);
+  st = await state();
+  check('jumpmarks: h opens the Item and goes to the Look\'s first line', st.cur.includes('一') && await ev(`return !!document.querySelector('[data-key="lk"].open')`), JSON.stringify(st));
+  await key('g');
+  check('jumpmarks: the open Item only contributes its Look', JSON.stringify(await bar()) === JSON.stringify(opened), JSON.stringify(await bar()));
   const lk = await ev(`
     const g = document.querySelector('.board .row > .rowbtn > .gut').getBoundingClientRect().left;
     const e = document.querySelector('.line > .jumpkey.lkey');
     return e ? [e.textContent, e.getBoundingClientRect().left - g, getComputedStyle(e.parentElement, '::before').content] : null;`);
   check('jumpmarks: a line of text has its letter in the > column, the > gives way', lk && lk[0] === 'f' && Math.abs(lk[1]) <= 1 && lk[2] === 'none', JSON.stringify(lk));
+  await key('h', 400);
+  await key('Enter', 400);
+  await key('g');
+  check('jumpmarks: visible closed inner Fold before the Ask', (await bar()).includes('i内') && (await bar()).includes('j深い？'), JSON.stringify(await bar()));
   await key('i', 400);
   st = await state();
-  check('jumpmarks: i opens both Folds and goes to the Ask', st.cur.includes('深い') && await ev(`return document.querySelectorAll('[data-key^="fold:"].open').length === 2`), JSON.stringify(st));
+  check('jumpmarks: i lands on the closed inner Fold', st.cur.includes('内') && !await ev(`return !!document.querySelector('[data-key="fold:2"].open')`), JSON.stringify(st));
+  await key('g');
+  await key('j', 400);
+  st = await state();
+  check('jumpmarks: j opens the inner Fold Folds and goes to the Ask', st.cur.includes('深い') && await ev(`return document.querySelectorAll('[data-key^="fold:"].open').length === 2`), JSON.stringify(st));
   // As space: the line into view, not to the top of the view.
   await key('g');
   await key('k', 600);
@@ -1430,7 +1448,7 @@ tests.jumpmarks = async () => {
   log('readall', await ev(`return window.__read`));
   const after = await ev(`return document.querySelector('[data-key="u"]').textContent.includes('未読') ? 'marked' : 'read'`);
   check('jumpmarks: set up (read meanwhile)', after === 'read', after);
-  check('jumpmarks: the bar keeps its letters', JSON.stringify(await bar()) === JSON.stringify(want), JSON.stringify(await bar()));
+  check('jumpmarks: the bar keeps its letters', JSON.stringify(await bar()) === JSON.stringify(opened), JSON.stringify(await bar()));
   await key('e', 400);
   check('jumpmarks: a letter whose mark was read goes to its line', (await state()).cur.includes('読む'), JSON.stringify(await state()));
 

@@ -3527,8 +3527,16 @@
       "Line": true
      },
      {
-      "Key": "revised/p1:ただし、明るい画面では明るい黄と緑にする。濃い色だと沈むので。",
+      "ClosedOnly": true,
+      "Key": "revised",
       "Letter": "f",
+      "Title": "\u003e 印の色は変えられるか",
+      "To": "revised",
+      "Line": true
+     },
+     {
+      "Key": "revised/p1:ただし、明るい画面では明るい黄と緑にする。濃い色だと沈むので。",
+      "Letter": "h",
       "Title": "ただし、明るい画面では明るい黄と緑にする。濃い色だと沈むので。",
       "To": "revised/p1:ただし、明るい画面では明るい黄と緑にする。濃い色だと沈むので。",
       "Line": true,
@@ -3538,38 +3546,38 @@
      },
      {
       "Key": "parts",
-      "Letter": "h",
+      "Letter": "i",
       "Title": "部品の一覧を決める",
       "To": "parts",
       "Line": true
      },
      {
       "Key": "h1:進行中",
-      "Letter": "i",
+      "Letter": "j",
       "Title": "進行中",
       "To": "impl"
      },
      {
       "Key": "h1:見せたいもの",
-      "Letter": "j",
+      "Letter": "k",
       "Title": "見せたいもの",
       "To": "spec"
      },
      {
       "Key": "-1:書き直したただの行",
-      "Letter": "k",
+      "Letter": "l",
       "Title": "書き直したただの行",
       "To": "-1:書き直したただの行",
       "Line": true
      },
      {
       "Key": "h1:あとで",
-      "Letter": "l",
+      "Letter": "m",
       "Title": "あとで"
      },
      {
       "Key": "fold:1",
-      "Letter": "m",
+      "Letter": "n",
       "Title": "決まったこと (3)",
       "To": "fold:1"
      }
