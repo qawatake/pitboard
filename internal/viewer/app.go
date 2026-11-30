@@ -323,8 +323,9 @@ func (a *app) tickReload() {
 	if !pv.Stale() {
 		return
 	}
+	sum := pv.Sum
 	a.reload(pv)
-	if a.jumping {
+	if a.jumping && (pv.Sum != sum || pv.Err != "" || pv.ReadErr != "") {
 		a.stopJump()
 		a.msg = msgMoved
 	}

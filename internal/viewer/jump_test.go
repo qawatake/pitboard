@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/qawatake/pitboard/internal/page"
 	"github.com/qawatake/pitboard/internal/report"
 )
 
@@ -288,6 +289,57 @@ func TestJumpListFits(t *testing.T) {
 			t.Errorf("%v: z: cur %q", sz, pv.cur)
 		}
 	}
+}
+
+func TestMarkJumpGutter(t *testing.T) {
+	n := &report.Node{Key: "target"}
+	a := &app{}
+	letter := plainText("a", cStructure+bold).String()
+	for _, tc := range []struct{ line, rest string }{
+		{"  日本語", " 日本語"},
+		{"> " + cMove + "色" + rst, " " + cMove + "色" + rst},
+		{cMove + "> 日本語" + rst, cMove + " 日本語" + rst},
+		{cMove + "日本語" + rst, cMove + "日本語" + rst},
+	} {
+		rows := []row{{key: n.Key}, {key: n.Key, line: tc.line}, {key: n.Key, line: "  続き"}}
+		a.markJumps(rows, []page.Jump{{Node: n, Line: true}})
+		if rows[0].line != "" || rows[1].line != letter+tc.rest || rows[2].line != "  続き" {
+			t.Errorf("marking %q: %+v", tc.line, rows)
+		}
+	}
+}
+
+// Touching the file keeps even structural targets, whose rows refer to
+// the parsed nodes used when g assigned the letters.
+func TestJumpIdenticalSave(t *testing.T) {
+	st := testStore(t)
+	if err := os.WriteFile(st.ReportPath(), []byte(jumpReport()), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	a := testApp(t, st)
+	a.render()
+	a.handle(key{r: 'g'})
+	pv := a.top()
+	future := pv.Mtime.Add(time.Second)
+	if err := os.Chtimes(st.ReportPath(), future, future); err != nil {
+		t.Fatal(err)
+	}
+	a.tickReload()
+	rows := a.rows(pv)
+	a.markJumps(rows, a.jumpTo)
+	for _, r := range rows {
+		if r.jump != nil && r.jump.Kind == report.KindSection {
+			if !a.jumping || pv.Stale() || !strings.HasPrefix(reEsc.ReplaceAllString(r.line, ""), "b") {
+				t.Fatalf("after touch: jumping=%v stale=%v heading=%q", a.jumping, pv.Stale(), r.line)
+			}
+			a.handle(key{r: 'b'})
+			if pv.cur != "a" {
+				t.Fatalf("b went to %q", pv.cur)
+			}
+			return
+		}
+	}
+	t.Fatal("no section")
 }
 
 // A rewrite of the report while g waits leaves goto mode: the letters

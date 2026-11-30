@@ -1,6 +1,7 @@
 package e2e_test
 
 import (
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -373,4 +374,35 @@ func TestCommentsSearch(t *testing.T) {
 	v.WaitGone("esc 解除")
 	v.Keys("esc")
 	v.WaitCursorOn("項目A")
+}
+
+func TestJumpMarkedTitleWidths(t *testing.T) {
+	t.Parallel()
+	var b strings.Builder
+	for i := range 10 {
+		b.WriteString("<Item look=\"y\" id=\"m" + itoa(i) + "\">" + strings.Repeat("0123456789", 4) + itoa(i) + "</Item>\n")
+	}
+	prev := 100
+	for _, w := range []int{80, 60, 30} {
+		v, _ := open(t, b.String(), w, 24, "012345")
+		v.Keys("g")
+		v.WaitFor("esc やめる")
+		guide := strings.Join(v.Lines()[21:], " ")
+		titles := regexp.MustCompile(`[a-z] ([0-9]+…)`).FindAllStringSubmatch(guide, -1)
+		if len(titles) == 0 {
+			t.Fatalf("%d cols: no truncated titles: %s", w, guide)
+		}
+		cells := len([]rune(titles[0][1]))
+		for _, title := range titles {
+			if len([]rune(title[1])) != cells {
+				t.Errorf("%d cols: inconsistent title widths: %s", w, guide)
+			}
+		}
+		if cells >= prev || cells < 6 || (len(titles) < 10 && cells != 6) {
+			t.Errorf("%d cols: %d cells, %d titles: %s", w, cells, len(titles), guide)
+		}
+		prev = cells
+		v.Keys("esc")
+		v.Quit()
+	}
 }

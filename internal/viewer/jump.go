@@ -160,14 +160,25 @@ func (a *app) markJumps(rows []row, ts []page.Jump) {
 	seen := map[string]bool{}
 	for i := range rows {
 		k := rows[i].key
-		first := k != "" && !seen[k]
-		seen[k] = seen[k] || k != ""
 		if rows[i].line == "" {
 			continue
 		}
+		first := k != "" && !seen[k]
+		if first {
+			seen[k] = true
+		}
 		for j, t := range ts {
 			if (!t.Line && t.Node == rows[i].jump) || (t.Line && first && t.Node.Key == k) {
-				rows[i].line = plainText(jumpLetter(j), cStructure+bold).String() + rows[i].line[1:]
+				line := rows[i].line
+				// Replace only a drawn gutter cell. Keeping the leading
+				// escapes after the letter preserves the body's styling.
+				forVisible(line, func(pos int, r rune) bool {
+					if r == ' ' || r == '>' {
+						line = line[:pos] + line[pos+1:]
+					}
+					return false
+				})
+				rows[i].line = plainText(jumpLetter(j), cStructure+bold).String() + line
 				break
 			}
 		}
