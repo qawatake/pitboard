@@ -546,7 +546,8 @@ const (
 	PieceWarn
 	PieceBad
 	PieceQuiet
-	PieceInvalid // literal source for a mark that check warns about
+	PieceInvalid  // literal source for a mark that check warns about
+	pieceUnclosed // a dangling opener ends at the physical line boundary
 )
 
 // Piece is a run of inline text: plain, a code span, a link, **bold**, or
@@ -607,8 +608,15 @@ func scanInline(text string, inspect func(int, Piece)) []Piece {
 			p, size = readMark(s[start:], end-start)
 			end = start + size
 		}
-		if (p.Kind == PieceBold || p.Kind == PieceLink) && markTag.MatchString(p.Text) {
-			p = Piece{Kind: PieceInvalid, Text: s[start:end]}
+		if p.Kind == PieceBold || p.Kind == PieceLink {
+			labelStart := m[4]
+			if p.Kind == PieceBold {
+				labelStart = m[8]
+			}
+			if kind, stop := overlappingMark(s, labelStart, p.Text, end); kind != PiecePlain {
+				end = stop
+				p = Piece{Kind: kind, Text: s[start:end]}
+			}
 		}
 		if inspect != nil {
 			inspect(len(text)-len(s)+start, p)

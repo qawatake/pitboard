@@ -38,3 +38,26 @@ func TestMarkBoundaries(t *testing.T) {
 		t.Errorf("wrong-case closers: %v, %v", probs, warns)
 	}
 }
+
+func TestInvalidMarkExtent(t *testing.T) {
+	for _, src := range []string{
+		"<item-card>[jump](#missing)</item-card>",
+		"text **<bad>**[jump](#missing)</bad>",
+		"<bad>before\n\n[jump](#missing)\n\nafter</bad>",
+		"<bad>before\n- [jump](#missing)\nafter</bad>",
+	} {
+		ns, probs, warns, err := ParseWithWarnings(src + " [kept](#target)\n\n<Item id=\"target\">target</Item>")
+		if err != nil || len(probs) != 0 || len(warns) != 1 || len(ns) != 2 {
+			t.Fatalf("%q: %v %v %v, nodes %d", src, probs, warns, err, len(ns))
+		}
+		got := InlineLinks(ns[0].Text)
+		if PlainOf(ns[0].Text) != src+" kept" || len(got) != 1 || got[0].URL != "#target" {
+			t.Errorf("%q: shown %q, links %v", src, PlainOf(ns[0].Text), got)
+		}
+	}
+	src := "<ok>unclosed\n[next](#target)\n<Item id=\"target\">target</Item>\n</item>"
+	ns, probs, warns, err := ParseWithWarnings(src)
+	if err != nil || len(warns) != 1 || len(probs) != 2 || len(InlineLinks(ns[0].Text)) != 1 || ns[1].ID != "target" {
+		t.Fatalf("unclosed mark hid ordinary text or part diagnostics: %v %v %v", probs, warns, err)
+	}
+}

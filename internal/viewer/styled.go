@@ -121,10 +121,10 @@ func (a *app) inlineWithMarks(n *report.Node, s, base, markBase string) text {
 
 // markedText applies semantic color except where the row supplies its own.
 func markedText(sp page.Span, base string) text {
-	st := base
+	st := strings.ReplaceAll(base, bold, "")
 	heading := strings.Contains(base, cStructure) && strings.Contains(base, bold)
 	if !heading && !strings.Contains(base, dim) {
-		st = strings.ReplaceAll(st, bold, "") + palette[sp.Color]
+		st += palette[sp.Color]
 	}
 	if sp.Style == page.StyleKey && !strings.Contains(st, bold) {
 		st += bold

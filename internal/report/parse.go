@@ -62,15 +62,15 @@ const AtLayout = "2006-01-02 15:04"
 var partNames = []string{"Title", "Section", "Item", "Ask", "Option", "Door", "Fold", "Notice", "Code", "Look"}
 
 var (
-	reOpen      = regexp.MustCompile(`^<([A-Z][A-Za-z0-9]*)((?:\s+[A-Za-z_][A-Za-z0-9_-]*="[^"]*")*)\s*>(.*)$`)
+	reOpen      = regexp.MustCompile(`(?s)^<([A-Z][A-Za-z0-9]*)((?:\s+[A-Za-z_][A-Za-z0-9_-]*="[^"]*")*)\s*>(.*)$`)
 	reOpenAny   = regexp.MustCompile(`^<([A-Z][A-Za-z0-9]*)`)
 	reAttr      = regexp.MustCompile(`([A-Za-z_][A-Za-z0-9_-]*)="([^"]*)"`)
 	reClose     = regexp.MustCompile(`^</([A-Za-z][A-Za-z0-9]*)>\s*(.*)$`)
-	reTail      = regexp.MustCompile(`^(.*?)</([A-Za-z][A-Za-z0-9]*)>\s*$`)
+	reTail      = regexp.MustCompile(`(?s)^(.*?)</([A-Za-z][A-Za-z0-9]*)>\s*$`)
 	inlineClose = regexp.MustCompile(`^</[a-z][a-z0-9-]*>`)
 	reIDForm    = regexp.MustCompile(`^[a-z0-9-]{1,16}$`)
 	reKeyForm   = regexp.MustCompile(`^[a-z]$`)
-	reTagName   = regexp.MustCompile(`^</?([A-Za-z][A-Za-z0-9]*)`)
+	reTagName   = regexp.MustCompile(`^</?([A-Za-z][A-Za-z0-9_-]*)`)
 	reNumbered  = regexp.MustCompile(`^([0-9]{1,3}\.)\s+(.*)$`)
 	reSubHead   = regexp.MustCompile(`^\*\*[^*]+\*\*$`)
 	reHeadWord  = regexp.MustCompile(`^\*\*[^*]+\*\*[:：]`)
@@ -137,7 +137,6 @@ type reportParser struct {
 	// against the ids once the whole report is read.
 	jumps    []lineJump
 	warnings []Problem
-	sources  map[*Node][]sourceLine
 }
 
 type lineJump struct {
@@ -219,10 +218,10 @@ func ParseWithWarnings(src string) (nodes []*Node, probs, warnings []Problem, er
 }
 
 func parseReportUnsafe(src string) ([]*Node, []Problem, []Problem) {
-	p := &reportParser{ids: map[string]int{}, sources: map[*Node][]sourceLine{}, root: frame{base: -1}}
+	p := &reportParser{ids: map[string]int{}, root: frame{base: -1}}
 	lines := strings.Split(strings.ReplaceAll(src, "\r\n", "\n"), "\n")
-	for i, raw := range lines {
-		p.line(i+1, raw)
+	for _, line := range markLines(lines) {
+		p.line(line.number, line.text)
 	}
 	for len(p.stack) > 0 {
 		f := p.stack[len(p.stack)-1]
@@ -231,7 +230,6 @@ func parseReportUnsafe(src string) ([]*Node, []Problem, []Problem) {
 		}
 		p.pop()
 	}
-	WalkDeep(p.nodes, func(n *Node) { p.checkSource(n, p.sources[n]) })
 	for _, l := range p.jumps {
 		if p.ids[l.target] == 0 {
 			p.errf(l.line, "jump to #%s: no row has id %q (a jump [text](#id) goes to an Item, Ask, Door, Notice or Fold of this report)", l.target, l.target)
@@ -487,7 +485,7 @@ func (p *reportParser) open(no int, raw, trim string) {
 	}
 	p.add(parent, n)
 	if n.Text != "" {
-		p.record(n, no, n.Text)
+		p.checkInline(no, n.Text)
 	}
 	if n.Reason != "" {
 		p.checkInline(no, n.Reason)
@@ -676,14 +674,14 @@ func (p *reportParser) text(no int, s string) {
 			p.errf(no, "<%s> takes one line of text", f.name)
 		}
 		f.n.Text = joinLines(f.n.Text, s)
-		p.record(f.n, no, s)
+		p.checkInline(no, s)
 		return
 	case (f.name == "Item" || f.name == "Ask" || f.name == "Notice") && !f.titled:
 		if l := p.looking(); l != nil && l.look != nil {
 			p.errf(no, `<Look> wraps the contents of an <%s>, not its title: put look="y" on it instead`, f.name)
 		}
 		f.n.Text, f.titled = s, true
-		p.record(f.n, no, s)
+		p.checkInline(no, s)
 		return
 	case f.name == "Ask":
 		p.errLost(no, "<Ask> holds its question and <Option> parts only")
@@ -790,8 +788,7 @@ func (p *reportParser) block(no int, f *frame, s string) {
 		} else {
 			n.Text = joinLines(n.Text, s)
 		}
-		p.record(n, no, s)
-		f.brk = brk
+		f.brk = p.checkInline(no, s) || brk
 	}
 
 	num, body, isList := "", "", false
@@ -831,7 +828,7 @@ func (p *reportParser) block(no int, f *frame, s string) {
 		}
 		level = min(level, len(f.list)) // no skipping a level
 		n := &Node{Kind: KindPlain, Text: body, Num: num, Level: level, line: no, Gap: gap}
-		p.record(n, no, body)
+		brk = p.checkInline(no, body) || brk
 		if level == 0 {
 			p.add(f, n)
 		} else {
@@ -857,7 +854,7 @@ func (p *reportParser) block(no int, f *frame, s string) {
 	if reSubHead.MatchString(s) {
 		n := &Node{Kind: KindPara, Text: s, Head: true, line: no, Gap: gap}
 		p.add(f, n)
-		p.record(n, no, n.InlineText())
+		p.checkInline(no, n.InlineText())
 		f.para, f.brk = nil, false
 		return
 	}
@@ -868,9 +865,8 @@ func (p *reportParser) block(no int, f *frame, s string) {
 		return
 	}
 	f.para = &Node{Kind: KindPara, Text: s, line: no, Gap: gap}
-	f.brk = brk
+	f.brk = p.checkInline(no, s) || brk
 	p.add(f, f.para)
-	p.record(f.para, no, s)
 }
 
 // looking is the frame of the <Look> that text read now is in: the

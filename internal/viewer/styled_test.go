@@ -80,7 +80,7 @@ func TestSemanticMarksInTerminal(t *testing.T) {
 				if base == "" && (!strings.Contains(st, color) || strings.Contains(st, bold) != (tag == "kbd")) {
 					t.Errorf("%s: %q", tag, st)
 				}
-				if base != "" && (!strings.Contains(st, base) || tag == "kbd" && !strings.Contains(st, bold)) {
+				if base != "" && (!strings.Contains(st, strings.ReplaceAll(base, bold, "")) || strings.Contains(st, bold) != (tag == "kbd")) {
 					t.Errorf("%s on %q: %q", tag, base, st)
 				}
 			}
