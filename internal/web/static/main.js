@@ -405,12 +405,21 @@ function jumpNext() {
   setCursor(target.Key, 'app');
 }
 
-function goTo(t) {
+// goTo goes to place p (page.Place): a notice, a Section or a Fold, the
+// cursor on its first line and its heading at the top; a marked line as
+// space goes there (what is around it opened, the line brought into
+// view). Where it was is remembered for g -.
+function goTo(p) {
+  if (p.Line && !S.index(page).things.has(p.To)) { say(S.words(page, 'moved'), 'need'); return; }
   ui = S.remember(ui, scroller.scrollTop);
-  const i = t.Jump - 1;
-  const key = page.JumpTo[i];
-  if (key) setCursor(key, 'app');
-  const h = app.querySelector(`[data-jump="${i + 1}"]`);
+  if (p.Line) {
+    const fs = (p.Open || []).filter((f) => !ui.open[f]);
+    if (fs.length) set(S.setOpen(ui, fs));
+    setCursor(p.To, 'app');
+    return;
+  }
+  if (p.To) setCursor(p.To, 'app');
+  const h = memo.rows.get(p.Key);
   if (h) h.scrollIntoView({ block: 'start' });
 }
 
@@ -805,7 +814,7 @@ function doAct(what, key) {
     case 'place': place(); break;
     case 'stop': closeEditor(); break;
     case 'endGoto': set(S.endGoto(ui)); focusCur(); break;
-    case 'jumpTo': { const t = S.jumpOf(page, key); set(S.endGoto(ui)); if (t) goTo(t); break; }
+    case 'jumpTo': { const t = S.jumpOf(ui, page, key); set(S.endGoto(ui)); if (t) goTo(t); break; }
     case 'follow': { const l = S.linkOf(page, ui, key); set(S.endGoto(ui)); if (l) goLink(l); break; }
     case 'link': { const l = S.linkOf(page, ui, String(key).replace(/^g /, '')); if (l) goLink(l); break; }
     case 'back': set(S.endGoto(ui)); goBack(); break;
@@ -830,7 +839,7 @@ function run(it, e) {
   switch (it.do) {
     case 'goto': {
       const l = S.linkOf(page, ui, it.key);
-      const t = S.jumpOf(page, it.key);
+      const t = S.jumpOf(ui, page, it.key);
       set(S.endGoto(ui));
       if (it.late) focusCur(); // g after the time for g g: it only leaves
       else if (it.key === '-') goBack();

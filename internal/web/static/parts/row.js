@@ -5,7 +5,7 @@
 // marks, signs and right words are shown by the parts that have them).
 
 import { el, spans, word } from '../dom.js';
-import { index } from '../state.js';
+import { index, letterAt } from '../state.js';
 
 // markOf is the mark column: ● waiting (yellow) or unread (green); on a
 // line of an unread Look after its first (t.Bar), a green │, so one sees
@@ -87,7 +87,7 @@ export function patch(parent, kids) {
 // the same as last time is not drawn again (cx.memo keeps it by key).
 export function row(cx, t, opts, add) {
   const open = !!(t.CanOpen && cx.isOpen(t));
-  const jump = cx.ui.mode === 'goto' && t.JumpKey ? t.JumpKey : '';
+  const jump = letterAt(cx.ui, cx.page, t.Key);
   const { Kids, ...own } = t;
   const sig = JSON.stringify(own) + '|' + open + '|' + jump + '|' + (opts.heading ? 'h' : '');
   let c = cx.memo.cache.get(t.Key);
@@ -131,7 +131,6 @@ function frame(cx, t, open, opts, jump) {
   // How deep in Folds: the row's cursor and mark stay in the outermost
   // gutter, its sign hangs left of its own text edge.
   if (t.Depth) box.style.setProperty('--ind', String(t.Depth));
-  if (t.Jump) box.dataset.jump = String(t.Jump);
   const b = el('button', 'rowbtn');
   b.type = 'button';
   b.dataset.nav = t.Key;

@@ -155,7 +155,7 @@ type app struct {
 	// jumping is set while g waits for the letter of where to go; jumpTo
 	// is the places, lettered when g was pressed.
 	jumping bool
-	jumpTo  []*report.Node
+	jumpTo  []page.Jump
 	// jumpAt is when the g that began goto mode was pressed: a second g
 	// goes to the top only within page.TopWithin of it.
 	jumpAt time.Time

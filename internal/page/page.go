@@ -42,12 +42,9 @@ type Page struct {
 	CanWrite   bool // the person's actions can be recorded
 	CanUndo    bool // there is something to take back
 	CanSend    bool // there is something to send
-	// Jumps are the places to go straight to (notices, Sections, top-level
-	// Folds), each a Thing of Notices or Things. JumpTo is, for each, the
-	// line to go to: its own, or a Section's first (a Thing's Jump says
-	// which place it is).
-	Jumps  []*Thing `json:"-"`
-	JumpTo []string
+	// Jumps are the places g goes straight to (Board.Jumps: notices,
+	// Sections, top-level Folds, marked lines), in order.
+	Jumps []Place
 	// Next is the lines "next marked line" walks through, in the order of
 	// the page (see Board.Lines): those with a mark or waiting on the
 	// person.
@@ -199,10 +196,6 @@ type Thing struct {
 	// None is what a Section that holds nothing shows, faint, under its
 	// heading (MsgNone; "" otherwise). See EmptySection.
 	None string `json:",omitempty"`
-	// Jump is which of Page.Jumps it is (1 for the first; 0 none), and
-	// JumpKey the letter g goes there with (JumpLetter).
-	Jump    int    `json:",omitempty"`
-	JumpKey string `json:",omitempty"`
 	// Links are a stop's jumps, in order (see LinksOf).
 	Links []Link `json:",omitempty"`
 	// Row is, on a line of a row's text (an Item's contents, a Fold's own
@@ -226,6 +219,22 @@ func firstStop(t *Thing) string {
 		}
 	}
 	return ""
+}
+
+// Place is one of Board.Jumps as a page shows it: the line its letter
+// goes at (Key: a notice's, a Section's heading, a Fold's, a marked
+// line's), the letter (Letter, JumpLetter; "" past MaxJumps: g cannot go
+// there), its title, and the line the cursor goes to (To: a Section's
+// first stop, "" when it has none). A marked line (Line) is gone to as
+// space goes: what is around it opened (Open, outermost first), the line
+// brought into view (not scrolled to the top).
+type Place struct {
+	Key    string
+	Letter string `json:",omitempty"`
+	Title  string
+	To     string   `json:",omitempty"`
+	Line   bool     `json:",omitempty"`
+	Open   []string `json:",omitempty"`
 }
 
 // Comment is one of the person's comments, as shown.
@@ -304,7 +313,17 @@ func (b *Board) Page(showHidden bool) *Page {
 				continue
 			}
 			t := b.thing(n, comments)
-			byNode[n] = t
+			// (the lines of its text too: a marked one is a place of g's)
+			var own func(t *Thing)
+			own = func(t *Thing) {
+				byNode[t.Node] = t
+				for _, l := range [][]*Thing{t.Body, t.Subs} {
+					for _, c := range l {
+						own(c)
+					}
+				}
+			}
+			own(t)
 			t.Kids = build(n.Kids)
 			if EmptySection(n) {
 				t.None = MsgNone
@@ -325,13 +344,22 @@ func (b *Board) Page(showHidden bool) *Page {
 			p.Things = append(p.Things, t)
 		}
 	}
-	for _, n := range b.Jumps(showHidden) {
-		if t := byNode[n]; t != nil {
-			p.Jumps = append(p.Jumps, t)
-			t.Jump = len(p.Jumps)
-			t.JumpKey = JumpLetter(t.Jump - 1)
-			p.JumpTo = append(p.JumpTo, firstStop(t))
+	for _, j := range b.Jumps(showHidden) {
+		t := byNode[j.Node]
+		if t == nil {
+			continue
 		}
+		pl := Place{Key: t.Key, Title: report.PlainOf(j.Node.Text), To: firstStop(t), Line: j.Line}
+		if j.Line {
+			pl.To = t.Key
+			for _, f := range j.Folds {
+				pl.Open = append(pl.Open, f.Key)
+			}
+		}
+		if len(p.Jumps) < MaxJumps {
+			pl.Letter = JumpLetter(len(p.Jumps))
+		}
+		p.Jumps = append(p.Jumps, pl)
 	}
 	for _, l := range b.Lines(showHidden) {
 		if l.Mark == MarkNone && !l.You {

@@ -245,7 +245,7 @@ export function closePanel(ui) {
 export function canGoto(ui, page) {
   if (ui.panel || !page) return false;
   const t = index(page).things.get(ui.cur);
-  return !!((page.JumpTo || []).length || (t && (t.Links || []).some((l) => l.Num)) || (ui.back || []).length || navKeys(page, ui).length);
+  return !!((page.Jumps || []).length || (t && (t.Links || []).some((l) => l.Num)) || (ui.back || []).length || navKeys(page, ui).length);
 }
 
 // edgeKey is the report's first line (d -1: its title) or its last (d 1),
@@ -256,11 +256,25 @@ export function edgeKey(page, ui, d) {
   return (d < 0 ? keys[0] : keys[keys.length - 1]) || '';
 }
 
-// startGoto is g: the page waits for a letter. at is when g was pressed
-// (now: ms); a second g goes to the top only within page.TopWithin of it.
+// startGoto enters g with the places as they are now (page.Jumps): their
+// letters and where they go stay until g is left, the page read again
+// meanwhile or not (a mark gone since still goes to its line; a rewrite
+// of the report leaves g: rewritten). at is when g was pressed (now: ms);
+// a second g goes to the top only within page.TopWithin of it.
 export function startGoto(ui, page, at) {
   if (!canGoto(ui, page)) return ui;
-  return { ...ui, mode: 'goto', gotoAt: at, topGone: false };
+  return { ...ui, mode: 'goto', jumps: page.Jumps || [], gotoAt: at, topGone: false };
+}
+
+// places is g's places: those given when g was pressed, or the page's
+// (a page drawn in g without pressing it: the gallery).
+export const places = (ui, page) => (ui.mode === 'goto' && ui.jumps ? ui.jumps : (page && page.Jumps) || []);
+
+// letterAt is the letter of the place at line key while g waits ('' none).
+export function letterAt(ui, page, key) {
+  if (ui.mode !== 'goto') return '';
+  const p = places(ui, page).find((x) => x.Letter && x.Key === key);
+  return p ? p.Letter : '';
 }
 
 // topLeft is how long, at now (ms), a g still goes to the top while g
@@ -305,12 +319,8 @@ export const remember = (ui, y) => ({ ...ui, back: [...(ui.back || []), { cur: u
 export const endGoto = (ui) => ({ ...ui, mode: base(ui), gotoAt: null, topGone: false });
 
 // jumpOf is the place g goes to with letter k (null none).
-export function jumpOf(page, k) {
-  let found = null;
-  const walk = (ts) => { for (const t of ts || []) { if (!found && t.JumpKey === k) found = t; walk(t.Kids); } };
-  walk(page.Notices);
-  walk(page.Things);
-  return found;
+export function jumpOf(ui, page, k) {
+  return places(ui, page).find((p) => p.Letter && p.Letter === k) || null;
 }
 
 export const openHelp = (ui) => ({ ...ui, mode: 'help', helpFrom: ui.mode });

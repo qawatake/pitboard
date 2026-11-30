@@ -80,6 +80,14 @@
 //              time has passed, goto mode kept (the page's clock is
 //              given: Date.now set by the probe); a rewrite of the
 //              report while g waits leaves goto mode and says so
+//   jumpmarks  g letters the marked lines (space's) with the places, from
+//              the top: in the rows' > column on every kind of line (a row,
+//              a line of an open Item's Look), in the bar with their
+//              titles; a letter goes there as space does (what is around
+//              it opened, the line in view, not to the top), and still
+//              does after the mark is read meanwhile; past 25 no letter,
+//              one "… +N" with those the bar leaves out; g 飛ぶ with only
+//              a marked line
 //   writes     the page's own writes (an answer, a comment) carry the
 //              server's Origin and go through (the server takes a change
 //              only with it), at 127.0.0.1 and at localhost
@@ -260,6 +268,50 @@ ${items(30)}
   - 中の行 https://e.com/f3
 </Fold>
 </Section>
+`,
+  jumpmarks: `<Notice id="n">お知らせ</Notice>
+<Title>題</Title>
+
+<Section title="あなたへ">
+<Ask id="q">決める？
+<Option key="a">はい</Option>
+<Option key="b">いいえ</Option>
+</Ask>
+<Item id="w" wait="you" status="あなた待ち">待つ</Item>
+<Item id="u" look="y">読む</Item>
+<Item id="lk">中に Look
+<Look>
+- 一
+- 二
+</Look>
+</Item>
+</Section>
+
+<Fold title="束" look="y">
+<Item id="f1">中</Item>
+<Fold title="内">
+<Ask id="deep">深い？
+<Option key="a">はい</Option>
+<Option key="b">いいえ</Option>
+</Ask>
+</Fold>
+</Fold>
+
+<Section title="後">
+${items(40)}
+<Item id="last" look="y">最後の印</Item>
+</Section>
+`,
+  jumpmany: `<Title>多い</Title>
+
+${Array.from({ length: 20 }, (_, i) => `<Section title="節${i}">\n<Item id="s${i}">項目</Item>\n</Section>`).join('\n\n')}
+
+${Array.from({ length: 10 }, (_, i) => `<Item id="m${i}" look="y">印${i}</Item>`).join('\n')}
+`,
+  jumpone: `<Title>一つ</Title>
+
+<Item id="u" look="y">読む</Item>
+<Item id="z">z</Item>
 `,
 };
 // The board of the digits table (internal/viewer/testdata/digits: the
@@ -1029,6 +1081,75 @@ tests.digitstable = async () => {
     }
     for (const [k, c] of want) check(`digitstable ${st} ${c.at}`, false, 'never reached ' + k);
   }
+};
+
+tests.jumpmarks = async () => {
+  await open('jumpmarks', 1280, 700);
+  // (all of them: bar.fit leaves some out of a one-line bar)
+  const bar = () => ev(`return [...document.querySelectorAll('.foot [data-act="jumpTo"]')].map((b) => b.textContent)`);
+  const shownN = () => ev(`return [...document.querySelectorAll('.foot [data-act="jumpTo"]')].filter((b) => !b.hidden).length`);
+  const more = () => ev(`const m = document.querySelector('.foot .jmore, .foot .more'); return m ? m.textContent : ''`);
+  await key('g');
+  const want = ['aお知らせ', 'bあなたへ', 'c決める？', 'd待つ', 'e読む', 'f一', 'h束', 'i深い？', 'j後', 'k最後の印'];
+  check('jumpmarks: the bar lists the places and the marked lines', JSON.stringify(await bar()) === JSON.stringify(want), JSON.stringify(await bar()));
+  // Letters in the rows' > column, a closed line's only in the bar.
+  const col = await ev(`
+    const g = document.querySelector('.board .row > .rowbtn > .gut').getBoundingClientRect().left;
+    const at = (k) => { const e = document.querySelector('[data-key="' + k + '"] > .rowbtn > .gut'); return e ? [e.textContent, e.getBoundingClientRect().left - g] : null; };
+    return { q: at('q'), w: at('w'), lk: at('lk'), lkey: document.querySelectorAll('.jumpkey.lkey').length };`);
+  check('jumpmarks: a marked row has its letter in the > column', col.q && col.q[0] === 'c' && Math.abs(col.q[1]) <= 1 && col.w && col.w[0] === 'd', JSON.stringify(col));
+  check('jumpmarks: the Item a Look is in has no letter; the closed Look none on the page', col.lk && col.lk[0] === '' && col.lkey === 0, JSON.stringify(col));
+  await key('f', 400);
+  let st = await state();
+  check('jumpmarks: f opens the Item and goes to the Look\'s first line', st.cur.includes('一') && await ev(`return !!document.querySelector('[data-key="lk"].open')`), JSON.stringify(st));
+  await key('g');
+  const lk = await ev(`
+    const g = document.querySelector('.board .row > .rowbtn > .gut').getBoundingClientRect().left;
+    const e = document.querySelector('.line > .jumpkey.lkey');
+    return e ? [e.textContent, e.getBoundingClientRect().left - g, getComputedStyle(e.parentElement, '::before').content] : null;`);
+  check('jumpmarks: a line of text has its letter in the > column, the > gives way', lk && lk[0] === 'f' && Math.abs(lk[1]) <= 1 && lk[2] === 'none', JSON.stringify(lk));
+  await key('i', 400);
+  st = await state();
+  check('jumpmarks: i opens both Folds and goes to the Ask', st.cur.includes('深い') && await ev(`return document.querySelectorAll('[data-key^="fold:"].open').length === 2`), JSON.stringify(st));
+  // As space: the line into view, not to the top of the view.
+  await key('g');
+  await key('k', 600);
+  st = await state();
+  check('jumpmarks: k goes to the last line, in view (not scrolled to the top)', st.cur.includes('最後の印') && st.ct >= st.vt && st.cb <= st.vb && st.ct > st.vt + st.h / 2, JSON.stringify(st));
+  await key('g');
+  await key('-', 400);
+  check('jumpmarks: g - goes back', (await state()).cur.includes('深い'), JSON.stringify(await state()));
+  // The letters stay what they were: read meanwhile (another tab), e
+  // still goes to its line.
+  await key('g');
+  await ev(`window.__read = null; fetch('api/act', { method: 'POST', headers: { 'X-Pitboard-Tab': 'probe-other', 'Content-Type': 'application/json' }, body: JSON.stringify({ Action: 'readall' }) }).then(async (r) => { window.__read = r.status + ' ' + await r.text(); }); return 1`);
+  await sleep(1200);
+  log('readall', await ev(`return window.__read`));
+  const after = await ev(`return document.querySelector('[data-key="u"]').textContent.includes('未読') ? 'marked' : 'read'`);
+  check('jumpmarks: set up (read meanwhile)', after === 'read', after);
+  check('jumpmarks: the bar keeps its letters', JSON.stringify(await bar()) === JSON.stringify(want), JSON.stringify(await bar()));
+  await key('e', 400);
+  check('jumpmarks: a letter whose mark was read goes to its line', (await state()).cur.includes('読む'), JSON.stringify(await state()));
+
+  await open('jumpmany', 1280, 700);
+  await key('g');
+  let b = await bar();
+  check('jumpmarks: 25 letters at most', b.length === 25 && b[24] === 'z印4', JSON.stringify(b));
+  const n = await shownN();
+  check('jumpmarks: one … +N for the places with no letter and those left out', (await more()) === '… +' + (30 - n), JSON.stringify([n, await more()]));
+  await key('Escape');
+  await size(390, 700);
+  await key('g');
+  const nn = await shownN();
+  check('jumpmarks: narrow, one … +N with those left out', nn < 25 && (await more()) === '… +' + (30 - nn), JSON.stringify([nn, await more()]));
+  await key('z', 400);
+  check('jumpmarks: a letter left out of the bar still works', (await state()).cur.includes('印4'), JSON.stringify(await state()));
+
+  await open('jumpone', 1280, 700);
+  const hint = await ev(`return [...document.querySelectorAll('.foot .hints > *')].filter((e) => !e.hidden).map((e) => e.textContent).join(' ')`);
+  check('jumpmarks: g 飛ぶ with only a marked line', /g\s*飛ぶ/.test(hint), hint);
+  await key('g');
+  check('jumpmarks: its list', JSON.stringify(await bar()) === '["a読む"]', JSON.stringify(await bar()));
 };
 
 for (const [name, run] of Object.entries(tests)) {

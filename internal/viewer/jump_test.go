@@ -30,7 +30,7 @@ func TestGoTo(t *testing.T) {
 	ts := a.jumpTargets(pv)
 	var names []string
 	for _, n := range ts {
-		names = append(names, jumpTitle(n))
+		names = append(names, jumpTitle(n.Node))
 	}
 	if got := strings.Join(names, "|"); got != "お知らせ|あなたへ|進行中|文だけ|決まったこと" {
 		t.Fatalf("targets %q", got)
@@ -230,7 +230,7 @@ func TestJumpSkipsG(t *testing.T) {
 	a.t.w, a.t.h = 80, 24
 	pv := a.top()
 	a.render()
-	if n := len(a.jumpTargets(pv)); n != 25 {
+	if n := len(a.jumpTargets(pv)); n != 30 {
 		t.Fatalf("%d places", n)
 	}
 	a.handle(key{r: 'j'})
