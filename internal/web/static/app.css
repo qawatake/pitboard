@@ -485,15 +485,23 @@ button.rowlink:focus-visible { outline: 2px solid var(--structure); outline-offs
 .status { color: var(--fg); white-space: pre-line; }
 .status.need { color: var(--need); }
 .status:empty { display: none; }
-.bar { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem 1.1rem; }
+.bar {
+  --key-row-gap: .2rem;
+  display: flex; flex-wrap: wrap; align-items: baseline; align-content: start;
+  font-size: .9em; gap: var(--key-row-gap) 1.1rem;
+}
+@container app (width < 900px) {
+  .bar { min-height: calc(2lh + var(--key-row-gap)); }
+}
 .hints { display: contents; }
 .hints > [hidden] { display: none; }
-.barnote { font-size: .9em; color: var(--fg); }
+.barnote { color: var(--fg); }
 .barnote kbd { font-weight: 700; }
 /* Buttons are words, as the terminal's hints: the key, then what it does. */
 .bar button, .sheet button, .viewer button {
-  all: unset; cursor: pointer; font-size: .9em; color: var(--fg); white-space: nowrap;
+  all: unset; cursor: pointer; color: var(--fg); white-space: nowrap;
 }
+.sheet button, .viewer button { font-size: .9em; }
 .bar button.need { color: var(--need); font-weight: 700; }
 .bar button:disabled, .bar button.need:disabled { color: var(--quiet); font-weight: 400; cursor: default; }
 .bar kbd, .sheet kbd, .viewer kbd { font-weight: 700; }
@@ -502,7 +510,7 @@ button.rowlink:focus-visible { outline: 2px solid var(--structure); outline-offs
    too long, its middle gives way (the head is cut, the end kept). The
    keys' size, so its box is no taller than theirs: the bar keeps its
    height whatever line the cursor is on (no line of the page moves). */
-.bar .dest { display: inline-flex; min-width: 0; max-width: 50%; color: var(--quiet); white-space: nowrap; font-size: .9em; }
+.bar .dest { display: inline-flex; min-width: 0; max-width: 50%; color: var(--quiet); white-space: nowrap; }
 .bar a.dest { text-decoration: underline; text-underline-offset: .15em; }
 .bar .dest .dh { overflow: hidden; text-overflow: ellipsis; min-width: 1.5em; }
 .bar .dest .dt { flex: none; }

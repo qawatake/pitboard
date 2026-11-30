@@ -921,9 +921,8 @@ const floatWatch = window.ResizeObserver ? new ResizeObserver(() => syncPadding(
 const watched = new WeakSet();
 //
 // The page's end clears the tallest the bar has been at this window size
-// (--foot-pad): the bar is a line shorter for a moment while the keys for
-// a new cursor line are asked for, and a page at its end would be pulled
-// back by that line and pushed on again with every j / k.
+// (--foot-pad), so a shorter status message does not pull a reader at
+// the bottom back up the page.
 let footPad = 0;
 function syncPadding() {
   for (const f of pad(app)) {
@@ -932,7 +931,7 @@ function syncPadding() {
   footPad = Math.max(footPad, $('.foot').offsetHeight);
   app.style.setProperty('--foot-pad', footPad + 'px');
 }
-window.addEventListener('resize', () => { keepCur = keepCur || curSeen; footPad = 0; syncPadding(); setTimeout(keepAfterResize, 100); });
+window.addEventListener('resize', () => { keepCur = keepCur || curSeen; setTimeout(keepAfterResize, 100); });
 
 // curSeen says whether the cursor's line was on the screen (what was
 // shown last, the size before a resize); keepCur, that a resize came while
@@ -1015,7 +1014,16 @@ function start() {
     if (files.length) { e.preventDefault(); files.forEach(upload); }
   });
   if (window.ResizeObserver) {
-    new ResizeObserver(() => { syncPadding(); if (page) { const un = fit(app, page, ui); if (un) set({ ...ui, unpinned: un }); } keepAfterResize(); }).observe(app);
+    new ResizeObserver(() => {
+      // Fit at the new width before recording its tallest footer.
+      if (page) {
+        const un = fit(app, page, ui);
+        if (un) set({ ...ui, unpinned: un });
+      }
+      footPad = 0;
+      syncPadding();
+      keepAfterResize();
+    }).observe(app);
     new ResizeObserver(syncPadding).observe($('.foot'));
   }
   syncPadding();
