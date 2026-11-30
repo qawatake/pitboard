@@ -401,7 +401,7 @@ function story(mod, v, i, kind, grid) {
     if (st) {
       rec.fixture = v.fixture || 'dense';
       const u = st.ui;
-      rec.ui = { cur: u.cur, open: u.open, mode: u.mode, panel: u.panel, editor: u.editor, image: u.image, status: u.status, statusTone: u.statusTone, showHidden: u.showHidden, back: u.back, busy: u.busy, find: u.find, finding: u.finding, how: 'person', start: false, at: 0 };
+      rec.ui = { cur: u.cur, open: u.open, mode: u.mode, panel: u.panel, editor: u.editor, image: u.image, status: u.status, statusTone: u.statusTone, showHidden: u.showHidden, back: u.back, busy: u.busy, find: u.find, finding: u.finding, topGone: u.topGone, how: 'person', start: false, at: 0 };
     }
     if (kind === 'home') rec.index = v.index;
     stories.push({ rec, app, v, kind, ui: st && st.ui });
