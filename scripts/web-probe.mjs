@@ -44,8 +44,7 @@
 //   lastend    j on the last line goes on to the page's end when the
 //              quarter below it does not reach it (an opened Ask), with no
 //              pull-back there
-//   footpad    j / k between the last two lines at the end (the bar a line
-//              shorter while it waits for their keys) do not move the page
+//   footpad    j / k between the last two lines keep the end readable
 //   narrow     under 600px a right end taking 40% of the row goes below;
 //              beside, an answer's text leaves the title its room
 //   notices    k and j move between notices pinned in the band, scrolled or
@@ -62,9 +61,9 @@
 //              shrinks
 //   still      the cursor changes how a line looks, never where it is: on
 //              every line in turn, no row or line moves or changes size
-//              (Doors, links in text, look="y", an answered Ask; 390, 640,
-//              1280), and a one-line bar keeps its height (a Door's
-//              destination no taller than a key)
+//              (Doors, links in text, look="y", an answered Ask); the bar
+//              holds two lines below 900px and one from 900px up
+//   barfit     first draw, pending hints, modes and resizing the same page
 //   stops      j / k stop at the very lines the terminal's do (nested and
 //              numbered list lines, an opened body, a Fold), closed and
 //              all opened (go test ./internal/viewer -run TestStopsOf
@@ -770,9 +769,17 @@ tests.footpad = async () => {
   // different room in the bar) do not move the page.
   await open('bar', 390, 450);
   for (let i = 0; i < 45; i++) await key('j');
-  const tops = [];
-  for (const k of ['k', 'j', 'k', 'j']) { await key(k, 400); tops.push((await state()).top); }
-  check('footpad: the page stays at its end', Math.max(...tops) - Math.min(...tops) <= 1, `scroll ${tops.join(', ')}`);
+  const end = await state();
+  check('footpad: last line can be read above the bar', end.cur.includes('どちらに') &&
+    end.top >= end.max - 1 && end.cb <= end.vb + .5 && end.ct >= end.vt - .5, JSON.stringify(end));
+  for (const k of ['k', 'j']) {
+    await holdHints();
+    let pending;
+    try { await key(k); pending = await state(); } finally { await releaseHints(); }
+    for (const s of [pending, await state()]) {
+      check(`footpad: ${k} at the end`, Math.abs(s.top - end.top) <= .5 && Math.abs(s.vb - end.vb) <= .5, JSON.stringify(s));
+    }
+  }
 };
 
 tests.narrow = async () => {
@@ -954,14 +961,77 @@ tests.resize = async () => {
   check('resize: the cursor line stays on the screen', s.ct >= s.vt - 1 && s.cb <= s.vb + 1, `"${s.cur}" at ${Math.round(s.ct)}..${Math.round(s.cb)}, view ${Math.round(s.vt)}..${Math.round(s.vb)}`);
 };
 
+// Measure the rendered key so that the check follows the page's typography.
+tests.barfit = async () => {
+  async function measure(w, label) {
+    const m = await ev(`const bar = document.querySelector('.bar');
+      const rect = bar.getBoundingClientRect();
+      const toggle = bar.querySelector('.b-comments');
+      const key = toggle.getBoundingClientRect();
+      const gap = parseFloat(getComputedStyle(bar).rowGap);
+      const controls = [...bar.querySelectorAll('.hints > *, .b-comments')].filter(e => e.getClientRects().length);
+      const fits = controls.every(e => {
+        const r = e.getBoundingClientRect();
+        return r.left >= 0 && r.right <= innerWidth + .5 && r.bottom <= rect.bottom + .5 &&
+          e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+      });
+      return {height: rect.height, expected: innerWidth < 900 ? 2 * key.height + gap : key.height,
+        top: document.querySelector('.foot').getBoundingClientRect().top,
+        scroll: document.querySelector('.scroller').scrollTop,
+        padding: parseFloat(document.querySelector('.app').style.getPropertyValue('--foot-pad')),
+        foot: document.querySelector('.foot').offsetHeight,
+        toggle: document.elementFromPoint(key.x + key.width / 2, key.y + key.height / 2)?.closest('button') === toggle,
+        fits: fits && document.documentElement.scrollWidth <= innerWidth,
+        keys: controls.length};`);
+    check(`barfit: ${label} (${w}px)`, Math.abs(m.height - m.expected) <= .5 && m.fits && m.toggle, JSON.stringify(m));
+    return m;
+  }
+  for (const w of [320, 390, 640, 899]) {
+    await holdHints();
+    let first, pending;
+    try {
+      await open('still', w, 1500);
+      first = await measure(w, 'first draw');
+      await key('j');
+      pending = await measure(w, 'moving before hints arrive');
+    } finally { await releaseHints(); }
+    const ready = await measure(w, 'hints arrived');
+    await key('k');
+    const back = await measure(w, 'moving back');
+    for (const m of [pending, ready, back]) {
+      check(`barfit: reading position (${w}px)`, Math.abs(m.top - first.top) <= .5 && Math.abs(m.scroll - first.scroll) <= .5,
+        JSON.stringify([first, m]));
+    }
+    if (w > 390) continue;
+    await key('g'); await measure(w, 'jump list'); await key('Escape');
+    await key('m'); await ev('document.activeElement.select()'); await type('入力中'); await measure(w, 'editor');
+    check(`barfit: editor text (${w}px)`, await ev("return document.activeElement.value === '入力中'"), 'draft lost');
+    await key('Escape');
+    await ev("document.querySelector('.b-comments').click()");
+    await sleep(200);
+    check(`barfit: clicked comments (${w}px)`, await ev("return !document.querySelector('.cpage').hidden"), 'comments closed');
+    await measure(w, 'comments');
+    await key('l');
+  }
+  await open('jumpmany', 899, 450);
+  await key('j'); await key('g', 700);
+  const at899 = await measure(899, 'before resizing');
+  for (const w of [900, 1280, 899, 320, 899]) {
+    await size(w, 450);
+    const m = await measure(w, 'after resizing');
+    const s = await state();
+    check(`barfit: resize keeps cursor and end padding (${w}px)`,
+      s.ct >= s.vt - .5 && s.cb <= s.vb + .5 && m.padding === m.foot, JSON.stringify([s, m]));
+    if (w === 320) check('barfit: keys omitted on shrinking', m.keys < at899.keys, JSON.stringify([at899, m]));
+    if (w === 899) check('barfit: keys return after resizing', m.keys === at899.keys, JSON.stringify([at899, m]));
+  }
+};
+
 tests.still = async () => {
   // The cursor changes how a line looks, never where it is: with the
   // cursor on each line in turn, every row and line keeps its place and
   // size (a Door, links and bare URLs in text, look="y" rows, an answered
-  // Ask; narrow and wide). The bar under the page keeps its height too
-  // where it takes one line (900px and more): a Door's destination is no
-  // taller than a key, so it never moves the bar's top (the page's
-  // visible bottom, which j and k scroll by).
+  // Ask; narrow and wide). The bar keeps its height at both line budgets.
   const RECTS = `const top = document.querySelector('.board').getBoundingClientRect().top; const out = {};
     for (const [i, e] of [...document.querySelectorAll('.board .row, .board .row > .rowbtn > :not(.gut), .board .line')].entries()) {
       const r = e.getBoundingClientRect();
@@ -969,9 +1039,9 @@ tests.still = async () => {
     }
     return out;`;
   const BAR = `const f = document.querySelector('.foot'); const d = f.querySelector('.dest'); const k = f.querySelector('.hints > .key');
-    return { h: f.offsetHeight, dest: d && d.getClientRects().length ? d.getBoundingClientRect().height : 0, key: k ? k.getBoundingClientRect().height : 0 };`;
+    return { h: f.getBoundingClientRect().height, dest: d && d.getClientRects().length ? d.getBoundingClientRect().height : 0, key: k ? k.getBoundingClientRect().height : 0 };`;
   const chosen = () => ev(`return /●/.test([...document.querySelectorAll('.row.cur .odot')].map((e) => e.textContent).join(''))`);
-  for (const w of [390, 640, 1280]) {
+  for (const w of [390, 640, 899, 900, 1280]) {
     await open('still', w, 2400);
     // The person moves the cursor first (an Ask takes no answer before).
     await key('j'); await key('k');
@@ -997,7 +1067,7 @@ tests.still = async () => {
       }
       if (Object.keys(now).length !== Object.keys(base).length) moved.push(`cursor on "${s.cur}": ${Object.keys(base).length} -> ${Object.keys(now).length} boxes`);
       if (bar.dest > bar.key + 0.5) bars.push(`cursor on "${s.cur}": the destination is ${bar.dest}px tall, a key ${bar.key}px`);
-      if (w >= 900 && Math.abs(bar.h - bar0.h) > 0.5) bars.push(`cursor on "${s.cur}": the bar is ${bar.h}px tall, ${bar0.h}px on the title`);
+      if (Math.abs(bar.h - bar0.h) > 0.5) bars.push(`cursor on "${s.cur}": the bar is ${bar.h}px tall, ${bar0.h}px on the title`);
     }
     check(`still: no line moves as the cursor moves (${w}px)`, moved.length === 0, moved.slice(0, 8).join('\n  '));
     check(`still: the bar keeps its height (${w}px)`, bars.length === 0, bars.slice(0, 8).join('\n  '));
