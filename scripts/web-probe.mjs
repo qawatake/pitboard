@@ -1125,6 +1125,25 @@ tests.topwithin = async () => {
   check('topwithin: g after the rewrite waits anew', m3.goto && (await state()).cur === at, JSON.stringify([m3, (await state()).cur, at]));
   await key('Escape', 150);
   writeFileSync(reportOf('list'), was);
+  // The restore (g already left: nothing is said): wait for the board.
+  for (let i = 0; i < 40 && (await ev(`return document.querySelector('.board').textContent.includes('書き換えた')`)); i++) await sleep(100);
+  // The letters are a snapshot taken at g: a Section a rewrite removed
+  // meanwhile must not be gone to with its letter (the cursor on a line
+  // the page no longer has). The rewrite leaves g first, so its letter is
+  // only a key again.
+  await key('Escape', 150);
+  await down();
+  await key('g', 150);
+  const letter = await ev(`const b = [...document.querySelectorAll('.foot [data-act="jumpTo"]')].find((x) => x.textContent.includes('節')); return b ? b.dataset.key : ''`);
+  check('topwithin: set up (the Section has a letter)', !!letter, JSON.stringify(letter));
+  writeFileSync(reportOf('list'), '<Title>一覧</Title>\n\n<Item id="z">残った項目</Item>\n');
+  for (let i = 0; i < 40 && (await mode()).goto; i++) await sleep(100);
+  check('topwithin: the rewrite that removed the Section left g', !(await mode()).goto, JSON.stringify(await mode()));
+  if (letter) await key(letter, 300);
+  const where = await ev(`const c = document.querySelector('.board .row.cur, .board .line.cur'); return { has: !!c, text: c ? c.textContent.trim().slice(0, 20) : '' }`);
+  check('topwithin: the removed Section\'s letter puts the cursor on no missing line', where.has && !(await mode()).goto, JSON.stringify(where));
+  writeFileSync(reportOf('list'), was);
+  for (let i = 0; i < 40 && !(await ev(`return document.querySelector('.board').textContent.includes('節')`)); i++) await sleep(100);
 };
 
 tests.writes = async () => {
