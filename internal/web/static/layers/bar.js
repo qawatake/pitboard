@@ -144,8 +144,8 @@ export function fit(foot) {
   const hints = bar.querySelector('.hints');
   const most = foot.clientWidth >= 900 ? 1 : 2;
   const lines = () => new Set([...bar.children, ...hints.children]
-    // A Door's destination leads the first line (its box is not as tall
-    // as a key's, so its top is not theirs: it is not counted).
+    // A Door's destination leads the first line: it is not counted (it is
+    // fit by cutting its middle, never by dropping it).
     .filter((x) => !x.hidden && x.getClientRects().length && x.className !== 'hints' && !x.classList.contains('dest'))
     .map((x) => Math.round(x.getBoundingClientRect().top))).size;
   for (const x of hints.querySelectorAll('.more')) x.remove();

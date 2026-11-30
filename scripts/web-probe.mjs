@@ -59,6 +59,16 @@
 //              report and on the comments page
 //   resize     a cursor line on the screen stays on it when the window
 //              shrinks
+//   still      the cursor changes how a line looks, never where it is: on
+//              every line in turn, no row or line moves or changes size
+//              (Doors, links in text, look="y", an answered Ask; 390, 640,
+//              1280), and a one-line bar keeps its height (a Door's
+//              destination no taller than a key)
+//   stops      j / k stop at the very lines the terminal's do (nested and
+//              numbered list lines, an opened body, a Fold), closed and
+//              all opened (go test ./internal/viewer -run TestStopsOf
+//              gives the terminal's); $PROBE_STOPS=a.md,b.md compares
+//              on those reports too
 //   linkclick  a link out in a row's title ([text](myapp://x) or a bare
 //              myapp://y) opens its URL on a click, and the row neither
 //              opens nor closes; g and its digit open it too; with the
@@ -203,6 +213,78 @@ ${items(30)}
 <Item id="k" status="中の状態の語、これも長めです">中の項目で、題が長いときに右端の語と並ぶか下に回るかを確かめる行です</Item>
 <Item id="k2">中の短い項目</Item>
 </Fold>
+</Section>
+`,
+  still: `<Title>動かない行</Title>
+
+段落の文の中の [リンク](myapp://para/place) と、むき出しの myapp://para/bare と https://example.com/a/very/long/path/that/may/wrap/at/the/right/end/of/the/line です。
+
+<Section title="あなたへ">
+<Ask id="q" look="y">答えた問い。少し長めの題にして、右端の答えと並ぶか下に回るかを見る
+  <Option key="a">一つ目の案で、これも少し長めの文</Option>
+  <Option key="b">二つ目の案</Option>
+</Ask>
+<Ask id="q2">答えていない問い
+  <Option key="a">はい</Option>
+  <Option key="b">いいえ</Option>
+</Ask>
+<Item id="y" look="y">> 人の質問への返事で、題がそこそこ長く、狭い画面では二行に折り返すくらいの長さ
+  結論の一文。
+</Item>
+<Item id="w" wait="you">返事待ちの行</Item>
+</Section>
+
+<Section title="進行中">
+<Item id="t">[アプリで開く](myapp://some/place) と myapp://bare/place と **太字** の題。これも長めにして折り返しを見る
+  中身の [リンク](myapp://body/place) と myapp://body/bare
+</Item>
+<Door id="l1" url="myapp://door/one">外へのリンクの行で、題が長めのもの、狭い画面では入りきらないかもしれない</Door>
+<Door id="l2" path="docs/spec/SPEC.md" look="y">ファイルへのリンク</Door>
+<Door id="l3" url="https://example.com/x">短いリンク</Door>
+<Item id="s" status="作業中">状態のある行</Item>
+<Fold title="折りたたみ" look="y">
+<Item id="k">中の項目</Item>
+<Door id="l4" url="myapp://door/inner">中のリンク</Door>
+</Fold>
+</Section>
+`,
+  stops: `<Title>止まる行</Title>
+
+段落の文。
+
+<Code>
+${Array.from({ length: 70 }, (_, i) => `画面より高いコードの ${i} 行目`).join('\n')}
+</Code>
+
+- 最上位の箇条
+  - 入れ子の箇条
+    - さらに入れ子
+  - 入れ子の二つ目
+- 二つ目の最上位
+  1. 番号の入れ子
+
+1. 番号の箇条
+   - 番号の下の入れ子
+
+<Section title="節">
+<Item id="a">項目
+  中身の文
+
+  - 中身の箇条
+    - 中身の入れ子
+</Item>
+- 節の中の箇条
+  - 節の中の入れ子
+<Fold title="畳み">
+- 畳みの中の箇条
+  - 畳みの中の入れ子
+<Item id="b">畳みの中の項目</Item>
+</Fold>
+<Ask id="q">問い
+  <Option key="a">はい</Option>
+  <Option key="b">いいえ</Option>
+</Ask>
+<Door id="d" url="myapp://x">扉</Door>
 </Section>
 `,
   writes: `<Title>書く</Title>
@@ -813,6 +895,120 @@ tests.resize = async () => {
   s = await state();
   check('resize: the cursor line stays on the screen', s.ct >= s.vt - 1 && s.cb <= s.vb + 1, `"${s.cur}" at ${Math.round(s.ct)}..${Math.round(s.cb)}, view ${Math.round(s.vt)}..${Math.round(s.vb)}`);
 };
+
+tests.still = async () => {
+  // The cursor changes how a line looks, never where it is: with the
+  // cursor on each line in turn, every row and line keeps its place and
+  // size (a Door, links and bare URLs in text, look="y" rows, an answered
+  // Ask; narrow and wide). The bar under the page keeps its height too
+  // where it takes one line (900px and more): a Door's destination is no
+  // taller than a key, so it never moves the bar's top (the page's
+  // visible bottom, which j and k scroll by).
+  const RECTS = `const top = document.querySelector('.board').getBoundingClientRect().top; const out = {};
+    for (const [i, e] of [...document.querySelectorAll('.board .row, .board .row > .rowbtn > :not(.gut), .board .line')].entries()) {
+      const r = e.getBoundingClientRect();
+      out[i + ' ' + (e.className || e.tagName).split(' ').filter((c) => c !== 'cur').join(' ') + ' ' + (e.textContent || '').trim().slice(0, 12)] = [r.top - top, r.left, r.width, r.height].map((v) => Math.round(v * 100) / 100);
+    }
+    return out;`;
+  const BAR = `const f = document.querySelector('.foot'); const d = f.querySelector('.dest'); const k = f.querySelector('.hints > .key');
+    return { h: f.offsetHeight, dest: d && d.getClientRects().length ? d.getBoundingClientRect().height : 0, key: k ? k.getBoundingClientRect().height : 0 };`;
+  const chosen = () => ev(`return /●/.test([...document.querySelectorAll('.row.cur .odot')].map((e) => e.textContent).join(''))`);
+  for (const w of [390, 640, 1280]) {
+    await open('still', w, 2400);
+    // The person moves the cursor first (an Ask takes no answer before).
+    await key('j'); await key('k');
+    check(`still: set up ${w}`, await goTo('答えた問い', 10), 'never reached the Ask');
+    // A key just after the cursor came is not taken: again. (The answer
+    // stays across the widths: the server keeps it.)
+    for (let i = 0; i < 3 && !(await chosen()); i++) await key('a', 600);
+    check(`still: set up ${w} (answered)`, await chosen(), 'no option of the Ask is chosen');
+    if (await ev(`return document.querySelector('.row.cur').classList.contains('open')`)) await key('Enter', 400);
+    await key('g'); await key('g');
+    const base = await ev(RECTS);
+    const bar0 = await ev(BAR);
+    const moved = [], bars = [];
+    for (let i = 0; i < 24; i++) {
+      await key('j');
+      const s = await state();
+      const now = await ev(RECTS);
+      const bar = await ev(BAR);
+      log(w, s.cur, bar);
+      for (const [k, v] of Object.entries(base)) {
+        const n = now[k];
+        if (!n || n.some((x, j) => Math.abs(x - v[j]) > 0.5)) moved.push(`cursor on "${s.cur}": ${k} ${JSON.stringify(v)} -> ${JSON.stringify(n)}`);
+      }
+      if (Object.keys(now).length !== Object.keys(base).length) moved.push(`cursor on "${s.cur}": ${Object.keys(base).length} -> ${Object.keys(now).length} boxes`);
+      if (bar.dest > bar.key + 0.5) bars.push(`cursor on "${s.cur}": the destination is ${bar.dest}px tall, a key ${bar.key}px`);
+      if (w >= 900 && Math.abs(bar.h - bar0.h) > 0.5) bars.push(`cursor on "${s.cur}": the bar is ${bar.h}px tall, ${bar0.h}px on the title`);
+    }
+    check(`still: no line moves as the cursor moves (${w}px)`, moved.length === 0, moved.slice(0, 8).join('\n  '));
+    check(`still: the bar keeps its height (${w}px)`, bars.length === 0, bars.slice(0, 8).join('\n  '));
+  }
+};
+
+tests.stops = async () => {
+  // j and k stop at the very lines the terminal's do, on the same report
+  // (nested "- " lines, numbered ones, an opened body, a Fold): as it is
+  // first shown, and with every line that opens opened (a Notice left
+  // as it is). The terminal's list comes from the viewer itself
+  // (internal/viewer TestStopsOf).
+  // $PROBE_STOPS: more reports to compare on (paths, comma-separated).
+  const more = (process.env.PROBE_STOPS || '').split(',').filter(Boolean);
+  for (const [name, text] of [['stops', boards.stops], ...more.map((f) => [f, readFileSync(f, 'utf8')])]) {
+    if (name !== 'stops') {
+      // One that does not pass check would leave the page on the last
+      // good report (and the terminal draw it anyway): say so instead.
+      writeFileSync(reportOf('stops'), text);
+      try { execFileSync(bin, ['check', '-s', ids.stops], { cwd: work, env, stdio: 'pipe' }); } catch (e) { check(`stops ${name}: passes check`, false, `${e.stdout}${e.stderr}`); continue; }
+      await sleep(800);
+    }
+    await stopsOn(name);
+  }
+  writeFileSync(reportOf('stops'), boards.stops);
+  await sleep(800);
+};
+
+async function stopsOn(name) {
+  const out = join(tmp, 'term-stops.txt');
+  try {
+    execFileSync('go', ['test', './internal/viewer', '-run', '^TestStopsOf$', '-count=1', '-args', '-stops-report', reportOf('stops'), '-stops-out', out], { cwd: repo, stdio: 'pipe' });
+  } catch (e) { check(`stops ${name}: the terminal lists its stops`, false, `${e.stdout}${e.stderr}`); return; }
+  const [term0, term1] = readFileSync(out, 'utf8').trim().split('\n--\n').map((x) => x.split('\n'));
+  const CUR = `const c = document.querySelector('.top .row.cur, .board .row.cur, .board .line.cur'); return c ? (c.dataset.key || c.dataset.nav || '').replaceAll('\\n', '\\\\n') : ''`;
+  // walk goes from the first line to the last with j, and says where it
+  // stopped; open: enter on each line the bar offers to open (not a
+  // notice).
+  const walk = async (open) => {
+    // gg goes to the report's first line, below the notices: k on up.
+    await key('g'); await key('g');
+    for (let i = 0, was = ''; i < 6 && (await ev(CUR)) !== was; i++) { was = await ev(CUR); await key('k', 120); }
+    const seen = [];
+    for (let i = 0, same = 0; i < 800; i++) {
+      const k = await ev(CUR);
+      // j on a line taller than the view reads on (the cursor stays):
+      // the walk ends only when j moves neither the cursor nor the page.
+      if (seen.at(-1) === k) {
+        const s = await state();
+        if (s.top === same || s.top >= s.max - 1) break;
+        same = s.top;
+        await key('j', 120);
+        continue;
+      }
+      same = -1;
+      seen.push(k);
+      if (open && await ev(`return !!document.querySelector('.board .row.cur:not(.k-notice)') && [...document.querySelectorAll('.foot .hints > *')].some((x) => /^enter\\s*開く/.test(x.textContent.trim()))`)) await key('Enter', 400);
+      await key('j', 120);
+    }
+    return seen;
+  };
+  const diff = (a, b) => { const i = a.findIndex((x, j) => x !== b[j]); return i < 0 && a.length === b.length ? '' : `first differs at ${i}: terminal ${JSON.stringify(a.slice(Math.max(i - 1, 0), i + 3))}, browser ${JSON.stringify(b.slice(Math.max(i - 1, 0), i + 3))} (${a.length} vs ${b.length} stops)`; };
+  await open('stops', 1280, 900);
+  const web0 = await walk(false);
+  check(`stops ${name}: as first shown, the browser stops where the terminal does`, !diff(term0, web0), diff(term0, web0));
+  await walk(true);
+  const web1 = await walk(false);
+  check(`stops ${name}: all opened, the browser stops where the terminal does`, !diff(term1, web1), diff(term1, web1));
+}
 
 tests.linkclick = async () => {
   await open('links', 1280, 600);
