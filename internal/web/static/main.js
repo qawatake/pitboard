@@ -193,6 +193,8 @@ async function refresh(retry) {
   const re = S.rewritten(ui, page, d);
   ui = re.ui;
   page = d;
+  const title = plain((page.Things || []).find((t) => t.Kind === 'title')?.Title).trim();
+  document.title = title ? title + ' — pitboard' : 'pitboard';
   if (first) fromURL();
   else if (urlCur && S.index(page).things.has(urlCur)) { ui = { ...ui, cur: urlCur, sel: S.index(page).things.get(urlCur).Token }; urlCur = ''; }
   ui = S.placed(ui, page, now());
