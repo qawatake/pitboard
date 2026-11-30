@@ -177,11 +177,11 @@ func TestJump(t *testing.T) {
 	ss.noRecords(t, "hide")
 
 	t.Run("g g goes to the top, G to the bottom, g - back", func(t *testing.T) {
-		v.In(t).Keys("g")
-		v.WaitFor("esc やめる")
-		v.Keys("g")
-		v.Until("left jump mode", func() bool { return !strings.Contains(v.Screen(), "esc やめる") })
+		// In one write: the second g within page.TopWithin of the first
+		// however slow the machine (TestTopRunsOut has the time).
+		v.In(t).Type("gg")
 		v.WaitCursorOn("題")
+		v.Until("left jump mode", func() bool { return !strings.Contains(v.Screen(), "esc やめる") })
 		v.Keys("G")
 		v.WaitCursorOn("節の項目29")
 		v.Keys("g", "-")
@@ -220,6 +220,27 @@ func TestJump(t *testing.T) {
 			t.Errorf("g opened the Fold")
 		}
 	})
+}
+
+// SPEC.md 「飛ぶ」の g (gg): g 先頭 goes from the list once the time for
+// g g has passed, with no key pressed; a g after that leaves and moves
+// nothing; g g read together (one write) goes to the top.
+func TestTopRunsOut(t *testing.T) {
+	t.Parallel()
+	v, _ := open(t, "<Title>題</Title>\n\n<Section title=\"節\">\n<Item id=\"a\">項目A</Item>\n<Item id=\"b\">項目B</Item>\n</Section>\n", 80, 24, "項目A")
+	v.Keys("j")
+	v.WaitCursorOn("項目B")
+	v.Keys("g")
+	v.WaitFor("g 先頭")
+	v.Until("g 先頭 gone", func() bool { return !strings.Contains(v.Screen(), "g 先頭") })
+	if !strings.Contains(v.Screen(), "esc やめる") {
+		t.Fatalf("goto mode left by the time alone:\n%s", v.dump())
+	}
+	v.Keys("g")
+	v.Until("left jump mode", func() bool { return !strings.Contains(v.Screen(), "esc やめる") })
+	v.WaitCursorOn("項目B")
+	v.Type("gg")
+	v.WaitCursorOn("題")
 }
 
 // SPEC.md "コメントの画面": l goes to the comments screen and back; the
