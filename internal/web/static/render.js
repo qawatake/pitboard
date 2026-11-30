@@ -253,7 +253,7 @@ export function render(app, page, ui, memo, env, only) {
     cx.rows = memo.rows;
     cursor(cx);
     lineNums(cx);
-    lineKeys(cx, app);
+    lineKeys(cx);
     bar.draw(cx, q(app, '.foot'));
     return;
   }
@@ -286,7 +286,7 @@ export function render(app, page, ui, memo, env, only) {
   cursor(cx);
   lineNums(cx);
   marks(app);
-  lineKeys(cx, app);
+  lineKeys(cx);
   editor.place(cx, app);
   help.draw(cx, q(app, '.help'));
   image.draw(cx, q(app, '.viewer'));
@@ -310,7 +310,7 @@ export function renderPart(app, page, ui, memo, env, ts) {
   cursor(cx);
   lineNums(cx);
   marks(app);
-  lineKeys(cx, app);
+  lineKeys(cx);
 }
 
 // lineNums shows, while g waits, the digits of the links of each line
@@ -337,12 +337,8 @@ function lineNums(cx) {
 // cursor's column, as a row's goes in its gutter (row.js) and a Section's
 // at its heading (section.js); and takes it away after. The line may be
 // drawn inside a row kept from before (cx.memo): it is put on the line as
-// it is now, however it was drawn. --key-x is the line's distance from
-// that column (as hang's --cur-x).
-function lineKeys(cx, app) {
-  const b = app.querySelector('.board');
-  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-  const col = b ? b.getBoundingClientRect().left + rem : 0;
+// it is now, however it was drawn.
+function lineKeys(cx) {
   for (const [k, box] of cx.rows) {
     if (!box.classList.contains('line') || box.matches('h2.section')) continue;
     const had = box.querySelector(':scope > .jumpkey.lkey');
@@ -351,7 +347,7 @@ function lineKeys(cx, app) {
     if (had) had.remove();
     if (!letter) continue;
     box.prepend(el('span', 'jumpkey lkey', letter));
-    box.style.setProperty('--key-x', (box.getBoundingClientRect().left - col) + 'px');
+    hang(box);
   }
 }
 
@@ -479,8 +475,7 @@ export function fit(app, page, ui) {
   }
   lists(app);
   // A narrower page has a narrower gutter: the line's > follows it.
-  const cur = app.querySelector('.board .line.cur');
-  if (cur) hang(cur);
+  for (const line of app.querySelectorAll('.board .line.cur, .board .line:has(> .lkey)')) hang(line);
   marks(app);
   const h = app.clientHeight;
   let changed = false;

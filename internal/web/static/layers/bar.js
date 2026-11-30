@@ -156,7 +156,7 @@ export function fit(foot) {
     if (none0) none0.textContent = '… +' + none0.dataset.n;
     const top = hints.querySelector('[data-act="top"]');
     if (top) { top.hidden = false; if (lines() > most) top.hidden = true; }
-    for (const w of ['12em', '8em', '5em', '3em']) {
+    for (const w of ['12em', '8em', '5em', '6ch']) {
       if (lines() <= most) return;
       for (const p of places) p.style.setProperty('--jw', w);
     }

@@ -91,6 +91,8 @@
 //              time has passed, goto mode kept (the page's clock is
 //              given: Date.now set by the probe); a rewrite of the
 //              report while g waits leaves goto mode and says so
+//   jumplayout goto letters and link digits across resizes, long titles in
+//              the bar, and saving identical or changed report contents
 //   jumpmarks  g letters the marked lines (space's) with the places, from
 //              the top: in the rows' > column on every kind of line (a row,
 //              a line of an open Item's Look), in the bar with their
@@ -387,6 +389,16 @@ ${Array.from({ length: 70 }, (_, i) => `画面より高いコードの ${i} 行�
 ${items(40)}
 <Item id="last" look="y">最後の印</Item>
 </Section>
+`,
+  jumplayout: `<Title>飛び先</Title>
+<Item id="parent">親
+<Look>
+- [資料](#dest)
+- 次の行
+</Look>
+</Item>
+<Item id="dest">先</Item>
+${Array.from({ length: 6 }, (_, i) => `<Item id="m${i}" look="y">${'0123456789'.repeat(4)}${i}</Item>`).join('\n')}
 `,
   jumpmany: `<Title>多い</Title>
 
@@ -1348,6 +1360,45 @@ tests.digitstable = async () => {
     }
     for (const [k, c] of want) check(`digitstable ${st} ${c.at}`, false, 'never reached ' + k);
   }
+};
+
+tests.jumplayout = async () => {
+  await open('jumplayout', 1280, 700);
+  await key('g');
+  await key('b'); // Open the parent and land on the first Look line.
+  await key('g');
+  const letters = () => ev(`return [...document.querySelectorAll('.foot [data-act="jumpTo"]')].map(b => b.textContent)`);
+  const initial = await letters();
+  const seen = [];
+  for (const w of [860, 700, 390, 1280]) {
+    await size(w, 700);
+    const m = await ev(`
+      const line = document.querySelector('.line.cur');
+      const letter = line.querySelector(':scope > .lkey');
+      const digit = line.querySelector('.linknum');
+      const gutter = document.querySelector('.board .rowbtn > .gut').getBoundingClientRect();
+      const a = letter.getBoundingClientRect(), d = digit.getBoundingClientRect();
+      const titles = [...document.querySelectorAll('.foot [data-act="jumpTo"]:not([hidden]) .jtitle')].filter(e => e.textContent.startsWith('012'));
+      const widths = titles.map(e => e.getBoundingClientRect().width);
+      // The fixture uses digits, so six cells are six zero glyphs in this font.
+      const ctx = document.createElement('canvas').getContext('2d');
+      ctx.font = getComputedStyle(titles[0]).font;
+      return { letter: letter.textContent, digit: digit.textContent, x: a.left - gutter.left, body: line.getBoundingClientRect().left - gutter.left,
+        separate: a.width > 0 && d.width > 0 && a.right <= d.left && a.top < d.bottom && a.bottom > d.top,
+        widths, six: ctx.measureText('000000').width };`);
+    check('jumplayout: nested letter and link digit at ' + w, m.letter === 'a' && m.digit === '1' && Math.abs(m.x) <= 1 && m.separate, JSON.stringify(m));
+    check('jumplayout: resize keeps letters at ' + w, JSON.stringify(await letters()) === JSON.stringify(initial), JSON.stringify(initial));
+    check('jumplayout: long titles fit equally with at least six cells at ' + w, m.widths.every(x => Math.abs(x - m.widths[0]) < 1 && x + 0.1 >= m.six), JSON.stringify(m));
+    seen.push(m);
+  }
+  check('jumplayout: the gutter changed on resize', Math.abs(seen[0].body - seen[2].body) > 1, JSON.stringify(seen.map(m => m.body)));
+  check('jumplayout: titles shrink in steps before dropping places', seen[0].widths.length === 6 && seen[1].widths.length === 6 && seen[2].widths.length < 6 && seen[0].widths[0] > seen[1].widths[0] && seen[1].widths[0] > seen[2].widths[0], JSON.stringify(seen.map(m => m.widths)));
+  writeFileSync(reportOf('jumplayout'), boards.jumplayout);
+  await sleep(1600);
+  check('jumplayout: identical save keeps letters', JSON.stringify(await letters()) === JSON.stringify(initial), JSON.stringify(await letters()));
+  writeFileSync(reportOf('jumplayout'), boards.jumplayout.replace('飛び先', '書き換えた題'));
+  await sleep(1600);
+  check('jumplayout: changed save closes the list with a message', !(await letters()).length && await ev(`return document.querySelector('.foot').textContent.includes('報告が書き換わりました')`), JSON.stringify(await state()));
 };
 
 tests.jumpmarks = async () => {

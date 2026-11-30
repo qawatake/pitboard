@@ -15,9 +15,7 @@ import (
 type Report struct {
 	Path  string // "" when there is no session
 	Mtime time.Time
-	// Sum is a hash of the file as last read ("" none): it changes when
-	// the report is rewritten (a browser's g leaves then, as the
-	// terminal's does on Stale).
+	// Sum identifies the file contents as last read ("" when missing).
 	Sum     string
 	Err     string // it could not be read (not a format problem)
 	Missing bool   // it does not exist yet
@@ -54,7 +52,7 @@ func (r *Report) Load() {
 	if err != nil {
 		if os.IsNotExist(err) {
 			r.Missing, r.Err, r.Nodes, r.Probs = true, "", nil, nil
-			r.Fixing, r.good = false, false
+			r.Fixing, r.good, r.Sum = false, false, ""
 			return
 		}
 		r.Err = err.Error()
@@ -62,7 +60,12 @@ func (r *Report) Load() {
 	}
 	r.Err, r.Missing = "", false
 	sum := sha256.Sum256(b)
-	r.Sum = hex.EncodeToString(sum[:12])
+	digest := hex.EncodeToString(sum[:12])
+	if r.Sum == digest && r.ReadErr == "" {
+		// Keep the nodes an active jump list refers to on an identical save.
+		return
+	}
+	r.Sum = digest
 	src := strings.ReplaceAll(string(b), "\r\n", "\n")
 	err = Safely(func() error {
 		nodes, probs, err := report.Parse(src)
