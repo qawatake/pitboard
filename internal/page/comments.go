@@ -54,18 +54,19 @@ const (
 const MaxJumps = 25
 
 // Jump is a place g goes to: a notice, a Section, a top-level Fold
-// (Node), or a marked line (Line: one space walks through, Board.Next),
+// (Node), or a marked line (Line: a mark on the row or from its children),
 // with the Folds (and the Item) to open to show it.
 type Jump struct {
-	Node  *report.Node
-	Line  bool
-	Folds []*report.Node
+	Node       *report.Node
+	Line       bool
+	Folds      []*report.Node
+	ClosedOnly bool // a mark from inside: only when this row is visible and closed
 }
 
 // Jumps is where the person can go straight to: each notice (first, as
 // they are shown above the page) and the marked lines in it, then in the
 // order of the report each Section, each top-level Fold, and the marked
-// lines (space's: Lines with a mark or wait="you") each holds, every one
+// lines (including closed parents showing a mark from inside), every one
 // of them (a viewer letters the first MaxJumps). A notice or Fold whose
 // own row is marked is one place. Hidden ones only with showHidden, and
 // not a Section whose lines are all hidden.
@@ -85,10 +86,17 @@ func (b *Board) Jumps(showHidden bool) []Jump {
 				out, place = append(out, Jump{Node: n}), true
 			}
 			for _, l := range b.linesIn([]*report.Node{n}, showHidden) {
-				if (l.Mark == MarkNone && !l.You) || (place && l.Node == n) {
+				if place && l.Node == n {
 					continue
 				}
-				out = append(out, Jump{Node: l.Node, Line: true, Folds: l.Folds})
+				closedOnly := l.Mark == MarkNone && !l.You
+				if closedOnly {
+					kind := kinds[l.Node.Kind]
+					if (kind != KindFold && kind != KindItem) || b.MarkOf(l.Node) == MarkNone {
+						continue
+					}
+				}
+				out = append(out, Jump{Node: l.Node, Line: true, Folds: l.Folds, ClosedOnly: closedOnly})
 			}
 		}
 	}

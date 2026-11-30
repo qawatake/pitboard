@@ -94,24 +94,25 @@ func lookHead(t *testing.T, a *app) string {
 }
 
 // B5 B6 B10 B11: lettered from the top: the notice, the Section, the marked lines it holds (the Look
-// once, not the Item it is in), the Fold (unread itself: one letter), the
+// once, after its closed Item), the Fold (unread itself: one letter), the
 // marked line deep in it, the next Section. g is skipped.
 func TestJumpMarksOrder(t *testing.T) {
 	a, pv := jumpMarksApp(t, jumpMarksReport)
+	a.t.w = 160
 	got := jumpNames(a.jumpTargets(pv))
-	want := []string{"a お知らせ", "b あなたへ", "c 決める？ *", "d 待つ *", "e 読む *", "f 一 *", "h 束", "i 深い？ *", "j 後"}
+	want := []string{"a お知らせ", "b あなたへ", "c 決める？ *", "d 待つ *", "e 読む *", "f 中に Look *", "h 一 *", "i 束", "j 深い？ *", "k 後"}
 	if !slices.Equal(got, want) {
 		t.Fatalf("places\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
 	// B2 B22-ish: the list names a marked line by its own title.
 	a.handle(key{r: 'g'})
 	hints := flat(plainLines(a.bottomLines(0)))
-	if !strings.Contains(hints, "esc やめる  a お知らせ  b あなたへ  c 決める？  d 待つ  e 読む  f 一  h 束  i 深い？  j 後") {
+	if !strings.Contains(hints, "esc やめる  a お知らせ  b あなたへ  c 決める？  d 待つ  e 読む  f 中に Look  h 一  i 束  j 深い？  k 後") {
 		t.Errorf("hints %q", hints)
 	}
 }
 
-// B13 B14: the marked lines are exactly space's (hidden ones only while
+// B13 B14: after excluding parent-only jumps, marked lines match space (hidden ones only while
 // H shows them, and then only when space goes there too).
 func TestJumpMarksAreSpaces(t *testing.T) {
 	a, pv := jumpMarksApp(t, jumpMarksReport)
@@ -124,7 +125,7 @@ func TestJumpMarksAreSpaces(t *testing.T) {
 		pv.showHidden = show
 		var lines, space []string
 		for _, j := range a.jumpTargets(pv) {
-			if j.Line {
+			if j.Line && !j.ClosedOnly {
 				lines = append(lines, j.Node.Key)
 			}
 		}
@@ -182,14 +183,20 @@ func TestJumpMarkOpens(t *testing.T) {
 	a.handle(key{r: 'g'})
 	ls, _ := screen(t, a)
 	for _, l := range ls {
-		if strings.HasPrefix(l, "f") || strings.HasPrefix(l, "i") {
+		if strings.HasPrefix(l, "h") || strings.HasPrefix(l, "j") {
 			t.Errorf("a letter on a closed line's row: %q", l)
 		}
 	}
 	a.handle(key{r: 'f'})
 	a.render()
+	if pv.cur != "lk" || pv.open["lk"] || !pv.settling() {
+		t.Fatalf("closed Item: cur %q open %v settling %v", pv.cur, pv.open["lk"], pv.settling())
+	}
+	a.handle(key{r: 'g'})
+	a.handle(key{r: 'h'})
+	a.render()
 	if pv.cur != head || !pv.open["lk"] {
-		t.Errorf("f: cur %q open %v", pv.cur, pv.open["lk"])
+		t.Errorf("h: cur %q open %v", pv.cur, pv.open["lk"])
 	}
 	a.handle(key{r: 'g'})
 	a.handle(key{r: 'i'})
@@ -207,6 +214,51 @@ func TestJumpMarkOpens(t *testing.T) {
 	a.handle(key{r: 'h'})
 	if pv.cur != "fold:1" {
 		t.Errorf("h: cur %q", pv.cur)
+	}
+}
+
+func TestJumpMarkedItemWithLook(t *testing.T) {
+	for _, attr := range []string{`look="y"`, `wait="you"`} {
+		a, pv := jumpMarksApp(t, `<Item id="lk" `+attr+`>項目
+<Look>
+- 一
+- 二
+</Look>
+</Item>
+`)
+		for _, open := range []bool{false, true} {
+			pv.open["lk"] = open
+			got := jumpNames(a.jumpTargets(pv))
+			if !slices.Equal(got, []string{"a 項目 *", "b 一 *"}) {
+				t.Errorf("%s open=%t: %v", attr, open, got)
+			}
+		}
+	}
+}
+
+// Only a visible, closed parent gains a letter from its children. Its
+// letter still works if its mark is read while the list is open.
+func TestJumpClosedParent(t *testing.T) {
+	a, pv := jumpMarksApp(t, jumpMarksReport)
+	pv.open["fold:1"] = true
+	a.render()
+	a.handle(key{r: 'g'})
+	if !slices.Contains(jumpNames(a.jumpTo), "j 内 *") {
+		t.Fatalf("places: %v", jumpNames(a.jumpTo))
+	}
+	a.handle(key{r: 'j'})
+	if pv.cur != "fold:2" || pv.open["fold:2"] {
+		t.Fatalf("inner Fold: cur %q open %v", pv.cur, pv.open)
+	}
+	a.handle(key{r: 'g'})
+	item := pv.nodeAt("lk")
+	a.b.MarkViewed(a.b.UnreadIn(item)...)
+	if a.b.MarkOf(item) != page.MarkNone {
+		t.Fatal("the closed Item still shows a mark")
+	}
+	a.handle(key{r: 'f'})
+	if pv.cur != "lk" || pv.open["lk"] {
+		t.Errorf("read since g: cur %q open %v", pv.cur, pv.open)
 	}
 }
 
