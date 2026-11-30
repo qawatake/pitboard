@@ -146,7 +146,9 @@ func TestJump(t *testing.T) {
 	if !strings.HasPrefix(guide, "esc やめる") {
 		t.Errorf("the guide does not start with esc やめる:\n%s", v.dump())
 	}
-	for _, x := range []string{"a お知らせ", "c 進行中", "e 節0", "f 節1", "h 節2", "z 節20"} {
+	// 34 places: the 9 past the 25th have no letter, counted in "… +N"
+	// (and the list then cuts the long titles to fit).
+	for _, x := range []string{"a お知", "c 進行中", "e 節0", "f 節1", "h 節2", "z 節20", "… +9"} {
 		if !strings.Contains(guide, x) {
 			t.Errorf("guide without %q:\n%s", x, v.dump())
 		}

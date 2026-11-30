@@ -152,17 +152,23 @@ export function fit(foot) {
   if (bar.classList.contains('jumps')) {
     const places = [...hints.querySelectorAll('[data-act="jumpTo"]')];
     for (const p of places) { p.hidden = false; p.style.removeProperty('--jw'); }
+    const none0 = hints.querySelector('.jmore');
+    if (none0) none0.textContent = '… +' + none0.dataset.n;
     const top = hints.querySelector('[data-act="top"]');
     if (top) { top.hidden = false; if (lines() > most) top.hidden = true; }
     for (const w of ['12em', '8em', '5em', '3em']) {
       if (lines() <= most) return;
       for (const p of places) p.style.setProperty('--jw', w);
     }
-    const more = el('span', 'barnote more');
-    hints.appendChild(more);
+    // The places left out are counted with those that have no letter
+    // (goto.items' "… +N"), in one "… +N" right after the places.
+    const none = hints.querySelector('.jmore');
+    const base = none ? Number(none.dataset.n) : 0;
+    const more = none || el('span', 'barnote more');
+    if (!none && places.length) places[places.length - 1].after(more);
     for (let i = places.length - 1; i >= 0 && lines() > most; i--) {
       places[i].hidden = true;
-      more.textContent = '… +' + (places.length - i);
+      more.textContent = '… +' + (base + places.length - i);
     }
     if (!more.textContent) more.remove();
     return;

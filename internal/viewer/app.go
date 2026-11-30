@@ -155,7 +155,7 @@ type app struct {
 	// jumping is set while g waits for the letter of where to go; jumpTo
 	// is the places, lettered when g was pressed.
 	jumping bool
-	jumpTo  []*report.Node
+	jumpTo  []page.Jump
 	// jumpLinks is, while g waits, the cursor line's jumps (their
 	// digits); linkNums the digits by line while the rows are drawn (page.LinkNums).
 	jumpLinks []page.Link

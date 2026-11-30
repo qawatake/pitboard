@@ -10,15 +10,16 @@ import (
 )
 
 // g goes to a place in the report: each notice, each Section, each
-// top-level Fold gets a letter (a to z but g, from the top of the report,
-// on screen or not). The letter is drawn at the head of its row (the
+// top-level Fold and each marked line (space's) gets a letter (a to z but
+// g, from the top of the report, on screen or not; past the 25th none). The letter is drawn at the head of its row (the
 // cursor's column) when it is on screen, and the hints line lists them.
 // The letters are given when g is pressed and stay until it is left: a
 // rewrite of the report meanwhile leaves it (msgMoved), so a letter never
 // comes to mean another place.
 
-// jumpTargets is where g can go, in the order of the report, 25 at most.
-func (a *app) jumpTargets(pv *view) []*report.Node {
+// jumpTargets is where g can go, in the order of the report (the first
+// page.MaxJumps lettered).
+func (a *app) jumpTargets(pv *view) []page.Jump {
 	if pv == nil || a.st == nil || a.b.NoSession || pv.Missing {
 		return nil
 	}
@@ -109,21 +110,29 @@ func (a *app) goBack(pv *view) {
 	pv.auto, pv.autoAt = p.cur, time.Time{}
 }
 
-// markJumps puts the letters at the head of the rows they go to.
-func (a *app) markJumps(rows []row, ts []*report.Node) {
+// markJumps puts the letters at the head of the rows they go to: a
+// place's heading, a marked line's first row (the cursor's column: the >
+// gives way).
+func (a *app) markJumps(rows []row, ts []page.Jump) {
+	ts = ts[:min(len(ts), page.MaxJumps)]
+	seen := map[string]bool{}
 	for i := range rows {
-		if rows[i].jump == nil || rows[i].line == "" {
+		k := rows[i].key
+		first := k != "" && !seen[k]
+		seen[k] = seen[k] || k != ""
+		if rows[i].line == "" {
 			continue
 		}
-		for j, n := range ts {
-			if n == rows[i].jump {
+		for j, t := range ts {
+			if (!t.Line && t.Node == rows[i].jump) || (t.Line && first && t.Node.Key == k) {
 				rows[i].line = plainText(jumpLetter(j), cStructure+bold).String() + rows[i].line[1:]
+				break
 			}
 		}
 	}
 }
 
-// jumpTitle is what the hints call a place.
+// jumpTitle is what the hints call a place (a marked line: its title).
 func jumpTitle(n *report.Node) string { return report.PlainOf(n.Text) }
 
 // minJumpTitle is how short the titles in the list of places may be cut
@@ -135,13 +144,16 @@ const minJumpTitle = 6
 // (three lines at most, one at least). When they do not fit, the titles are
 // cut evenly (none shorter than minJumpTitle), then the places at the end
 // are left out for "… +N" (their letters still work).
-func (a *app) jumpLines(ts []*report.Node) []string {
+func (a *app) jumpLines(ts []page.Jump) []string {
 	room := a.room(0, nil)
 	most := max(min(3, a.t.h/3), 1)
-	titles := make([]text, len(ts))
+	// Past page.MaxJumps, no letter: counted in "… +N" with those left
+	// out of the list.
+	lettered := min(len(ts), page.MaxJumps)
+	titles := make([]text, lettered)
 	long := 0
-	for i, n := range ts {
-		titles[i] = plainText(jumpTitle(n), "").capped(titleCap)
+	for i := range lettered {
+		titles[i] = plainText(jumpTitle(ts[i].Node), "").capped(titleCap)
 		long = max(long, titles[i].width())
 	}
 	// lay wraps the first k places, titles cut to cut cells (0: whole).
@@ -205,18 +217,18 @@ func (a *app) jumpLines(ts []*report.Node) []string {
 		}
 		return out
 	}
-	if ls := lay(len(ts), 0, true); len(ls) <= most {
+	if ls := lay(lettered, 0, true); len(ls) <= most {
 		return draw(ls)
 	}
-	if ls := lay(len(ts), 0, false); len(ls) <= most {
+	if ls := lay(lettered, 0, false); len(ls) <= most {
 		return draw(ls)
 	}
 	for cut := long - 1; cut >= minJumpTitle; cut-- {
-		if ls := lay(len(ts), cut, false); len(ls) <= most {
+		if ls := lay(lettered, cut, false); len(ls) <= most {
 			return draw(ls)
 		}
 	}
-	for k := len(ts) - 1; k > 0; k-- {
+	for k := lettered - 1; k > 0; k-- {
 		if ls := lay(k, minJumpTitle, false); len(ls) <= most {
 			return draw(ls)
 		}
@@ -249,10 +261,36 @@ func (a *app) handleJump(k key) {
 		a.followLink(pv, links[i])
 		return
 	}
-	if i := jumpIndex(k.r, len(ts)); i >= 0 {
+	if i := jumpIndex(k.r, min(len(ts), page.MaxJumps)); i >= 0 {
+		if ts[i].Line {
+			a.goToLine(pv, ts[i])
+			return
+		}
 		pv.remember()
-		a.goTo(pv, ts[i])
+		a.goTo(pv, ts[i].Node)
 	}
+}
+
+// goToLine is g to a marked line, as space goes there: what is around it
+// opened, the cursor on it, brought into view. It goes there even when the
+// mark has gone since g (the letters stay what they were).
+func (a *app) goToLine(pv *view, j page.Jump) {
+	was := map[string]bool{}
+	for _, f := range j.Folds {
+		was[f.Key] = pv.open[f.Key]
+		pv.open[f.Key] = true
+	}
+	if pv.nodeAt(j.Node.Key) == nil {
+		// Not a stop now (hidden meanwhile): nothing moves.
+		for k, o := range was {
+			pv.open[k] = o
+		}
+		a.msg = msgMoved
+		return
+	}
+	pv.remember()
+	pv.cur, pv.follow, pv.lock, pv.placed = j.Node.Key, true, false, false
+	pv.auto, pv.autoAt = j.Node.Key, time.Time{}
 }
 
 // goTo puts the cursor on the first stop of n (a notice or Fold: n

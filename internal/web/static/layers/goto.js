@@ -1,28 +1,30 @@
 // g: the page waits for a letter. Each place it can go (notices,
-// Sections, top-level Folds) shows its letter in the gutter, where the
-// cursor goes (nothing moves), and the bar lists the places, as the
-// terminal's does.
+// Sections, top-level Folds, marked lines) shows its letter in the gutter,
+// where the cursor goes (nothing moves), and the bar lists the places, as
+// the terminal's does.
 
 import { destText, el, keyLabel, plain } from '../dom.js';
-import { index } from '../state.js';
+import { index, places } from '../state.js';
 
 // items is the bar while g waits: esc, then each place's letter and
-// title, then the cursor line's links (their digits and where they go;
+// title ("… +N" for those past the 25th: no letter), then the cursor
+// line's links (their digits and where they go;
 // "… +N" for those past the ninth), then - back when a jump can be gone back, then g to the top (g g).
 export function items(cx, key) {
   const out = [key(cx, { Do: 'endGoto', Key: 'esc', Word: 'やめる' })];
-  const walk = (ts) => {
-    for (const t of ts || []) {
-      if (t.JumpKey) {
-        const b = key(cx, { Do: 'jumpTo', Key: t.JumpKey, Word: '' });
-        b.replaceChildren(keyLabel(t.JumpKey, ''), el('span', 'jtitle', plain(t.Title)));
-        out.push(b);
-      }
-      walk(t.Kids);
-    }
-  };
-  walk(cx.page.Notices);
-  walk(cx.page.Things);
+  let none = 0;
+  for (const p of places(cx.ui, cx.page)) {
+    if (!p.Letter) { none++; continue; }
+    const b = key(cx, { Do: 'jumpTo', Key: p.Letter, Word: '' });
+    b.replaceChildren(keyLabel(p.Letter, ''), el('span', 'jtitle', p.Title));
+    out.push(b);
+  }
+  // Those with no letter, and those bar.fit leaves out, are one "… +N".
+  if (none) {
+    const m = el('span', 'barnote jmore', '… +' + none);
+    m.dataset.n = String(none);
+    out.push(m);
+  }
   const i = index(cx.page);
   const t = i.things.get(cx.ui.cur);
   for (const l of (t && t.Links) || []) {

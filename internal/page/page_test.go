@@ -2,7 +2,9 @@ package page
 
 import (
 	"errors"
+	"fmt"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 
@@ -99,8 +101,19 @@ func TestPage(t *testing.T) {
 	if fold.Kind != KindFold || fold.Mark != MarkNew || fold.Target != "Fold|title=決まったこと" {
 		t.Errorf("fold %+v", fold)
 	}
-	if len(p.Jumps) != 3 || p.Jumps[0].Kind != KindNotice || p.Jumps[2] != fold {
-		t.Errorf("jumps %d", len(p.Jumps))
+	// g's places: the notice, the Section, its marked lines (waiting,
+	// unread, wait="you"), the Fold, the marked line in it (opened to).
+	var got []string
+	for _, j := range p.Jumps {
+		got = append(got, fmt.Sprintf("%s %s %s %v %v", j.Letter, j.Key, j.To, j.Line, j.Open))
+	}
+	want := []string{
+		"a re re false []", "b " + p.Things[1].Key + " unit false []",
+		"c unit unit true []", "d impl impl true []", "e w w true []",
+		"f fold:1 fold:1 false []", "h old old true [fold:1]",
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("jumps\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
 }
 
@@ -287,5 +300,25 @@ func TestCommentAnswersAsk(t *testing.T) {
 	b.Report.Load()
 	if u := find(b.Page(false).Things, "unit"); u.Mark != MarkWaiting {
 		t.Errorf("Ask rewritten: %v", u.Mark)
+	}
+}
+
+// A Look in an Item is one place of g's, its first line (opened to, the
+// Item with it), not the Item; past MaxJumps, places have no letter.
+func TestJumpsLookAndPast25(t *testing.T) {
+	var src strings.Builder
+	src.WriteString("<Item id=\"lk\">中に\n<Look>\n- 一\n- 二\n</Look>\n</Item>\n")
+	for i := range 30 {
+		fmt.Fprintf(&src, "<Item id=\"m%d\" look=\"y\">印%d</Item>\n", i, i)
+	}
+	p := open(t, src.String()).Page(false)
+	if len(p.Jumps) != 31 {
+		t.Fatalf("%d places", len(p.Jumps))
+	}
+	if j := p.Jumps[0]; j.Title != "一" || !j.Line || j.Letter != "a" || !slices.Equal(j.Open, []string{"lk"}) || j.Key != j.To {
+		t.Errorf("the Look %+v", j)
+	}
+	if p.Jumps[24].Letter != "z" || p.Jumps[25].Letter != "" {
+		t.Errorf("letters %+v %+v", p.Jumps[24], p.Jumps[25])
 	}
 }

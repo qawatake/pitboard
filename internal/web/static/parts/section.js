@@ -3,11 +3,12 @@
 // gutter while g waits.
 
 import { el, spans } from '../dom.js';
+import { letterAt } from '../state.js';
 
 export function draw(cx, t, out) {
   const h = el('h2', 'section');
-  if (t.Jump) h.dataset.jump = String(t.Jump);
-  if (cx.ui.mode === 'goto' && t.JumpKey) h.appendChild(el('span', 'jumpkey hang', t.JumpKey));
+  const jump = letterAt(cx.ui, cx.page, t.Key);
+  if (jump) h.appendChild(el('span', 'jumpkey hang', jump));
   spans(h, t.Title);
   out.push(cx.line(t, h));
   if (t.None) out.push(el('p', 'none quiet', t.None));
