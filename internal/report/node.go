@@ -83,8 +83,9 @@ type Look struct {
 	Row *Node
 	// Key is what it says, for "unread": the target of its row, and all
 	// its lines (a second Look saying the same in the same row: "#2").
-	Key  string
-	line int
+	Key string
+	// StartLine and EndLine are the 1-based source lines of the two tags.
+	StartLine, EndLine int
 }
 
 // lookKeys sets the Row and Key of every Look in the report.
