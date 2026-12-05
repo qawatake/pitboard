@@ -81,6 +81,7 @@ Usage:
   pitboard -s SESSION settle N [--doing|--hold|--done] TEXT
                                    set thought N's state and what you did with it
                                    (several: --STATE N TEXT --STATE N TEXT ...)
+  pitboard -s SESSION unread       list the board's unread marks and Asks awaiting a response
   pitboard -s SESSION open         list the thoughts still --doing or --hold (nothing if none)
   pitboard -s SESSION wait [--timeout DURATION]
                                    wait for the person's send, then print what 'changes' prints
@@ -437,6 +438,13 @@ Marks: the board puts a yellow ● beside each Ask not answered yet (on
   A Look counts as one in the unread count, however many lines it wraps.
   Leave a read <Look> in place (it shows nothing once read; removing it
   marks nothing either); rewrite inside it and it is unread again.
+  'pitboard -s ID unread' lists these marks in board order, including closed
+  Folds and Items. Each line gives unread or awaiting, the row id (- if
+  absent), and its title. A Look gives its enclosing row id, Lstart-Lend in
+  report.md (including both tags), and the beginning of its visible text.
+  An unsent choice or comment clears awaiting too. To read sent answers
+  and comments, use changes. Listing marks keeps them unread and preserves
+  the next delivery from changes.
 
 check: a report that fails it is not shown; the person keeps seeing the
   last one that passed, with a line saying you are fixing it. check also

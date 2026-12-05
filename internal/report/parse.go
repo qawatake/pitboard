@@ -525,7 +525,7 @@ func (p *reportParser) openLook(no int, raw, attrText, rest string) {
 	case !contains(parts["Look"].parents, top.name):
 		p.errf(no, "<Look> cannot be inside <%s>", top.name)
 	default:
-		f.look = &Look{line: no}
+		f.look = &Look{StartLine: no}
 	}
 	top.para, top.brk = nil, false
 	p.stack = append(p.stack, f)
@@ -596,6 +596,9 @@ func (p *reportParser) close(no int, name string) {
 				p.errLost(f.line, "<%s> is not closed (</%s> on line %d closes the part around it)", f.name, name, no)
 			}
 			p.pop()
+		}
+		if l := p.stack[i].look; l != nil {
+			l.EndLine = no
 		}
 		p.pop()
 		return

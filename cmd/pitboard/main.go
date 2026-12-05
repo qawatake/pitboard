@@ -230,6 +230,11 @@ func run(args []string, out io.Writer) error {
 		st.NoteProblems(out)
 	case "open":
 		st.ListOpen(out)
+	case "unread":
+		if len(args) != 0 {
+			return errors.New("usage: pitboard -s SESSION unread")
+		}
+		return listUnread(st, out)
 	case "settle":
 		if len(args) < 1 {
 			return errors.New("usage: pitboard settle N [--doing|--hold|--done] TEXT, or settle --STATE N TEXT --STATE N TEXT ...")
