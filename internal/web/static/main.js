@@ -385,6 +385,15 @@ function moveBy(d) {
   if (key === was && !scrolled) scroller.scrollTop += d * half;
 }
 
+// goUp is [: the cursor to the line its line is one level inside
+// (S.upKey), as the person's own move (as k: not remembered for g -),
+// brought into view. From a line in none, it stays and says so.
+function goUp() {
+  const key = S.upKey(page, ui);
+  if (!key) { say(S.words(page, 'noUp'), 'need'); return; }
+  setCursor(key, 'person', true, -1);
+}
+
 function toggle(key) {
   if (key.startsWith('#')) { goToComment(Number(key.slice(3))); return; }
   set(S.toggle(ui, page, key));
@@ -801,6 +810,7 @@ function doAct(what, key) {
     case 'undo': undo(); break;
     case 'next': jumpNext(); break;
     case 'jump': startGoto(); break;
+    case 'up': goUp(); break;
     case 'send': send(); break;
     case 'write': writeLoose(); break;
     case 'keys': openHelp(); break;
@@ -858,6 +868,7 @@ function run(it, e) {
     }
     case 'move': moveBy(it.d); return;
     case 'edge': toEdge(it.d); return;
+    case 'up': goUp(); return;
     case 'toggle': toggle(ui.cur); return;
     case 'next': jumpNext(); return;
     case 'help': openHelp(); return;

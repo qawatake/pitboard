@@ -39,7 +39,8 @@ type PageJSON struct {
 	Say string `json:",omitempty"`
 	// Words is what the page says by itself, by name: offline (it cannot
 	// reach the server: it cannot ask then, so it is given now), jumping (g
-	// waits for a letter), noMarked (space has nowhere to go),
+	// waits for a letter), noMarked (space has nowhere to go), noUp ([ has
+	// no line one level up),
 	// imageTooLarge, signClosed / signOpen (page.SignClosed, SignOpen: the
 	// signs drawn as triangles).
 	Words map[string]string
@@ -60,6 +61,9 @@ type PageJSON struct {
 	// fills in, and esc 解除).
 	Find      page.Hint
 	FoundKeys []page.Hint
+	// Up is [ 上へ (page's UpHint): after the line's own keys when the
+	// cursor's line is one level inside another (state.js upKey).
+	Up page.Hint
 	// Found is what the search for ?q= found (page's Find: the comments
 	// with the words, and where they are); absent without words.
 	Found *page.Found `json:",omitempty"`
@@ -84,7 +88,7 @@ type PageJSON struct {
 }
 
 var words = map[string]string{
-	"offline": page.MsgOffline, "jumping": page.MsgJumpLetter, "noMarked": page.MsgNoMarked,
+	"offline": page.MsgOffline, "jumping": page.MsgJumpLetter, "noMarked": page.MsgNoMarked, "noUp": page.MsgNoUp,
 	"imageTooLarge": board.ErrTooLarge.Error(),
 	"signClosed":    page.SignClosed, "signOpen": page.SignOpen,
 	"gone": MsgGone, "notSent": page.MsgNotSent, "go": page.WordGo, "noComments": MsgNoComments,
@@ -163,6 +167,7 @@ func (t *tab) pageJSON(st *board.Store, showHidden bool) PageJSON {
 	out.Comment = page.CommentHints(p.CanWrite)
 	out.ToComments, out.ToReport = page.CommentsHint(t.b.OpenComments()), page.ToReport()
 	out.Find, out.FoundKeys = page.FindHint(), page.FoundHints("")
+	out.Up = page.UpHint()
 	out.Editor = page.EditorHints("shift+enter")
 	out.Session, out.Dir = board.ShortSession(st), st.Base
 	return out

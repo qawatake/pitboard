@@ -168,8 +168,14 @@ func (a *app) canOpen(pv *view, n *report.Node) bool { return a.b.CanOpen(n, pv.
 
 // walk visits the nodes that are on screen.
 func (pv *view) walk(f func(n *report.Node)) {
-	var rec func(ns []*report.Node, notices bool)
-	rec = func(ns []*report.Node, notices bool) {
+	pv.walkUp(func(n, _ *report.Node) { f(n) })
+}
+
+// walkUp is walk, also giving the Section, Fold or Ask each node is drawn
+// in (nil at the top level).
+func (pv *view) walkUp(f func(n, up *report.Node)) {
+	var rec func(ns []*report.Node, up *report.Node, notices bool)
+	rec = func(ns []*report.Node, up *report.Node, notices bool) {
 		for _, n := range ns {
 			if (n.Kind == report.KindNotice) != notices {
 				continue
@@ -177,16 +183,16 @@ func (pv *view) walk(f func(n *report.Node)) {
 			if !pv.showHidden && (pv.isHidden(n) || (n.Kind == report.KindSection && pv.allHidden(n.Kids))) {
 				continue
 			}
-			f(n)
+			f(n, up)
 			if n.Kind == report.KindSection || ((n.Kind == report.KindDetails || n.Kind == report.KindQuestion) && pv.open[n.Key]) {
-				rec(n.Kids, false)
+				rec(n.Kids, n, false)
 			}
 		}
 	}
 	// Notices first: they are drawn above the page, so the cursor meets
 	// them first (and starts on them).
-	rec(pv.Nodes, true)
-	rec(pv.Nodes, false)
+	rec(pv.Nodes, nil, true)
+	rec(pv.Nodes, nil, false)
 }
 
 // allHidden says whether every one of ns is hidden (a Section whose lines
@@ -205,28 +211,52 @@ func (pv *view) allHidden(ns []*report.Node) bool {
 // nested under a list line (not a notice's body: it is pinned above the
 // page).
 func (pv *view) stops(f func(n *report.Node)) {
-	var inner func(ns []*report.Node)
-	inner = func(ns []*report.Node) {
+	pv.stopsUp(func(n, _ *report.Node) { f(n) })
+}
+
+// stopsUp is stops, also giving the stop each line is one level inside
+// (what [ goes to): the list line a nested list line is under, the line
+// whose contents hold a line of them, the Fold, Ask or Section a line is
+// in. nil: none (a Section's heading, the title, a notice).
+func (pv *view) stopsUp(f func(n, up *report.Node)) {
+	var inner func(ns []*report.Node, up *report.Node)
+	inner = func(ns []*report.Node, up *report.Node) {
 		for _, n := range ns {
 			if !pv.showHidden && pv.isHidden(n) {
 				continue // a line of contents the person hid (and its nested lines)
 			}
+			sub := up
 			if pv.navigable(n) && n.Key != "" {
-				f(n)
+				f(n, up)
+				sub = n
 			}
-			inner(n.Subs)
+			inner(n.Subs, sub)
 		}
 	}
-	pv.walk(func(n *report.Node) {
+	pv.walkUp(func(n, up *report.Node) {
+		if up != nil && (!pv.navigable(up) || up.Key == "") {
+			up = nil
+		}
 		if !pv.navigable(n) || n.Key == "" {
 			return
 		}
-		f(n)
+		f(n, up)
 		if n.Kind != report.KindNotice && pv.open[n.Key] && pv.b.CanOpen(n, pv.showHidden) {
-			inner(n.Body)
+			inner(n.Body, n)
 		}
-		inner(n.Subs)
+		inner(n.Subs, n)
 	})
+}
+
+// upOf is the key of the line [ goes to from the line of key ("" none).
+func (pv *view) upOf(key string) string {
+	up := ""
+	pv.stopsUp(func(n, u *report.Node) {
+		if n.Key == key && u != nil {
+			up = u.Key
+		}
+	})
+	return up
 }
 
 func (pv *view) navKeys() []string {

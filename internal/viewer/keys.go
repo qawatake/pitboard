@@ -66,6 +66,8 @@ func (a *app) handle(k key) (quit bool) {
 		a.startJump(pv, keyTime(k))
 	case k.r == 'G':
 		a.toEdge(pv, 1)
+	case k.r == '[':
+		a.up(pv)
 	case k.r == 'k' && pv.offScreen() < 0 && a.inCurBlock(pv):
 		// Reading down through the cursor's line's contents went past its
 		// title: k reads back up through them, half a screen at a time, as
@@ -146,7 +148,7 @@ func (a *app) handle(k key) (quit bool) {
 
 // imeFree makes the keys work with a Japanese input method left on, outside
 // the editor and the search field: full-width letters and symbols (and the
-// full-width space) become their ASCII keys, ・ is /, and ctrl+n / ctrl+p are down / up (keys that do
+// full-width space) become their ASCII keys, ・ is /, 「 is [, and ctrl+n / ctrl+p are down / up (keys that do
 // not go through the input method).
 func imeFree(k key) key {
 	switch {
@@ -156,6 +158,8 @@ func imeFree(k key) key {
 		k.r = ' '
 	case k.r == 0x30fb:
 		k.r = '/' // ・: what / types with a Japanese input method on
+	case k.r == 0x300c:
+		k.r = '[' // 「: what [ types with a Japanese input method on
 	case k.name == "ctrl+n":
 		k.name, k.r = "", 'j' // the cursor keys (↑ ↓ scroll the view)
 	case k.name == "ctrl+p":
@@ -471,4 +475,16 @@ func (a *app) inCurBlock(pv *view) bool {
 // of it.
 func (pv *view) taller() bool {
 	return pv != nil && pv.viewH > 0 && pv.rowCount > pv.viewH
+}
+
+// up is [: the cursor to the line its line is one level inside (stopsUp),
+// as the person's own move (as j k: not remembered for g -). From a line
+// in none, it stays and says so.
+func (a *app) up(pv *view) {
+	key := pv.upOf(pv.cur)
+	if key == "" {
+		a.msg = page.MsgNoUp
+		return
+	}
+	pv.cur, pv.follow, pv.lock, pv.placed, pv.ahead = key, true, false, false, -1
 }

@@ -6,14 +6,15 @@
 import { canGoto, cursorComment, index, searching, topLeft } from './state.js';
 
 // imeFree makes keys work with a Japanese input method left on: full-width
-// letters and symbols become their ASCII keys, ・ is / (what / types
-// then).
+// letters and symbols become their ASCII keys, ・ is / and 「 is [ (what
+// / and [ type then).
 export function imeFree(k) {
   if (k.length === 1) {
     const c = k.charCodeAt(0);
     if (c >= 0xff01 && c <= 0xff5e) return String.fromCharCode(c - 0xfee0);
     if (c === 0x3000) return ' ';
     if (c === 0x30fb) return '/';
+    if (c === 0x300c) return '[';
   }
   return k;
 }
@@ -52,6 +53,8 @@ export function intentOf(e, ui, page, now) {
     // scrolls), as on the terminal.
     case 'j': return { do: 'move', d: 1 };
     case 'k': return { do: 'move', d: -1 };
+    // [ goes one level up (state.js upKey); on the comments page, nothing.
+    case '[': return ui.panel ? { do: 'none' } : { do: 'up' };
     case 'Enter':
       // the button's own; on a link (an <a>: a link out), it opens it
       if (onButton || tg.tagName === 'A' || (tg.dataset && tg.dataset.nav)) return null;

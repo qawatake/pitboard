@@ -134,6 +134,27 @@ export function navKeys(page, ui) {
   return out;
 }
 
+// upKey is the line [ goes to from the cursor's: the line it is one level
+// inside, as navKeys walks them (the list line a nested one is under, the
+// line whose opened contents hold it, the Fold, Ask or Section it is in);
+// '' none (a Section's heading, the title, a notice), as the terminal's.
+export function upKey(page, ui) {
+  if (ui.panel || !page) return '';
+  let found = '';
+  const walk = (ts, up) => {
+    for (const t of ts || []) {
+      const self = stops(t) ? t.Key : up;
+      if (stops(t) && t.Key === ui.cur) found = up;
+      if (t.Kind !== 'notice' && t.Stop && t.CanOpen && isOpen(ui, t)) walk(t.Body, self);
+      walk(t.Subs, self);
+      if (t.Kind === 'section' || ((t.Kind === 'fold' || t.Kind === 'ask') && isOpen(ui, t))) walk(t.Kids, self);
+    }
+  };
+  walk(page.Notices, '');
+  walk(page.Things, '');
+  return found;
+}
+
 // placed keeps the cursor on the same line across a new page. When its
 // line went, it goes to the nearest: as the page's own move if the
 // person's act took the line away (going), else keeping what it came to
