@@ -37,7 +37,7 @@ pitboard            # いちばん最近更新されたセッション
 pitboard -s ID      # セッションを選ぶ (id は先頭数文字でよい)
 ```
 
-セッションの id は、AI の道具がそのセッションに付けたもの (Claude Code なら `CLAUDE_CODE_SESSION_ID`、Codex なら `CODEX_THREAD_ID`)。`PITBOARD_SESSION` に入れておくと `-s` の代わりになる。Claude Code では hook (`pitboard hook session-start`) がこれを入れるので、AI は id を書かずに正しいボードに着く。AI を外から起動するときは `claude --session-id <uuid>` で id を先に決め、同じ id でビューアを開いておける。ボードができる前は「まだありません」と出て、できたら切り替わる。
+セッションの id は、AI の道具がそのセッションに付けたもの (Claude Code なら `CLAUDE_CODE_SESSION_ID`、Codex なら `CODEX_THREAD_ID`)。`PITBOARD_SESSION` に入れておくと `-s` の代わりになる。Claude Code では hook (`pitboard hook session-start`) がこれに id の先頭 8 字を入れるので、AI は id を書かずに正しいボードに着く。AI を外から起動するときは `claude --session-id <uuid>` で id を先に決め、同じ id でビューアを開いておける。ボードができる前は「まだありません」と出て、できたら切り替わる。
 
 未読と反応待ちの問いを端末に一覧するには `pitboard -s ID unread`。緑の印は `unread`、黄色の問いは `awaiting` と出る。閉じた項目内の `<Look>` には、いまの `report.md` の行範囲と本文の冒頭が付く。一覧は何度でも読める。
 

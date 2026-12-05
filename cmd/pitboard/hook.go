@@ -73,13 +73,19 @@ func hook(ctx context.Context, event string, stdin io.Reader, stdout, stderr io.
 }
 
 // sessionStartHook is the SessionStart hook: it appends
-// "export PITBOARD_SESSION=ID" to the file Claude Code names in
+// "export PITBOARD_SESSION=HEAD" to the file Claude Code names in
 // $CLAUDE_ENV_FILE, which Claude Code runs before each of the AI's later
-// commands. So the AI's pitboard commands find its board with no -s, and
-// a board made with 'pitboard path' is named by the id the other hooks
-// are given. A resume, /clear or compaction runs it again; the last line
-// written wins. Without $CLAUDE_ENV_FILE it does nothing.
+// commands. HEAD is the first 8 characters of the session id (the whole id
+// if shorter): short in every path and command the AI writes, and still
+// found by the other hooks, which are given the whole id. So the AI's
+// pitboard commands find its board with no -s, and a board made with
+// 'pitboard path' is named HEAD. A resume, /clear or compaction runs it
+// again; the last line written wins. Without $CLAUDE_ENV_FILE it does
+// nothing.
 func sessionStartHook(id string) error {
+	if len(id) > board.IDHead {
+		id = id[:board.IDHead]
+	}
 	path := os.Getenv("CLAUDE_ENV_FILE")
 	if path == "" {
 		return nil

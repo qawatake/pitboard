@@ -163,7 +163,11 @@ func FindSession(dir, given string, prefix bool) (base, name string, ok bool, er
 // minIDHead is the shortest head of a session id a board may be named by
 // and still be found from the whole id (boards were named by the first 8
 // characters of the id, and the help still offers them as a short -s).
-const minIDHead = 8
+const minIDHead = IDHead
+
+// IDHead is how many characters of a session id name a board made from it
+// ('pitboard hook session-start' hands the AI that head).
+const IDHead = 8
 
 // FindSessionByID looks for the board of the session whose whole id is
 // given (what Claude Code hands a hook), from dir upwards. A board is named

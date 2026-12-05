@@ -9,9 +9,10 @@ import (
 	"github.com/qawatake/pitboard/internal/board"
 )
 
-// The SessionStart hook hands the session id to the AI's later commands:
-// it appends an export line to $CLAUDE_ENV_FILE, keeping what other hooks
-// wrote there. A /clear or resume appends the new id after it.
+// The SessionStart hook hands the head of the session id (8 characters) to
+// the AI's later commands: it appends an export line to $CLAUDE_ENV_FILE,
+// keeping what other hooks wrote there. A /clear or resume appends the new
+// head after it. A board made under that head is found by the other hooks.
 func TestSessionStartHookExportsTheID(t *testing.T) {
 	const id = "0a1b2c3d-4e5f-6789-abcd-ef0123456789"
 	env := filepath.Join(t.TempDir(), "env.sh")
@@ -23,11 +24,32 @@ func TestSessionStartHookExportsTheID(t *testing.T) {
 	}
 	runHook(t, "session-start", hookInput(dir, "ffffffff-0000", ""))
 	b, _ := os.ReadFile(env)
-	if want := "export OTHER=1\nexport PITBOARD_SESSION=" + id + "\nexport PITBOARD_SESSION=ffffffff-0000\n"; string(b) != want {
+	if want := "export OTHER=1\nexport PITBOARD_SESSION=0a1b2c3d\nexport PITBOARD_SESSION=ffffffff\n"; string(b) != want {
 		t.Errorf("env file:\n%s", b)
 	}
 	if _, err := os.Stat(filepath.Join(dir, ".pitboard")); err == nil {
 		t.Error("made a .pitboard/")
+	}
+	// The board 'path' makes under the head is the one the hooks find.
+	t.Chdir(dir)
+	t.Setenv("PITBOARD_SESSION", "0a1b2c3d")
+	var out strings.Builder
+	if err := run([]string{"path"}, &out); err != nil {
+		t.Fatal(err)
+	}
+	st := board.Open(dir, "0a1b2c3d")
+	if strings.TrimSpace(out.String()) != st.ReportPath() {
+		t.Fatalf("path %q", out.String())
+	}
+	st.Append(board.Event{Op: "thought", Text: "found"})
+	sendAll(st)
+	if got := runHook(t, "post-tool", hookInput(dir, id, "")); !strings.Contains(got, "found") {
+		t.Errorf("the hook did not find the board: %q", got)
+	}
+	// A short id is written whole.
+	runHook(t, "session-start", hookInput(dir, "abc", ""))
+	if b, _ := os.ReadFile(env); !strings.HasSuffix(string(b), "export PITBOARD_SESSION=abc\n") {
+		t.Errorf("short id: %q", b)
 	}
 }
 
@@ -55,9 +77,8 @@ func TestSessionStartHookWritesNothingElse(t *testing.T) {
 	}
 }
 
-// $PITBOARD_SESSION holding the whole id finds a board named by its head
-// (made before the hook was installed), and 'path' makes a new board under
-// the whole id, the name the other hooks look for first.
+// $PITBOARD_SESSION (or -s) holding the whole id finds a board named by its
+// head, and makes a new board under the whole id when there is none.
 func TestWholeIDFindsBoardByHead(t *testing.T) {
 	const id = "0a1b2c3d-4e5f-6789-abcd-ef0123456789"
 	base := t.TempDir()

@@ -100,12 +100,12 @@ the report yourself, and answer thoughts with 'settle'.
 Starting:
   1. Your session id is the id your AI tool gives this session, as the
      hooks see it. When $PITBOARD_SESSION is set (by a hook or by whoever
-     started you), it holds that id and stands for -s: leave -s out.
-     Otherwise read the id from your tool and give it with -s (Claude
-     Code: $CLAUDE_CODE_SESSION_ID; Codex: $CODEX_THREAD_ID). Never guess
-     it from a path (a scratchpad, a temp directory): if you cannot read
-     it, ask the person. Once the board exists, its first 8 characters
-     are enough (ID below), e.g. -s 0a1b2c3d for 0a1b2c3d-4e5f-...
+     started you), it holds that id or its first 8 characters and stands
+     for -s: leave -s out. Otherwise read the id from your tool (Claude
+     Code: $CLAUDE_CODE_SESSION_ID; Codex: $CODEX_THREAD_ID) and give its
+     first 8 characters with -s (ID below), e.g. -s 0a1b2c3d for
+     0a1b2c3d-4e5f-... Never guess it from a path (a scratchpad, a temp
+     directory): if you cannot read it, ask the person.
   2. 'pitboard path' (or 'pitboard -s ID path') prints where the report
      goes (the first call makes the board in the nearest .pitboard/ above,
      or here). Write that file with Edit/Write. Commands find the board
@@ -606,10 +606,10 @@ you with it). In ~/.claude/settings.json:
     "Stop":        [{ "hooks": [{ "type": "command", "command": "pitboard hook stop", "asyncRewake": true, "timeout": 86400 }] }]
   }
 
-- SessionStart sets $PITBOARD_SESSION to the session id for your later
-  commands (through $CLAUDE_ENV_FILE), at the start and again on resume,
-  /clear and compaction. So you leave -s out, and 'pitboard path' makes
-  the board under the id the other hooks are given.
+- SessionStart sets $PITBOARD_SESSION to the first 8 characters of the
+  session id for your later commands (through $CLAUDE_ENV_FILE), at the
+  start and again on resume, /clear and compaction. So you leave -s out,
+  and 'pitboard path' makes the board where the other hooks find it.
 - The other hooks do nothing in a session without a board (no output, no
   files), and stay silent when the board cannot be read or written.
 - They do nothing inside a subagent (its tool calls fire the same hooks):
