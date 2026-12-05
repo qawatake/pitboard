@@ -122,7 +122,7 @@ func TestHelpSaysItemListsHide(t *testing.T) {
 	if err := run([]string{"help", "format"}, &out); err != nil {
 		t.Fatal(err)
 	}
-	for _, w := range []string{"in the contents of an Item or Notice, can be hidden", "numbered lines can only take", "shows again when you change its text"} {
+	for _, w := range []string{"in the contents of an Item, can be hidden", "numbered lines can only take", "change the Item's id"} {
 		if !strings.Contains(out.String(), w) {
 			t.Errorf("help format lacks %q", w)
 		}

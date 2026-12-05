@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"io"
 	"os"
+	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -297,3 +299,136 @@ func TestWebItemLineGap(t *testing.T) { // I2: no blank line left where it was
 		t.Errorf("the blank line before the hidden line goes to the next one: %+v", b[1])
 	}
 }
+
+// The hint (Offer) of the browser knows the page shows hidden lines
+// (Touch.ShowHidden): an Item whose contents are all hidden opens only
+// then.
+func TestWebItemLineHintShowHidden(t *testing.T) { // H4 (Q8) B3
+	f := setupWith(t, "<Section title=\"s\">\n<Item id=\"a\">t\n  - 一\n</Item>\n</Section>")
+	p := f.get(false)
+	f.x(p, "a/-1:一", false)
+	if h := strings.Join(f.hint(f.get(false), "a", false), ","); strings.Contains(h, "enter") {
+		t.Errorf("H off: %s", h)
+	}
+	if h := strings.Join(f.hint(f.get(true), "a", true), ","); !strings.Contains(h, "enter 開く") {
+		t.Errorf("H on: %s", h)
+	}
+}
+
+// G2 G3 M1: the key holds the Item's id; the same text elsewhere stays, and
+// an old record of a Section's line hides no Item line.
+func TestWebItemLineKeyHasTheItem(t *testing.T) {
+	f := setupWith(t, itemHideSrc)
+	p := f.get(false)
+	f.x(p, wParse, false)
+	p = f.get(false)
+	if p.lines["docs/-1:解析を書く"] == nil || p.lines["-1:解析を書く"] == nil {
+		t.Error("G2 G3: the same text in docs or the Section went")
+	}
+	if e := f.st.Events(); e[0].Key != "Line|impl\n-|解析を書く" {
+		t.Errorf("key %q", e[0].Key)
+	}
+	f2 := setupWith(t, itemHideSrc)
+	f2.st.Append(board.Event{Op: "hide", Key: "-|解析を書く", Title: "解析を書く"})
+	p = f2.get(false)
+	if p.lines["-1:解析を書く"] != nil || p.lines[wParse] == nil || p.lines["docs/-1:解析を書く"] == nil || p.Hidden != 1 {
+		t.Errorf("M1: hidden %d", p.Hidden)
+	}
+}
+
+// B4: the bar drops keys by measuring them in the browser (bar.js fit),
+// which go test cannot; what it drops by is the hint's Do (DropRank), the
+// same for a line of an Item's contents as for a Section's "- " line.
+func TestWebItemLineHintsAsASectionLine(t *testing.T) {
+	f := setupWith(t, itemHideSrc)
+	p := f.get(false)
+	do := func(key string) string {
+		r := f.act("tab1", Act{Action: "hint", Target: key, Seen: p.lines[key].Token, Cur: Cur{How: "person", Ago: 5000}})
+		var out []string
+		for _, h := range r.Offer.Hints {
+			out = append(out, h.Do+" "+h.Key)
+		}
+		return strings.Join(out, ",")
+	}
+	if a, b := do(wParse), do("-1:解析を書く"); a != b {
+		t.Errorf("an Item's line %q, a Section's %q", a, b)
+	}
+}
+
+// I3: the page draws a hidden line of an Item's contents (with H) faint,
+// ⌀ for its own mark (parts/text.js, under node with a small DOM).
+func TestWebItemLineDrawnHidden(t *testing.T) {
+	f := setupWith(t, itemHideSrc)
+	p := f.get(false)
+	f.x(p, wDraw, false)
+	p = f.get(true)
+	out := partsScript(t, `
+import { block } from './parts/text.js';
+const page = `+string(p.raw)+`;
+const impl = page.Things.flatMap((t) => t.Kids || []).find((t) => t.Key === 'impl');
+const cx = { line: (t, box) => box };
+for (const t of impl.Body) {
+  if (t.Kind !== 'list') continue;
+  const d = block(cx, t);
+  const lm = d.children[0].children[0];
+  console.log(d.className + '|' + lm.textContent + '|' + d.text());
+}
+`)
+	if !strings.Contains(out, "li hidden|⌀|⌀描画を書く (隠した行)") || !strings.Contains(out, "li|·|·解析を書く") {
+		t.Errorf("drawn:\n%s", out)
+	}
+}
+
+// partsScript runs script under node with the page's modules (static/)
+// beside it and a small stand-in for the DOM; skipped without node.
+func partsScript(t *testing.T, script string) string {
+	t.Helper()
+	node, err := exec.LookPath("node")
+	if err != nil {
+		t.Skip("node is not on PATH")
+	}
+	dir := t.TempDir()
+	for _, f := range []string{"dom.js", "state.js", "parts/text.js", "parts/row.js", "parts/code.js"} {
+		b, err := staticFS.ReadFile("static/" + f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		os.MkdirAll(filepath.Dir(filepath.Join(dir, f)), 0o755)
+		if err := os.WriteFile(filepath.Join(dir, f), b, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	os.WriteFile(filepath.Join(dir, "package.json"), []byte(`{"type":"module"}`), 0o644)
+	os.WriteFile(filepath.Join(dir, "test.js"), []byte(fakeDOM+script), 0o644)
+	out, err := exec.Command(node, filepath.Join(dir, "test.js")).CombinedOutput()
+	if err != nil {
+		t.Fatalf("node: %v\n%s", err, out)
+	}
+	return strings.TrimSpace(string(out))
+}
+
+// fakeDOM is enough of document for the parts to build elements.
+const fakeDOM = `
+class N {
+  constructor(tag) { this.tagName = tag; this.children = []; this.className = ''; this.dataset = {}; this.attrs = {}; this.own = ''; this.style = { setProperty() {} }; }
+  get classList() { const n = this; return {
+    add: (...c) => { n.className = [...new Set((n.className + ' ' + c.join(' ')).trim().split(/\s+/))].join(' '); },
+    remove: (c) => { n.className = n.className.split(/\s+/).filter((x) => x !== c).join(' '); },
+    contains: (c) => n.className.split(/\s+/).includes(c),
+    toggle: (c, on) => { if (on === undefined) on = !n.classList.contains(c); if (on) n.classList.add(c); else n.classList.remove(c); },
+  }; }
+  set textContent(s) { this.own = String(s); this.children = []; }
+  get textContent() { return this.own + this.children.map((c) => c.textContent).join(''); }
+  appendChild(c) { if (c.frag) this.children.push(...c.children); else this.children.push(c); return c; }
+  append(...cs) { for (const c of cs) this.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); }
+  prepend(c) { this.children.unshift(c); }
+  setAttribute(k, v) { this.attrs[k] = v; }
+  querySelector() { return null; }
+  text() { return this.textContent.replace(/\s+/g, ' ').trim(); }
+}
+globalThis.document = {
+  createElement: (t) => new N(t),
+  createTextNode: (s) => { const n = new N('#text'); n.own = s; return n; },
+  createDocumentFragment: () => { const n = new N('#frag'); n.frag = true; return n; },
+};
+`

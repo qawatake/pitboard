@@ -338,7 +338,7 @@ Text (paragraphs, an Item's contents, text in a Section or Fold):
                                   text (no error). Not in code or [](url)
   Indentation counts from the first text line of the part (of an Item: its
   first line of contents). A first-level "- " line, in a Section or Fold
-  or in the contents of an Item or Notice, can be hidden by the person
+  or in the contents of an Item, can be hidden by the person
   (with its nested lines); nested and numbered lines can only take
   comments, as every other line of text. A line hidden in an Item stays
   hidden only there: the same text in another Item or in a Section is
@@ -461,9 +461,10 @@ Hidden lines: the viewer hides a line by what it says: when you change its
   title, state or status, it shows again as new. Changing only its
   contents, note, path or options does not bring it back; neither does
   adding to a hidden Fold. A hidden list line (in a Section, a Fold, or
-  the contents of an Item or Notice) shows again when you change its text
-  or the lines nested under it, or move it to another Item. To have the person look at a changed line again,
-  change its title or state.
+  the contents of an Item) shows again when you change its text or the
+  lines nested under it; one in an Item also when you move it to another
+  Item or change the Item's id. To have the person look at a changed line
+  again, change its title or state.
 `
 
 const changesText = `pitboard help changes: every line 'changes' prints
@@ -503,8 +504,8 @@ that any more). A thought may hold images, "[Image #N]" in its text: the
 line under it gives the image's path; open it (Read) to see it.
 
 hide / unhide come last, all on one line (titles cut to 20 characters).
-"in ID" follows the title of a list line of the contents of row ID (an Item
-or a Notice), as for a thought on a line of text.
+"in ID" follows the title of a list line of the contents of Item ID, as for
+a thought on a line of text.
 hide means the person decided they no longer need to see that line: drop it
 from report.md unless you still need it (always drop an answer). unhide
 means they want to see it again.
