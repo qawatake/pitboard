@@ -59,7 +59,7 @@ func TestDoorURL(t *testing.T) {
 func TestDoorURLOpensOnlyWhenItMay(t *testing.T) {
 	nodes, _, _ := report.Parse("<Door id=\"t\" url=\"myapp://some/place\">tab</Door>\n<Door id=\"j\" url=\"javascript:alert(1)\">js</Door>\n")
 	a := &app{t: &term{w: 80, h: 30, out: io.Discard}, lopen: map[int]bool{}}
-	line := func(id string) string { return a.dest(report.ByID(nodes, id)).String() }
+	line := func(id string) string { return a.dest(report.ByID(nodes, id), false).String() }
 	if s := line("t"); !strings.Contains(s, "\x1b]8;;myapp://some/place\x1b\\") {
 		t.Errorf("app scheme: no hyperlink in %q", s)
 	}

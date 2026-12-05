@@ -46,6 +46,7 @@ export const variants = [
   { name: 'y sent, taken back: 取り消し 未送信', fixture: 'comments', pick: 'u1' },
   { name: '2 comments (count)', fixture: 'comments', pick: 'c1' },
   { name: 'hidden (H)', fixture: 'hidden', pick: 'h1' },
+  { name: 'open: a line of its contents hidden (H): faint, ⌀', fixture: 'hidden', pick: 'c1', open: true },
   { name: 'long title, long right word', fixture: 'long', pick: 'url' },
   { name: 'long, open: URL, letters, list, code', fixture: 'long', pick: 'url', open: true },
   { name: 'narrow: right words on a line of their own', fixture: 'long', pick: 'url', w: 390 },

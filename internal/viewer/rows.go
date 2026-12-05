@@ -311,7 +311,7 @@ func (a *app) rowNums(pv *view) func() {
 		return func() {}
 	}
 	prev := a.linkNums
-	a.linkNums = a.b.LinkNums(pv.nodeAt(pv.cur))
+	a.linkNums = a.b.LinkNums(pv.nodeAt(pv.cur), pv.showHidden)
 	return func() { a.linkNums = prev }
 }
 
@@ -411,7 +411,14 @@ func (a *app) listLines(pv *view, ind int, ls []*report.Node, base string) []row
 	var parts [][]row
 	var lines []int
 	for _, s := range ls {
-		r, own := a.listItemOwn(pv, ind, s, base, nil, a.right(pv, s))
+		var mark text
+		b := base
+		if pv.isHidden(s) {
+			// A line of an Item's contents the person hid, shown with H:
+			// faint, ⌀ for its own mark (as a hidden "- " row).
+			mark, b = plainText("⌀", dim), dim
+		}
+		r, own := a.listItemOwn(pv, ind, s, b, mark, a.right(pv, s))
 		parts, lines = append(parts, r), append(lines, own)
 	}
 	loose := page.Loose(lines)
@@ -581,11 +588,13 @@ func (a *app) contents(pv *view, n *report.Node, ind int) []row {
 	if n.Reason != "" {
 		rows = append(rows, a.para(ind, append(plainText("理由: ", dim), a.inlineWithMarks(nil, n.Reason, base, "")...))...)
 	}
-	for i := 0; i < len(n.Body); i++ {
-		b := n.Body[i]
+	// The lines the person hid are left out (shown faint, ⌀, with H).
+	body, gap := a.b.ShownBody(n, pv.showHidden)
+	for i := 0; i < len(body); i++ {
+		b := body[i]
 		// A blank line in the text stays one; a small heading always has
 		// one above it, unless it comes first.
-		if len(rows) > 0 && (b.Gap || b.Head) {
+		if len(rows) > 0 && (gap[b] || b.Head) {
 			rows = append(rows, row{})
 		}
 		switch b.Kind {
@@ -599,10 +608,10 @@ func (a *app) contents(pv *view, n *report.Node, ind int) []row {
 			rows = append(rows, a.codeRows(pv, b, ind+markW)...)
 		default: // list lines: the run of them up to the next blank line is one list
 			j := i + 1
-			for j < len(n.Body) && n.Body[j].Kind == b.Kind && !n.Body[j].Gap && !n.Body[j].Head {
+			for j < len(body) && body[j].Kind == b.Kind && !gap[body[j]] && !body[j].Head {
 				j++
 			}
-			rows = append(rows, a.listLines(pv, ind+markW, n.Body[i:j], base)...)
+			rows = append(rows, a.listLines(pv, ind+markW, body[i:j], base)...)
 			i = j - 1
 		}
 	}

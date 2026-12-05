@@ -57,7 +57,7 @@ func (a *app) startJump(pv *view, at time.Time) {
 	var links []page.Link
 	more := 0
 	if pv != nil && a.st != nil && !a.b.NoSession {
-		for _, l := range a.b.LinksOf(pv.nodeAt(pv.cur)) {
+		for _, l := range a.b.LinksOf(pv.nodeAt(pv.cur), pv.showHidden) {
 			if l.Num > 0 {
 				links = append(links, l)
 			} else {

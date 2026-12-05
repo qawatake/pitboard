@@ -114,8 +114,8 @@ func (g *gboard) node(id string) *report.Node {
 		return n
 	}
 	var found *report.Node
-	report.WalkAll(g.b.Report.Nodes, func(n *report.Node) {
-		if found == nil && report.Row(n) && n.Title() == id {
+	report.WalkDeep(g.b.Report.Nodes, func(n *report.Node) {
+		if found == nil && report.HideKey(n) != "" && n.Title() == id {
 			found = n
 		}
 	})
@@ -436,6 +436,11 @@ const hiddenReport = `<Notice id="n1">隠したお知らせ</Notice>
   <Fold id="h4" title="隠した折りたたみ">
     - 中
   </Fold>
+  <Item id="c1">中身の行を隠した項目
+    - 隠した中身の行
+      - その入れ子
+    - 見えている中身の行
+  </Item>
 </Section>
 `
 
@@ -572,7 +577,7 @@ func makeFixtures(t *testing.T) *Fixtures {
 
 	// hidden: every kind hidden, shown with H.
 	g = newGBoard(t, "hidden", hiddenReport, true)
-	for _, id := range []string{"n1", "h1", "h2", "h3", "隠したただの行", "h4"} {
+	for _, id := range []string{"n1", "h1", "h2", "h3", "隠したただの行", "h4", "隠した中身の行"} {
 		g.hide(id)
 	}
 	f.Situations["hidden"] = g.situation("hidden lines of every kind, shown (H)", true, false)

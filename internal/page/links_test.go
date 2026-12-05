@@ -97,18 +97,18 @@ func TestDoorURLIsALink(t *testing.T) {
 </Section>
 `)
 	u := report.ByID(b.Report.Nodes, "u")
-	ls := b.LinksOf(u)
+	ls := b.LinksOf(u, false)
 	if len(ls) != 2 || ls[0].URL != "myapp://some/place" || ls[0].Opens != OpensApp || ls[0].Num != 1 || ls[1].Target != "other" || ls[1].Num != 2 {
 		t.Fatalf("links %+v", ls)
 	}
-	if b.URLNum(u) != 1 || !slices.Equal(b.LinkNums(u)[u], []int{2}) || len(b.LinkNums(u)) != 1 {
-		t.Errorf("nums %d %v", b.URLNum(u), b.LinkNums(u))
+	if b.URLNum(u) != 1 || !slices.Equal(b.LinkNums(u, false)[u], []int{2}) || len(b.LinkNums(u, false)) != 1 {
+		t.Errorf("nums %d %v", b.URLNum(u), b.LinkNums(u, false))
 	}
 	if w := b.LinkHintWord(ls[0], LinkHintMax); w != "↗ アプリ 別" {
 		t.Errorf("hint %q", w)
 	}
 	for _, id := range []string{"p", "j"} {
-		if ls := b.LinksOf(report.ByID(b.Report.Nodes, id)); len(ls) != 0 {
+		if ls := b.LinksOf(report.ByID(b.Report.Nodes, id), false); len(ls) != 0 {
 			t.Errorf("%s: links %+v", id, ls)
 		}
 	}
@@ -145,7 +145,7 @@ func TestInlineLinksOut(t *testing.T) {
 </Section>
 `)
 	a := report.ByID(b.Report.Nodes, "a")
-	ls := b.LinksOf(a)
+	ls := b.LinksOf(a, false)
 	type got struct {
 		URL, Target string
 		InText      bool
@@ -162,13 +162,13 @@ func TestInlineLinksOut(t *testing.T) {
 	if ls[0].Opens != OpensTab || ls[2].Opens != OpensApp || ls[0].Text != "PR" {
 		t.Errorf("links %+v", ls)
 	}
-	if n := b.LinkNums(a); !slices.Equal(n[a], []int{1, 2}) || !slices.Equal(n[a.Body[0]], []int{3, 4, 0}) || b.URLNum(a) != 0 {
+	if n := b.LinkNums(a, false); !slices.Equal(n[a], []int{1, 2}) || !slices.Equal(n[a.Body[0]], []int{3, 4, 0}) || b.URLNum(a) != 0 {
 		t.Errorf("nums %v %d", n, b.URLNum(a))
 	}
-	if d := b.DestOf(a); d == nil || d.Word != "g で 3 つのリンク" || d.URL != "" {
+	if d := b.DestOf(a, false); d == nil || d.Word != "g で 3 つのリンク" || d.URL != "" {
 		t.Errorf("dest %+v", d)
 	}
-	if d := b.DestOf(report.ByID(b.Report.Nodes, "one")); d == nil || *d != (Dest{URL: "https://example.com/pull/1", Opens: OpensTab}) {
+	if d := b.DestOf(report.ByID(b.Report.Nodes, "one"), false); d == nil || *d != (Dest{URL: "https://example.com/pull/1", Opens: OpensTab}) {
 		t.Errorf("one: dest %+v", d)
 	}
 	var hint string
@@ -180,18 +180,18 @@ func TestInlineLinksOut(t *testing.T) {
 	if hint != "g 1 ↗ PR" {
 		t.Errorf("one: offer hint %q", hint)
 	}
-	if d := b.DestOf(report.ByID(b.Report.Nodes, "other")); d != nil {
+	if d := b.DestOf(report.ByID(b.Report.Nodes, "other"), false); d != nil {
 		t.Errorf("other: dest %+v", d)
 	}
 	// A Door goes where its own url / path does, whatever its title holds.
 	l := report.ByID(b.Report.Nodes, "l")
-	if d := b.DestOf(l); d == nil || *d != (Dest{URL: "https://example.com/l", Opens: OpensTab}) {
+	if d := b.DestOf(l, false); d == nil || *d != (Dest{URL: "https://example.com/l", Opens: OpensTab}) {
 		t.Errorf("l: dest %+v", d)
 	}
-	if ls := b.LinksOf(l); len(ls) != 2 || ls[0].InText || !ls[1].InText || b.URLNum(l) != 1 {
+	if ls := b.LinksOf(l, false); len(ls) != 2 || ls[0].InText || !ls[1].InText || b.URLNum(l) != 1 {
 		t.Errorf("l: links %+v", ls)
 	}
-	if d := b.DestOf(report.ByID(b.Report.Nodes, "p")); d == nil || *d != (Dest{Path: "docs/x.md"}) {
+	if d := b.DestOf(report.ByID(b.Report.Nodes, "p"), false); d == nil || *d != (Dest{Path: "docs/x.md"}) {
 		t.Errorf("p: dest %+v", d)
 	}
 	// The spans get their digits by URL.
@@ -247,7 +247,7 @@ func TestSameURLTwiceIsTwoLinks(t *testing.T) {
 	if !slices.Equal(nums, []int{1, 2, 3}) {
 		t.Errorf("span digits %v", nums)
 	}
-	if d := b.DestOf(report.ByID(b.Report.Nodes, "t")); d == nil || d.Word != "g で 3 つのリンク" {
+	if d := b.DestOf(report.ByID(b.Report.Nodes, "t"), false); d == nil || d.Word != "g で 3 つのリンク" {
 		t.Errorf("dest %+v", d)
 	}
 }
@@ -321,7 +321,7 @@ func TestContentLineHasItsRowsLinks(t *testing.T) {
 	if it.Dest == nil || it.Dest.Word != "g で 2 つのリンク" {
 		t.Errorf("the row's dest %+v", it.Dest)
 	}
-	if d := b.DestOf(report.ByID(b.Report.Nodes, "t").Body[0]); d != nil {
+	if d := b.DestOf(report.ByID(b.Report.Nodes, "t").Body[0], false); d != nil {
 		t.Errorf("a content line with no link: dest %+v", d)
 	}
 }
@@ -347,7 +347,7 @@ func TestNestedListLinesAreRowsOfTheirOwn(t *testing.T) {
 			t.Fatalf("%s: %v", x.line, n)
 		}
 		var got []string
-		for i, l := range b.LinksOf(n) {
+		for i, l := range b.LinksOf(n, false) {
 			if l.Num != i+1 {
 				t.Errorf("%s: %+v", x.line, l)
 			}
@@ -382,7 +382,7 @@ func TestNestedListLinesAreRowsOfTheirOwn(t *testing.T) {
 func TestOptionLinksAreTheAsks(t *testing.T) {
 	b := open(t, "<Title>題</Title>\n<Section title=\"s\">\n<Ask id=\"q\">問い [A](https://e.com/a)\n  <Option key=\"a\">はい [B](https://e.com/b)</Option>\n  <Option key=\"b\">いいえ</Option>\n</Ask>\n</Section>\n")
 	q := report.ByID(b.Report.Nodes, "q")
-	ls := b.LinksOf(q)
+	ls := b.LinksOf(q, false)
 	if len(ls) != 2 || ls[1].URL != "https://e.com/b" || ls[1].Num != 2 {
 		t.Fatalf("links %+v", ls)
 	}

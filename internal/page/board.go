@@ -187,10 +187,11 @@ func (b *Board) IsHidden(n *report.Node) bool {
 	return k != "" && b.State.Hidden[k]
 }
 
-// HiddenCount is how many lines of the report are hidden.
+// HiddenCount is how many lines of the report are hidden (the lines of an
+// Item's contents too, open or not, and those in a hidden Item or Fold).
 func (b *Board) HiddenCount() int {
 	c := 0
-	report.WalkAll(b.Report.Nodes, func(n *report.Node) {
+	report.WalkDeep(b.Report.Nodes, func(n *report.Node) {
 		if b.IsHidden(n) {
 			c++
 		}

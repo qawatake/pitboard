@@ -2468,7 +2468,7 @@
           "Actions": {
            "Options": null,
            "Comment": true,
-           "Hide": false,
+           "Hide": true,
            "Read": true
           },
           "Mark": "new",
@@ -2491,7 +2491,7 @@
           "Actions": {
            "Options": null,
            "Comment": true,
-           "Hide": false,
+           "Hide": true,
            "Read": true
           },
           "Mark": "new",
@@ -2659,7 +2659,7 @@
           "Actions": {
            "Options": null,
            "Comment": true,
-           "Hide": false,
+           "Hide": true,
            "Read": false
           },
           "Token": "tok-Line|web\n部品ごとにモジュールに分ける",
@@ -2704,7 +2704,7 @@
           "Actions": {
            "Options": null,
            "Comment": true,
-           "Hide": false,
+           "Hide": true,
            "Read": false
           },
           "Token": "tok-Line|web\nギャラリーを作る",
@@ -5201,6 +5201,11 @@
         "Do": "comment",
         "Key": "c",
         "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
        }
       ],
       "Options": null,
@@ -5218,6 +5223,11 @@
         "Do": "comment",
         "Key": "c",
         "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
        }
       ],
       "Options": null,
@@ -5237,6 +5247,11 @@
         "Do": "comment",
         "Key": "c",
         "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
        }
       ],
       "Options": null,
@@ -5254,6 +5269,11 @@
         "Do": "comment",
         "Key": "c",
         "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
        }
       ],
       "Options": null,
@@ -5538,6 +5558,11 @@
         "Do": "comment",
         "Key": "c",
         "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
        }
       ],
       "Options": null,
@@ -5550,6 +5575,11 @@
         "Do": "comment",
         "Key": "c",
         "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
        }
       ],
       "Options": null,
@@ -5564,6 +5594,11 @@
         "Do": "comment",
         "Key": "c",
         "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
        }
       ],
       "Options": null,
@@ -5576,6 +5611,11 @@
         "Do": "comment",
         "Key": "c",
         "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
        }
       ],
       "Options": null,
@@ -6430,6 +6470,11 @@
        "Do": "comment",
        "Key": "c",
        "Word": "行に書く"
+      },
+      {
+       "Do": "hide",
+       "Key": "x",
+       "Word": "隠す"
       }
      ],
      "Options": null,
@@ -6447,6 +6492,11 @@
        "Do": "comment",
        "Key": "c",
        "Word": "行に書く"
+      },
+      {
+       "Do": "hide",
+       "Key": "x",
+       "Word": "隠す"
       }
      ],
      "Options": null,
@@ -6578,6 +6628,11 @@
        "Do": "comment",
        "Key": "c",
        "Word": "行に書く"
+      },
+      {
+       "Do": "hide",
+       "Key": "x",
+       "Word": "隠す"
       }
      ],
      "Options": null,
@@ -6590,6 +6645,11 @@
        "Do": "comment",
        "Key": "c",
        "Word": "行に書く"
+      },
+      {
+       "Do": "hide",
+       "Key": "x",
+       "Word": "隠す"
       }
      ],
      "Options": null,
@@ -7346,6 +7406,11 @@
        "Do": "comment",
        "Key": "c",
        "Word": "行に書く"
+      },
+      {
+       "Do": "hide",
+       "Key": "x",
+       "Word": "隠す"
       }
      ],
      "Options": null,
@@ -7363,6 +7428,11 @@
        "Do": "comment",
        "Key": "c",
        "Word": "行に書く"
+      },
+      {
+       "Do": "hide",
+       "Key": "x",
+       "Word": "隠す"
       }
      ],
      "Options": null,
@@ -7499,6 +7569,11 @@
        "Do": "comment",
        "Key": "c",
        "Word": "行に書く"
+      },
+      {
+       "Do": "hide",
+       "Key": "x",
+       "Word": "隠す"
       }
      ],
      "Options": null,
@@ -7511,6 +7586,11 @@
        "Do": "comment",
        "Key": "c",
        "Word": "行に書く"
+      },
+      {
+       "Do": "hide",
+       "Key": "x",
+       "Word": "隠す"
       }
      ],
      "Options": null,
@@ -9804,16 +9884,109 @@
           "Row": "h4"
          }
         ]
+       },
+       {
+        "Kind": "item",
+        "Key": "c1",
+        "Target": "c1",
+        "Title": [
+         {
+          "Text": "中身の行を隠した項目",
+          "Style": "plain",
+          "URL": ""
+         }
+        ],
+        "Stop": true,
+        "CanOpen": true,
+        "Actions": {
+         "Options": null,
+         "Comment": true,
+         "Hide": true,
+         "Read": false
+        },
+        "Sign": "▸",
+        "OpenSign": "▾",
+        "Token": "tok-c1",
+        "State": "todo",
+        "Body": [
+         {
+          "Kind": "list",
+          "Key": "c1/-1:隠した中身の行",
+          "Target": "Line|c1\n隠した中身の行",
+          "Title": [
+           {
+            "Text": "隠した中身の行",
+            "Style": "plain",
+            "URL": ""
+           }
+          ],
+          "Line": true,
+          "Actions": {
+           "Options": null,
+           "Comment": true,
+           "Hide": true,
+           "Read": false
+          },
+          "Hidden": true,
+          "Token": "tok-Line|c1\n隠した中身の行",
+          "Subs": [
+           {
+            "Kind": "list",
+            "Key": "c1/-1:隠した中身の行/-1:その入れ子",
+            "Target": "Line|c1\nその入れ子",
+            "Title": [
+             {
+              "Text": "その入れ子",
+              "Style": "plain",
+              "URL": ""
+             }
+            ],
+            "Line": true,
+            "Actions": {
+             "Options": null,
+             "Comment": true,
+             "Hide": false,
+             "Read": false
+            },
+            "Token": "tok-Line|c1\nその入れ子",
+            "Level": 1,
+            "Row": "c1"
+           }
+          ],
+          "Row": "c1"
+         },
+         {
+          "Kind": "list",
+          "Key": "c1/-1:見えている中身の行",
+          "Target": "Line|c1\n見えている中身の行",
+          "Title": [
+           {
+            "Text": "見えている中身の行",
+            "Style": "plain",
+            "URL": ""
+           }
+          ],
+          "Line": true,
+          "Actions": {
+           "Options": null,
+           "Comment": true,
+           "Hide": true,
+           "Read": false
+          },
+          "Token": "tok-Line|c1\n見えている中身の行",
+          "Row": "c1"
+         }
+        ]
        }
       ]
      }
     ],
     "Waiting": 0,
     "Unread": 0,
-    "Unsent": 6,
+    "Unsent": 7,
     "SentUnread": 0,
     "AIWaiting": false,
-    "Hidden": 6,
+    "Hidden": 7,
     "CanWrite": true,
     "CanUndo": false,
     "CanSend": true,
@@ -9844,7 +10017,7 @@
       "Tone": "normal"
      },
      {
-      "Text": "未送信 6",
+      "Text": "未送信 7",
       "Tone": "need"
      }
     ],
@@ -10104,6 +10277,150 @@
         "Do": "hide",
         "Key": "x",
         "Word": "表示に戻す"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     }
+    },
+    "c1": {
+     "Closed": {
+      "Hints": [
+       {
+        "Do": "open",
+        "Key": "enter",
+        "Word": "開く"
+       },
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     },
+     "Open": {
+      "Hints": [
+       {
+        "Do": "close",
+        "Key": "enter",
+        "Word": "閉じる"
+       },
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     }
+    },
+    "c1/-1:見えている中身の行": {
+     "Closed": {
+      "Hints": [
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     },
+     "Open": {
+      "Hints": [
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     }
+    },
+    "c1/-1:隠した中身の行": {
+     "Closed": {
+      "Hints": [
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "表示に戻す"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     },
+     "Open": {
+      "Hints": [
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "表示に戻す"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     }
+    },
+    "c1/-1:隠した中身の行/-1:その入れ子": {
+     "Closed": {
+      "Hints": [
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     },
+     "Open": {
+      "Hints": [
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
        }
       ],
       "Options": null,
@@ -10545,7 +10862,7 @@
           "Actions": {
            "Options": null,
            "Comment": true,
-           "Hide": false,
+           "Hide": true,
            "Read": false
           },
           "Token": "tok-Line|tight\nいち",
@@ -10566,7 +10883,7 @@
           "Actions": {
            "Options": null,
            "Comment": true,
-           "Hide": false,
+           "Hide": true,
            "Read": false
           },
           "Token": "tok-Line|tight\nに",
@@ -10587,7 +10904,7 @@
           "Actions": {
            "Options": null,
            "Comment": true,
-           "Hide": false,
+           "Hide": true,
            "Read": false
           },
           "Token": "tok-Line|tight\nさん",
@@ -10634,7 +10951,7 @@
           "Actions": {
            "Options": null,
            "Comment": true,
-           "Hide": false,
+           "Hide": true,
            "Read": false
           },
           "Token": "tok-Line|loose\n短い",
@@ -10655,7 +10972,7 @@
           "Actions": {
            "Options": null,
            "Comment": true,
-           "Hide": false,
+           "Hide": true,
            "Read": false
           },
           "Token": "tok-Line|loose\nこれは長い一行で、狭い幅でも広い幅でも折り返すほど長い文。だから並び全体の行の間を少し空けて、どこで次の行が始まるのかが見えるようにする。もう少し長くしておく",
@@ -10676,7 +10993,7 @@
           "Actions": {
            "Options": null,
            "Comment": true,
-           "Hide": false,
+           "Hide": true,
            "Read": false
           },
           "Token": "tok-Line|loose\nおわり",
@@ -10771,7 +11088,7 @@
           "Actions": {
            "Options": null,
            "Comment": true,
-           "Hide": false,
+           "Hide": true,
            "Read": false
           },
           "Token": "tok-Line|def\n**理由**: これは頭の語のある行で、とても長いので、頭の語だけを一行に置き、中身をその下に一段下げて続ける。そうすれば太字の無いフォントでも頭が見える",
@@ -10793,7 +11110,7 @@
           "Actions": {
            "Options": null,
            "Comment": true,
-           "Hide": false,
+           "Hide": true,
            "Read": false
           },
           "Token": "tok-Line|def\n**短い**: 一行",
@@ -11032,6 +11349,11 @@
         "Do": "comment",
         "Key": "c",
         "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
        }
       ],
       "Options": null,
@@ -11044,6 +11366,11 @@
         "Do": "comment",
         "Key": "c",
         "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
        }
       ],
       "Options": null,
@@ -11058,6 +11385,11 @@
         "Do": "comment",
         "Key": "c",
         "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
        }
       ],
       "Options": null,
@@ -11070,6 +11402,11 @@
         "Do": "comment",
         "Key": "c",
         "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
        }
       ],
       "Options": null,
@@ -11156,6 +11493,11 @@
         "Do": "comment",
         "Key": "c",
         "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
        }
       ],
       "Options": null,
@@ -11168,6 +11510,11 @@
         "Do": "comment",
         "Key": "c",
         "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
        }
       ],
       "Options": null,
@@ -11182,6 +11529,11 @@
         "Do": "comment",
         "Key": "c",
         "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
        }
       ],
       "Options": null,
@@ -11194,6 +11546,11 @@
         "Do": "comment",
         "Key": "c",
         "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
        }
       ],
       "Options": null,
@@ -11208,6 +11565,11 @@
         "Do": "comment",
         "Key": "c",
         "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
        }
       ],
       "Options": null,
@@ -11220,6 +11582,11 @@
         "Do": "comment",
         "Key": "c",
         "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
        }
       ],
       "Options": null,
@@ -11378,6 +11745,11 @@
         "Do": "comment",
         "Key": "c",
         "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
        }
       ],
       "Options": null,
@@ -11390,6 +11762,11 @@
         "Do": "comment",
         "Key": "c",
         "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
        }
       ],
       "Options": null,
@@ -11404,6 +11781,11 @@
         "Do": "comment",
         "Key": "c",
         "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
        }
       ],
       "Options": null,
@@ -11416,6 +11798,11 @@
         "Do": "comment",
         "Key": "c",
         "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
        }
       ],
       "Options": null,
@@ -11430,6 +11817,11 @@
         "Do": "comment",
         "Key": "c",
         "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
        }
       ],
       "Options": null,
@@ -11442,6 +11834,11 @@
         "Do": "comment",
         "Key": "c",
         "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
        }
       ],
       "Options": null,
@@ -11691,7 +12088,7 @@
           "Actions": {
            "Options": null,
            "Comment": true,
-           "Hide": false,
+           "Hide": true,
            "Read": false
           },
           "Token": "tok-Line|url\n箇条の中の長い列 ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZ",
@@ -12520,6 +12917,11 @@
         "Do": "comment",
         "Key": "c",
         "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
        }
       ],
       "Options": null,
@@ -12532,6 +12934,11 @@
         "Do": "comment",
         "Key": "c",
         "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
        }
       ],
       "Options": null,

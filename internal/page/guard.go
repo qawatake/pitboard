@@ -53,6 +53,9 @@ type Touch struct {
 	Auto  bool
 	Shown time.Duration
 	Open  bool // the line is open on screen (an Ask's options are shown)
+	// ShowHidden: the screen shows hidden lines (H). An Item whose
+	// contents are all hidden opens only then (CanOpen).
+	ShowHidden bool
 	// Again is the press last dropped while settling (Verdict.Again): the
 	// screen keeps it and gives it back with the next press.
 	Again string
@@ -239,9 +242,9 @@ func (b *Board) Offer(n *report.Node, t Touch) Offer {
 	}
 	var enter, read, answer, clear, write, hide []Hint
 	switch {
-	case b.CanOpen(n) && t.Open:
+	case b.CanOpen(n, t.ShowHidden) && t.Open:
 		enter = []Hint{{"close", "enter", "閉じる"}}
-	case b.CanOpen(n):
+	case b.CanOpen(n, t.ShowHidden):
 		enter = []Hint{{"open", "enter", "開く"}}
 	}
 	askOpen := n.Kind == report.KindQuestion && t.Open
@@ -288,7 +291,7 @@ func (b *Board) Offer(n *report.Node, t Touch) Offer {
 	// text counts its own (LineLinks): the hint's digit is the one g
 	// gives it.
 	var link []Hint
-	if ls := b.LineLinks(n); !t.Locked && len(ls) == 1 && ls[0].Num > 0 {
+	if ls := b.LineLinks(n, t.ShowHidden); !t.Locked && len(ls) == 1 && ls[0].Num > 0 {
 		link = []Hint{{"link", "g " + strconv.Itoa(ls[0].Num), b.LinkHintWord(ls[0], LinkHintMax)}}
 	}
 	if askOpen {
@@ -320,7 +323,7 @@ const MsgReappeared = "隠した行が書き換わったので、また出しま
 // before the report is read again.
 func (b *Board) HiddenKeys() map[string]bool {
 	hidden := map[string]bool{}
-	report.WalkAll(b.Report.Nodes, func(n *report.Node) {
+	report.WalkDeep(b.Report.Nodes, func(n *report.Node) {
 		if n.Key != "" && b.IsHidden(n) {
 			hidden[n.Key] = true
 		}
@@ -333,7 +336,7 @@ func (b *Board) HiddenKeys() map[string]bool {
 // says), and without a word it looks as if x did nothing. "" when none.
 func (b *Board) Reappeared(before map[string]bool) string {
 	msg := ""
-	report.WalkAll(b.Report.Nodes, func(n *report.Node) {
+	report.WalkDeep(b.Report.Nodes, func(n *report.Node) {
 		if msg == "" && before[n.Key] && !b.IsHidden(n) && report.HideKey(n) != "" {
 			msg = MsgReappeared + report.PlainOf(n.Title())
 		}

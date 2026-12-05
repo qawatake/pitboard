@@ -185,7 +185,7 @@ func (b *Board) Hide(seen Seen, showHidden bool) (msg string, hidden bool, err e
 		return "", false, fmt.Errorf("記録できませんでした: %w", notRead.err)
 	}
 	var now *report.Node
-	report.WalkAll(fresh, func(x *report.Node) {
+	report.WalkDeep(fresh, func(x *report.Node) {
 		if now == nil && x.Key == seen.Key {
 			now = x
 		}

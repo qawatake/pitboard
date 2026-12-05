@@ -96,3 +96,38 @@ func TestLineKeysAndTargets(t *testing.T) {
 		}
 	}
 }
+
+// A first-level "- " line of an Item's (or a Notice's) contents hides, its
+// key led by the id of the part it is in; nested and numbered lines, and
+// lines of other text, do not.
+func TestHideKeyOfContents(t *testing.T) {
+	nodes, _, _ := Parse(`<Notice id="n">お知らせ
+  - 告
+</Notice>
+<Section title="s">
+<Item id="a">題
+  段落
+  - 一
+    - 下
+  1. 番号
+  - 二
+</Item>
+- 一
+</Section>`)
+	var keys []string
+	WalkDeep(nodes, func(n *Node) {
+		if k := HideKey(n); k != "" {
+			keys = append(keys, k)
+		}
+	})
+	want := []string{"Notice|n|お知らせ||", "Line|n\n-|告", "Item|a|題|todo|", "Line|a\n-|一\n  -下", "Line|a\n-|二", "-|一"}
+	if strings.Join(keys, "\n") != strings.Join(want, "\n") {
+		t.Errorf("keys:\n%q\nwant\n%q", keys, want)
+	}
+	for k, want := range map[string]string{"Line|a\n-|一\n  -下": "a", "Line|n\n-|告": "n", "-|一": "", "Line|a\n段落": "", "Item|a|題|todo|": ""} {
+		id, ok := HideIn(k)
+		if id != want || ok != (want != "") {
+			t.Errorf("HideIn(%q) = %q %v", k, id, ok)
+		}
+	}
+}

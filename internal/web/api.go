@@ -325,7 +325,7 @@ func (t *tab) now(key string) *report.Node {
 // touch is a's facts as page's guard takes them.
 func (t *tab) touch(a Act, now *report.Node) page.Touch {
 	c := a.Cur
-	tc := page.Touch{Placed: c.Start, Open: c.Open, Again: t.again}
+	tc := page.Touch{Placed: c.Start, Open: c.Open, Again: t.again, ShowHidden: a.ShowHidden}
 	if c.How == "app" {
 		tc.Auto, tc.Shown = true, time.Duration(max(c.Ago, 0))*time.Millisecond
 	}

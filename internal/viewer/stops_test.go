@@ -59,7 +59,7 @@ func openEvery(a *app, pv *view) {
 		again = false
 		var closed []string
 		pv.stops(func(n *report.Node) {
-			if n.Kind != report.KindNotice && !pv.open[n.Key] && a.b.CanOpen(n) {
+			if n.Kind != report.KindNotice && !pv.open[n.Key] && a.b.CanOpen(n, pv.showHidden) {
 				closed = append(closed, n.Key)
 			}
 		})

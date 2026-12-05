@@ -403,3 +403,22 @@ func TestChangesHelp(t *testing.T) {
 		}
 	}
 }
+
+// A hidden line of an Item's contents is named with the Item it is in, as
+// a comment on a line of text is (only its text is cut).
+func TestChangesNameTheItemOfAHiddenLine(t *testing.T) {
+	evs := []Event{
+		{N: 1, Op: "hide", Key: "Line|impl\n-|解析を書く", Title: "解析を書く"},
+		{N: 2, Op: "hide", Key: "Item|impl|最小版を実装する|doing|", Title: "最小版を実装する"},
+		{N: 3, Op: "hide", Key: "Line|impl\n-|とても長い行のとても長い題がここに続きます", Title: "とても長い行のとても長い題がここに続きます"},
+	}
+	got := compact(evs, nil, func(int) string { return "" })
+	want := "hide (3): 解析を書く in impl / 最小版を実装する / とても長い行のとても長い題がここに続き… in impl"
+	if strings.Join(got, "\n") != want {
+		t.Errorf("got %q", got)
+	}
+	u := Event{N: 4, Op: "undo", Key: evs[0].Key, Title: evs[0].Title, of: "hide"}
+	if s := describe(u, nil); s != "retract hide: 解析を書く in impl" {
+		t.Errorf("undo: %q", s)
+	}
+}
