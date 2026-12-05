@@ -85,7 +85,8 @@ Usage:
   pitboard -s SESSION open         list the thoughts still --doing or --hold (nothing if none)
   pitboard -s SESSION wait [--timeout DURATION]
                                    wait for the person's send, then print what 'changes' prints
-  pitboard hook post-tool|stop     for Claude Code hooks (pitboard help hooks)
+  pitboard hook session-start|post-tool|stop
+                                   for Claude Code hooks (pitboard help hooks)
   pitboard help [TOPIC]            one topic of this manual (the list is at the end)
   pitboard -h                      this help
   pitboard --skill                 print the Claude Code skill (SKILL.md)
@@ -97,15 +98,22 @@ events.jsonl, which you never edit). You read them with 'changes', rewrite
 the report yourself, and answer thoughts with 'settle'.
 
 Starting:
-  1. Your session id is your Claude Code session id: the last directory but
-     one of your scratchpad path (.../<project>/<session-id>/scratchpad).
-     In commands, write only its first 8 characters (ID below), e.g.
-     -s 0a1b2c3d for 0a1b2c3d-4e5f-... ($PITBOARD_SESSION may stand for
-     -s; a unique prefix of an existing session is enough).
-  2. 'pitboard -s ID path' prints where the report goes (the first call
-     makes the board in the nearest .pitboard/ above, or here). Write that
-     file with Edit/Write. Commands find the board from here upwards.
+  1. Your session id is the id your AI tool gives this session, as the
+     hooks see it. When $PITBOARD_SESSION is set (by a hook or by whoever
+     started you), it holds that id or its first 8 characters and stands
+     for -s: leave -s out. Otherwise read the id from your tool (Claude
+     Code: $CLAUDE_CODE_SESSION_ID; Codex: $CODEX_THREAD_ID) and give its
+     first 8 characters with -s (ID below), e.g. -s 0a1b2c3d for
+     0a1b2c3d-4e5f-... Never guess it from a path (a scratchpad, a temp
+     directory): if you cannot read it, ask the person.
+  2. 'pitboard path' (or 'pitboard -s ID path') prints where the report
+     goes (the first call makes the board in the nearest .pitboard/ above,
+     or here). Write that file with Edit/Write. Commands find the board
+     from here upwards.
   3. Ask the person to open the viewer beside the chat: pitboard -s ID
+     If you open it yourself in a new pane or tab, type the id itself:
+     the new shell does not have your $PITBOARD_SESSION. A viewer opened
+     before the board exists says so, and shows the board once it is made.
 
 Writing report.md:
   A line starting with <Name ...> opens a part and </Name> closes it.
@@ -593,12 +601,17 @@ have stopped (the Stop hook waits for the send in the background and wakes
 you with it). In ~/.claude/settings.json:
 
   "hooks": {
+    "SessionStart": [{ "hooks": [{ "type": "command", "command": "pitboard hook session-start" }] }],
     "PostToolUse": [{ "hooks": [{ "type": "command", "command": "pitboard hook post-tool" }] }],
     "Stop":        [{ "hooks": [{ "type": "command", "command": "pitboard hook stop", "asyncRewake": true, "timeout": 86400 }] }]
   }
 
-- The hooks do nothing in a session without a board (no output, no files),
-  and stay silent when the board cannot be read or written.
+- SessionStart sets $PITBOARD_SESSION to the first 8 characters of the
+  session id for your later commands (through $CLAUDE_ENV_FILE), at the
+  start and again on resume, /clear and compaction. So you leave -s out,
+  and 'pitboard path' makes the board where the other hooks find it.
+- The other hooks do nothing in a session without a board (no output, no
+  files), and stay silent when the board cannot be read or written.
 - They do nothing inside a subagent (its tool calls fire the same hooks):
   what the person sends is delivered to the main AI only.
 - Claude Code ends the Stop hook after "timeout" seconds (the default is

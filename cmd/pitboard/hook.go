@@ -17,11 +17,16 @@ import (
 //	post-tool  while the AI is working, after its next tool call (stdout)
 //	stop       after the AI stopped: it waits for the person's send, as
 //	           `wait` does, and wakes the AI with it (see stopHook)
+//	session-start
+//	           when a session starts (or is resumed, cleared, compacted):
+//	           it hands the session id to the AI's later commands as
+//	           $PITBOARD_SESSION (see sessionStartHook)
 //
-// The hook runs in every session of every project, so a session without a
-// board (no .pitboard/ directory named by the session id or its head in the
-// hook's cwd or above it), or input that is
-// not what Claude Code sends, gets nothing: no output, no files, exit 0.
+// The hooks run in every session of every project. session-start only
+// appends one line to Claude Code's own env file. For the others, a session
+// without a board (no .pitboard/ directory named by the session id or its
+// head in the hook's cwd or above it), or input that is not what Claude
+// Code sends, gets nothing: no output, no files, exit 0.
 //
 // So does a hook that fires inside a subagent (its input carries agent_id):
 // subagents share the session id, and what the person sends is for the main
@@ -40,6 +45,9 @@ func hook(ctx context.Context, event string, stdin io.Reader, stdout, stderr io.
 	if in.Cwd == "" || in.AgentID != "" || !board.ReSession.MatchString(in.SessionID) {
 		return nil
 	}
+	if event == "session-start" {
+		return sessionStartHook(in.SessionID)
+	}
 	// The AI may have cd'ed below where the board is: look upwards. The hook
 	// is given the whole session id, while the board is named by its head
 	// (the first 8 characters, as the help says) or by the id itself.
@@ -57,11 +65,39 @@ func hook(ctx context.Context, event string, stdin io.Reader, stdout, stderr io.
 			return nil
 		}
 		return json.NewEncoder(stdout).Encode(map[string]any{"hookSpecificOutput": map[string]any{
-			"hookEventName": "PostToolUse", "additionalContext": hookMessage(st, name, lines)}})
+			"hookEventName": "PostToolUse", "additionalContext": hookMessage(st, lines)}})
 	case "stop":
-		return stopHook(ctx, st, name, stderr)
+		return stopHook(ctx, st, stderr)
 	}
-	return fmt.Errorf("hook: unknown event %q (post-tool or stop)", event)
+	return fmt.Errorf("hook: unknown event %q (session-start, post-tool or stop)", event)
+}
+
+// sessionStartHook is the SessionStart hook: it appends
+// "export PITBOARD_SESSION=HEAD" to the file Claude Code names in
+// $CLAUDE_ENV_FILE, which Claude Code runs before each of the AI's later
+// commands. HEAD is the first 8 characters of the session id (the whole id
+// if shorter): short in every path and command the AI writes, and still
+// found by the other hooks, which are given the whole id. So the AI's
+// pitboard commands find its board with no -s, and a board made with
+// 'pitboard path' is named HEAD. A resume, /clear or compaction runs it
+// again; the last line written wins. Without $CLAUDE_ENV_FILE it does
+// nothing.
+func sessionStartHook(id string) error {
+	if len(id) > board.IDHead {
+		id = id[:board.IDHead]
+	}
+	path := os.Getenv("CLAUDE_ENV_FILE")
+	if path == "" {
+		return nil
+	}
+	f, err := os.OpenFile(path, os.O_WRONLY|os.O_APPEND|os.O_CREATE, 0o600)
+	if err != nil {
+		return nil
+	}
+	defer f.Close()
+	// The id matched board.ReSession (A-Z a-z 0-9 _ -): nothing to quote.
+	_, err = fmt.Fprintf(f, "export PITBOARD_SESSION=%s\n", id)
+	return err
 }
 
 // stopHook is the Stop hook, meant to run with "asyncRewake": true: Claude
@@ -76,7 +112,7 @@ func hook(ctx context.Context, event string, stdin io.Reader, stdout, stderr io.
 // the board cannot be read or written.
 //
 // Each run leaves the marker that tells `wait` it is not needed here.
-func stopHook(ctx context.Context, st *board.Store, name string, stderr io.Writer) error {
+func stopHook(ctx context.Context, st *board.Store, stderr io.Writer) error {
 	st.MarkStopHook()
 	if f, err := os.Open(st.EventsPath()); err == nil {
 		f.Close()
@@ -96,7 +132,7 @@ func stopHook(ctx context.Context, st *board.Store, name string, stderr io.Write
 		if len(lines) == 0 {
 			return false, nil
 		}
-		msg = hookMessage(st, name, lines)
+		msg = hookMessage(st, lines)
 		return true, nil
 	})
 	if err != nil || end != board.WaitDone {
@@ -108,12 +144,12 @@ func stopHook(ctx context.Context, st *board.Store, name string, stderr io.Write
 
 // hookMessage is what a hook tells the AI: the lines of `changes`, how to
 // settle, and the problem note if there is one.
-func hookMessage(st *board.Store, name string, lines []string) string {
+func hookMessage(st *board.Store, lines []string) string {
 	if h := board.ChangesHelp(lines); h != "" {
 		lines = append(lines, h)
 	}
 	msg := "pitboard (the person acted on the board):\n" + strings.Join(lines, "\n") + "\n" +
-		fmt.Sprintf("Settle each thought with \"pitboard -s %s settle N [--doing|--hold|--done] TEXT\" (several: --STATE N TEXT --STATE N TEXT ...) once you know what to do with it.", name)
+		fmt.Sprintf("Settle each thought with \"pitboard -s %s settle N [--doing|--hold|--done] TEXT\" (several: --STATE N TEXT --STATE N TEXT ...) once you know what to do with it.", board.ShortSession(st))
 	if n := st.ProblemNote(); n != "" {
 		msg += "\n" + n
 	}

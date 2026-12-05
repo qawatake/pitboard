@@ -229,6 +229,17 @@ func Run(base string, st *board.Store) (exit int, err error) {
 	return 0, nil
 }
 
+// lookForSession opens the board of the session given, once it exists:
+// under the name given, or (board.Locate) under the whole id when its head
+// was given, or under a head of it when the whole id was given. So a viewer
+// opened before the AI made its board shows it, whichever of the two each
+// side used.
+func (a *app) lookForSession() {
+	if b, name, ok, err := board.Locate(a.base, a.st.Session); err == nil && ok {
+		a.setStore(board.Open(b, name))
+	}
+}
+
 func (a *app) setStore(st *board.Store) {
 	a.st = st
 	a.b = page.Open(st)
@@ -294,9 +305,7 @@ func (a *app) loop() os.Signal {
 				break
 			}
 			if a.b.NoSession {
-				if _, err := os.Stat(a.st.Dir); err == nil {
-					a.setStore(a.st)
-				}
+				a.lookForSession()
 				break
 			}
 			a.tickReload()

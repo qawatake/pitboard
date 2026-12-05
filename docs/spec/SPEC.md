@@ -527,19 +527,22 @@ AI が報告を書き直して、人がまだ用のある行を消したら、�
 
 ### hook
 
+    pitboard hook session-start   セッションの始まり (SessionStart。resume・/clear・compact でも動く。id を AI のコマンドに渡す)
     pitboard hook post-tool       ツール実行のあと (PostToolUse。AI の作業中に届ける)
     pitboard hook stop            AI が止まったあと (Stop。`"asyncRewake": true` で入れる。人が送るまで待ち、AI を起こす)
 
 Claude Code ではこれが勧める届け方 (AI はコマンドを 1 つも動かさない)。設定は `pitboard help hooks`:
 
+    "SessionStart": [{ "hooks": [{ "type": "command", "command": "pitboard hook session-start" }] }],
     "PostToolUse": [{ "hooks": [{ "type": "command", "command": "pitboard hook post-tool" }] }],
     "Stop":        [{ "hooks": [{ "type": "command", "command": "pitboard hook stop", "asyncRewake": true, "timeout": 86400 }] }]
 
 - stdin に hook の JSON が来る。`session_id` と `cwd` を使う。`-s` `$PITBOARD_SESSION` と作業ディレクトリは見ない。stdin は 1 MiB までしか読まず、超えたら何もせず終了コード 0
 - ボードは `cwd` から親へさかのぼって探す (コマンドと同じ。AI が `cd` しても届く)。`session_id` そのものの名前か、その先頭 (8 字以上) の名前のボード。同じディレクトリでは id そのもの、次にいちばん長い先頭
-- **ボードが無いセッションでは何も出さず、何も作らず、終了コード 0** (`cwd` から上にボードが無い、stdin が JSON でない、`session_id` が無いか使えない文字、のどれでも)。hook は全セッションで走るので、使っていないセッションに一切影響しない
+- **`session-start` 以外は、ボードが無いセッションでは何も出さず、何も作らず、終了コード 0** (`cwd` から上にボードが無い、stdin が JSON でない、`session_id` が無いか使えない文字、のどれでも)。hook は全セッションで走るので、使っていないセッションに一切影響しない
 - それがあっても、読めない・書けないときは何も出さず終了コード 0 (毎回エラーを出すとセッションが使いづらくなる)。events.jsonl がまだ無ければ作らない
-- 文面は `pitboard (the person acted on the board):` の 1 行、`changes` の行、最後に `Settle each thought with "pitboard -s <ボードの名前> settle N [--doing|--hold|--done] TEXT" (several: --STATE N TEXT --STATE N TEXT ...) once you know what to do with it.`
+- 文面は `pitboard (the person acted on the board):` の 1 行、`changes` の行、最後に `Settle each thought with "pitboard -s <ボードの短い名前> settle N [--doing|--hold|--done] TEXT" (several: --STATE N TEXT --STATE N TEXT ...) once you know what to do with it.`
+- `session-start`: `$CLAUDE_ENV_FILE` (Claude Code が渡す、以後の Bash コマンドの前に読み込まれるファイル) に `export PITBOARD_SESSION=<session_id の先頭 8 字>` を 1 行追記する (Go でファイルを追記で開いて書く。シェルの `echo ... >> "$CLAUDE_ENV_FILE"` と同じ)。ほかの hook が書いた行は残す。AI は `-s` なしで自分のボードに着き、`pitboard path` は先頭 8 字の名前でボードを作る (ほかの hook は id 全体からその名前を探す)。パスやコマンドに出る id を短く保つため、id 全体にはしない。ボードが無くても書く (ボードを作る前に要るため)。`$CLAUDE_ENV_FILE` が無い、subagent の中、`session_id` が使えない文字のときは何もしない。出力は無い
 - `post-tool`: `changes` と同じく、まだ届けていない人の操作を届け、届けた位置を覚える。出力は stdout に `{"hookSpecificOutput":{"hookEventName":"PostToolUse","additionalContext":"..."}}`。届けるものが無ければ何も出さず終了コード 0
 - `stop`: `asyncRewake` の hook は AI が止まったあとも裏で動き続け、終了コード 2 で終わると Claude Code が AI を起こして標準エラーの文を読ませる (終了コード 0 なら何も起きない)
   - AI の対応が要るもの (`hide` / `unhide` 以外) がすでに送られていて届けていなければ、すぐ届ける。無ければ `wait` と同じに待ち (同じ `waiting` ファイル、同じ `AI 待機中`、同じ見張り方)、次に送られたら届ける
