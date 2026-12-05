@@ -276,7 +276,7 @@ func (a *app) bottom() []string {
 	// m q H work everywhere: the list of keys (?) tells them; m is also
 	// shown, since writing works wherever the cursor is. On a Door, where
 	// it goes leads the line.
-	return a.oneLineLead(keys, a.dest(n), nil, right)
+	return a.oneLineLead(keys, a.dest(n, pv.showHidden), nil, right)
 }
 
 // dest is where the cursor's line goes (page.DestOf), at the left of the
@@ -285,8 +285,8 @@ func (a *app) bottom() []string {
 // (all of it, however shortened) when it opens; with more than one link
 // out, only how many. It takes half the line at most: http(s):// goes
 // first, then the middle (…). nil when there is nothing to show.
-func (a *app) dest(n *report.Node) text {
-	d := a.b.DestOf(n)
+func (a *app) dest(n *report.Node, showHidden bool) text {
+	d := a.b.DestOf(n, showHidden)
 	if d == nil {
 		return nil
 	}

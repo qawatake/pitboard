@@ -120,7 +120,7 @@ func TestDigitsTable(t *testing.T) {
 			if hint != c.Hint {
 				t.Errorf("%s: hint %q, want %q", name, hint, c.Hint)
 			}
-			dest := strings.TrimPrefix(squash(a.dest(n).plain()), "https://")
+			dest := strings.TrimPrefix(squash(a.dest(n, false).plain()), "https://")
 			if dest != c.Dest {
 				t.Errorf("%s: dest %q, want %q", name, dest, c.Dest)
 			}

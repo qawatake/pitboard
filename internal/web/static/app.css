@@ -617,4 +617,5 @@ mark.hit { background: none; color: inherit; font-weight: 700; text-decoration: 
    wins over each kind's color). */
 .row.hidden > .rowbtn > .title, .row.hidden > .rowbtn > .sign, .row.hidden > .rowbtn > .right,
 .row.hidden > .rowbtn > .right * { color: var(--quiet); font-weight: 400; }
+.li.hidden, .li.hidden * { color: var(--quiet); font-weight: 400; }
 .boardrow.gone .btitle { color: var(--quiet); }

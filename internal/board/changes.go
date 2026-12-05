@@ -199,10 +199,10 @@ func compact(evs []Event, nodes []*report.Node, image func(n int) string) []stri
 		case e.Op == "react" && lastReact[e.ID] != e.N:
 			continue
 		case e.Op == "hide":
-			hides = append(hides, CutTitle(e.Title, hideTitleMax))
+			hides = append(hides, hideTitle(e, true))
 			continue
 		case e.Op == "unhide":
-			unhides = append(unhides, CutTitle(e.Title, hideTitleMax))
+			unhides = append(unhides, hideTitle(e, true))
 			continue
 		}
 		line := describe(e, nodes)
@@ -225,6 +225,20 @@ func compact(evs []Event, nodes []*report.Node, image func(n int) string) []stri
 		out = append(out, fmt.Sprintf("unhide (%d): %s", len(unhides), strings.Join(unhides, " / ")))
 	}
 	return out
+}
+
+// hideTitle is how a hide or unhide names its line: its title (cut, when
+// cut is set), and for a line of an Item's (or a Notice's) contents, " in "
+// and the id of the part it is in, as a comment on a line of text names it.
+func hideTitle(e Event, cut bool) string {
+	t := strings.ReplaceAll(e.Title, "\n", " ")
+	if cut {
+		t = CutTitle(e.Title, hideTitleMax)
+	}
+	if id, ok := report.HideIn(e.Key); ok {
+		t += " in " + id
+	}
+	return t
 }
 
 // CutTitle is a title on one line, cut to max characters with ….
@@ -308,7 +322,7 @@ func describe(e Event, nodes []*report.Node) string {
 		}
 		return fmt.Sprintf("thought %d on %s (%s): %s", e.N, e.ID, ctx, text)
 	case "hide", "unhide":
-		return fmt.Sprintf("%s: %s", e.Op, strings.ReplaceAll(e.Title, "\n", " "))
+		return fmt.Sprintf("%s: %s", e.Op, hideTitle(e, false))
 	case "edit":
 		text := strings.ReplaceAll(strings.TrimSpace(e.Text), "\n", "\n  ")
 		return fmt.Sprintf("edit thought %d: %s", e.Thought, text)

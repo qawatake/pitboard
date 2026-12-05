@@ -242,7 +242,7 @@ Reading 'changes':
       continues here (the following lines of a thought are indented)
     thought 9: like this one? [Image #3]
       image 3: /abs/path/.pitboard/ID/images/3.png
-    hide (2): Drop the log / Implement the vie…
+    hide (2): Drop the log / Retry once in impl
     unhide (1): Drop the log
   thought N: "on ID" on that row, 'on fold "TITLE"' on a Fold without
   an id, 'on line "TEXT" in ID' on a line of text in it. Open an image's
@@ -337,10 +337,13 @@ Text (paragraphs, an Item's contents, text in a Section or Fold):
                                   One whose scheme can't be opened stays
                                   text (no error). Not in code or [](url)
   Indentation counts from the first text line of the part (of an Item: its
-  first line of contents). In a Section or Fold, only a first-level "- "
-  line can be hidden by the person (with its nested lines); nested and
-  numbered lines, and lists in an Item, can only take comments, as every
-  other line of text. Inside Code nothing of this applies.
+  first line of contents). A first-level "- " line, in a Section or Fold
+  or in the contents of an Item, can be hidden by the person
+  (with its nested lines); nested and numbered lines can only take
+  comments, as every other line of text. A line hidden in an Item stays
+  hidden only there: the same text in another Item or in a Section is
+  another line. When you rewrite a hidden line (its text, or its nested
+  lines), it shows again as new. Inside Code nothing of this applies.
 
 Parts (anything else is an error):
   Notice    id (required), at="YYYY-MM-DD HH:MM" (local time it was put
@@ -457,8 +460,11 @@ check: a report that fails it is not shown; the person keeps seeing the
 Hidden lines: the viewer hides a line by what it says: when you change its
   title, state or status, it shows again as new. Changing only its
   contents, note, path or options does not bring it back; neither does
-  adding to a hidden Fold. To have the person look at a changed line again,
-  change its title or state.
+  adding to a hidden Fold. A hidden list line (in a Section, a Fold, or
+  the contents of an Item) shows again when you change its text or the
+  lines nested under it; one in an Item also when you move it to another
+  Item or change the Item's id. To have the person look at a changed line
+  again, change its title or state.
 `
 
 const changesText = `pitboard help changes: every line 'changes' prints
@@ -472,7 +478,7 @@ const changesText = `pitboard help changes: every line 'changes' prints
       continues here (the following lines of a thought are indented)
     thought 10: like this one? [Image #3]
       image 3: /abs/path/.pitboard/SESSION/images/3.png
-    hide (2): Drop the log / Implement the vie…
+    hide (2): Drop the log / Retry once in impl
     unhide (1): Drop the log
     retract thought 7: only post-tool
     edit thought 8: maybe drop the log, and the history too
@@ -498,6 +504,8 @@ that any more). A thought may hold images, "[Image #N]" in its text: the
 line under it gives the image's path; open it (Read) to see it.
 
 hide / unhide come last, all on one line (titles cut to 20 characters).
+"in ID" follows the title of a list line of the contents of Item ID, as for
+a thought on a line of text.
 hide means the person decided they no longer need to see that line: drop it
 from report.md unless you still need it (always drop an answer). unhide
 means they want to see it again.

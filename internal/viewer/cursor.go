@@ -9,7 +9,7 @@ import (
 
 // touch is how the cursor came to its line, for page's guard.
 func (pv *view) touch() page.Touch {
-	t := page.Touch{Placed: pv.placed, Locked: pv.lock, Open: pv.open[pv.cur], Again: pv.again}
+	t := page.Touch{Placed: pv.placed, Locked: pv.lock, Open: pv.open[pv.cur], Again: pv.again, ShowHidden: pv.showHidden}
 	if pv.auto != "" && pv.auto == pv.cur {
 		t.Auto = true
 		if !pv.autoAt.IsZero() {
@@ -162,7 +162,7 @@ func index(xs []string, x string) int {
 	return -1
 }
 
-func (a *app) canOpen(pv *view, n *report.Node) bool { return a.b.CanOpen(n) }
+func (a *app) canOpen(pv *view, n *report.Node) bool { return a.b.CanOpen(n, pv.showHidden) }
 
 // ---- walking the visible tree ----
 
@@ -208,6 +208,9 @@ func (pv *view) stops(f func(n *report.Node)) {
 	var inner func(ns []*report.Node)
 	inner = func(ns []*report.Node) {
 		for _, n := range ns {
+			if !pv.showHidden && pv.isHidden(n) {
+				continue // a line of contents the person hid (and its nested lines)
+			}
 			if pv.navigable(n) && n.Key != "" {
 				f(n)
 			}
@@ -219,7 +222,7 @@ func (pv *view) stops(f func(n *report.Node)) {
 			return
 		}
 		f(n)
-		if n.Kind != report.KindNotice && pv.open[n.Key] && pv.b.CanOpen(n) {
+		if n.Kind != report.KindNotice && pv.open[n.Key] && pv.b.CanOpen(n, pv.showHidden) {
 			inner(n.Body)
 		}
 		inner(n.Subs)

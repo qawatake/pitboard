@@ -3,6 +3,7 @@ package report
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 	"unicode"
@@ -309,13 +310,22 @@ func lineKey(n *Node) string {
 // "" for lines that cannot be hidden.
 //
 //	plain line      its text (two lines with the same text hide together)
+//	content line    the id of its Item (or Notice), then as a plain line
 //	Item Ask Door   kind, id, title, state, status (and re, when given)
 //	Notice          kind, id, text
 //	Fold            kind, and its id or title
+//
+// A content line is a first-level "- " line of an Item's (or a Notice's)
+// contents: hidden with the lines nested under it, as a plain line is. Its
+// key starts as the target of a line of text in that part does ("Line|",
+// the part's id, a newline), so the same text in another Item, or directly
+// in a Section, is another line (a match of text there is a coincidence).
 func HideKey(n *Node) string {
 	switch {
 	case n.Kind == KindPlain && Row(n):
 		return "-|" + n.Text + subsText(n.Subs)
+	case ContentLine(n):
+		return lineTarget + n.Up.ID + "\n-|" + n.Text + subsText(n.Subs)
 	case n.Kind == KindPlain:
 		return "" // numbered, nested or in a body: not hidden on its own
 	case n.item() || n.Kind == KindQuestion || n.Kind == KindDoor || n.Kind == KindNotice:
@@ -330,6 +340,29 @@ func HideKey(n *Node) string {
 		return "Fold|title=" + n.Text
 	}
 	return ""
+}
+
+// ContentLine says whether n is a first-level "- " line of the contents
+// of an Item or a Notice (one with an id): not numbered, not nested.
+// Unlike a plain line of a Section it is a line of text (Line), but it can
+// be hidden (HideKey).
+func ContentLine(n *Node) bool {
+	return n.Kind == KindPlain && n.Num == "" && n.Inner && n.Up != nil && n.Up.ID != "" &&
+		(n.Up.item() || n.Up.Kind == KindNotice) && slices.Contains(n.Up.Body, n)
+}
+
+// HideIn is, for the key of a hidden content line (HideKey), the id of the
+// Item or Notice it is in; ok false for any other key.
+func HideIn(key string) (id string, ok bool) {
+	rest, ok := strings.CutPrefix(key, lineTarget)
+	if !ok {
+		return "", false
+	}
+	id, line, ok := strings.Cut(rest, "\n")
+	if !ok || !strings.HasPrefix(line, "-|") {
+		return "", false
+	}
+	return id, true
 }
 
 // subsText is the nested lines under a list line, for its keys ("" when

@@ -115,3 +115,26 @@ func TestHelpKeepsWhatEverySessionNeeds(t *testing.T) {
 		}
 	}
 }
+
+// L5: the help says which list lines hide, in an Item too.
+func TestHelpSaysItemListsHide(t *testing.T) {
+	var out strings.Builder
+	if err := run([]string{"help", "format"}, &out); err != nil {
+		t.Fatal(err)
+	}
+	for _, w := range []string{"in the contents of an Item, can be hidden", "numbered lines can only take", "change the Item's id"} {
+		if !strings.Contains(out.String(), w) {
+			t.Errorf("help format lacks %q", w)
+		}
+	}
+	if strings.Contains(out.String(), "lists in an Item, can only take comments") {
+		t.Error("help format still says lists in an Item only take comments")
+	}
+	out.Reset()
+	if err := run([]string{"help", "changes"}, &out); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), `"in ID" follows the title`) {
+		t.Error("help changes does not say in ID")
+	}
+}

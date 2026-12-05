@@ -17,16 +17,39 @@ func Stops(n *report.Node) bool { return report.Row(n) || report.Line(n) }
 // CanOpen says whether n opens to show more: a Fold, an Ask (its options),
 // or a line with contents, a note or comments on it. A Door never opens,
 // nor does a list line or a line of text (what is written on them shows
-// at their right end).
-func (b *Board) CanOpen(n *report.Node) bool {
+// at their right end). Contents all hidden by the person are none, unless
+// showHidden (the screen shows hidden lines: H).
+func (b *Board) CanOpen(n *report.Node, showHidden bool) bool {
 	if n.Kind == report.KindDoor || n.Kind == report.KindChoice || n.Kind == report.KindPlain || report.Line(n) {
 		return false
 	}
-	if n.Kind == report.KindDetails || n.Kind == report.KindQuestion || len(n.Body) > 0 || n.Reason != "" {
+	if n.Kind == report.KindDetails || n.Kind == report.KindQuestion || n.Reason != "" {
+		return true
+	}
+	if body, _ := b.ShownBody(n, showHidden); len(body) > 0 {
 		return true
 	}
 	id := report.Target(n)
 	return id != "" && len(b.State.On(id)) > 0
+}
+
+// ShownBody is the lines of n's contents (Body) on screen: those the person
+// hid left out unless showHidden. gap is, for each, whether a blank line
+// comes before it: its own, or one before a line left out since the line
+// before it (so leaving a line out never joins two runs of lines).
+func (b *Board) ShownBody(n *report.Node, showHidden bool) (body []*report.Node, gap map[*report.Node]bool) {
+	gap = map[*report.Node]bool{}
+	carry := false
+	for _, c := range n.Body {
+		if !showHidden && b.IsHidden(c) {
+			carry = carry || c.Gap
+			continue
+		}
+		gap[c] = c.Gap || (carry && len(body) > 0)
+		carry = false
+		body = append(body, c)
+	}
+	return body, gap
 }
 
 // Actions is what the person can do on a line.

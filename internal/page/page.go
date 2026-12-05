@@ -320,7 +320,7 @@ func (b *Board) Page(showHidden bool) *Page {
 			if !showHidden && (b.IsHidden(n) || (n.Kind == report.KindSection && b.allHidden(n.Kids))) {
 				continue
 			}
-			t := b.thing(n, comments)
+			t := b.thing(n, comments, showHidden)
 			// (the lines of its text too: a marked one is a place of g's)
 			var own func(t *Thing)
 			own = func(t *Thing) {
@@ -407,7 +407,7 @@ var kinds = map[report.Kind]Kind{
 }
 
 // thing is n as shown (not what it holds: Kids are the caller's).
-func (b *Board) thing(n *report.Node, comments map[int]*Comment) *Thing {
+func (b *Board) thing(n *report.Node, comments map[int]*Comment, showHidden bool) *Thing {
 	t := &Thing{
 		Kind: kinds[n.Kind], Node: n, Key: n.Key, Target: report.Target(n),
 		Title: Spans(n.InlineText()), Note: n.Reason, Path: n.Path, URL: n.URL, Opens: OpensOf(n.URL), At: n.At,
@@ -428,7 +428,7 @@ func (b *Board) thing(n *report.Node, comments map[int]*Comment) *Thing {
 	if row != n && row.Key != "" {
 		t.Row = row.Key
 	}
-	b.rowLinks(t.Title, row, b.LinkNums(n)[n])
+	b.rowLinks(t.Title, row, b.LinkNums(n, showHidden)[n])
 	switch n.Kind {
 	case report.KindTodo:
 		t.State = "todo"
@@ -437,11 +437,14 @@ func (b *Board) thing(n *report.Node, comments map[int]*Comment) *Thing {
 	case report.KindDone:
 		t.State = "done"
 	}
-	for _, c := range n.Body {
-		t.Body = append(t.Body, b.thing(c, comments))
+	body, gap := b.ShownBody(n, showHidden)
+	for _, c := range body {
+		ct := b.thing(c, comments, showHidden)
+		ct.Gap = gap[c]
+		t.Body = append(t.Body, ct)
 	}
 	for _, c := range n.Subs {
-		t.Subs = append(t.Subs, b.thing(c, comments))
+		t.Subs = append(t.Subs, b.thing(c, comments, showHidden))
 	}
 	if report.Line(n) {
 		t.Line = true
@@ -450,20 +453,20 @@ func (b *Board) thing(n *report.Node, comments map[int]*Comment) *Thing {
 		t.Actions = b.ActionsOf(n)
 		t.Mark, t.Bar = b.MarkOf(n), b.LookBar(n)
 		t.Right = b.RightOf(n)
-		t.Links = b.LinksOf(n)
-		t.Dest = b.DestOf(n)
+		t.Links = b.LinksOf(n, showHidden)
+		t.Dest = b.DestOf(n, showHidden)
 		return t
 	}
 	if !Stops(n) {
 		return t
 	}
 	t.Stop = true
-	t.Links = b.LinksOf(n)
-	t.Dest = b.DestOf(n)
+	t.Links = b.LinksOf(n, showHidden)
+	t.Dest = b.DestOf(n, showHidden)
 	t.Seen = SeenOf(n)
 	t.Token = t.Seen.Token()
 	t.Open = StartsOpen(n)
-	t.CanOpen = b.CanOpen(n)
+	t.CanOpen = b.CanOpen(n, showHidden)
 	t.Actions = b.ActionsOf(n)
 	t.Mark, t.Bar = b.MarkOf(n), b.LookBar(n)
 	t.You = n.Wait == "you" && !t.Hidden

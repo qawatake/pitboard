@@ -82,9 +82,10 @@ func OwnLine(n *report.Node) bool { return n != nil && LinkRow(n) != n }
 // links out that open; the first MaxLinks numbered. Each is counted as
 // it is seen: two to the same place are two links (two digits, opening
 // the same thing). A Door whose URL opens leads with that URL (its title
-// is the link).
-func (b *Board) LinksOf(n *report.Node) []Link {
-	out, _ := b.links(n)
+// is the link). The lines of its contents the person hid have none while
+// hidden lines are not shown (showHidden false).
+func (b *Board) LinksOf(n *report.Node, showHidden bool) []Link {
+	out, _ := b.links(n, showHidden)
 	return out
 }
 
@@ -93,13 +94,13 @@ func (b *Board) LinksOf(n *report.Node) []Link {
 // digit of each of its inline links (report.InlineLinks: the link spans
 // of page.Spans, in order), 0 for one that has none. A line with a head
 // word (HeadWord) has the same links in its body: the head holds none.
-func (b *Board) LinkNums(n *report.Node) map[*report.Node][]int {
-	_, nums := b.links(n)
+func (b *Board) LinkNums(n *report.Node, showHidden bool) map[*report.Node][]int {
+	_, nums := b.links(n, showHidden)
 	return nums
 }
 
 // links is LinksOf and LinkNums.
-func (b *Board) links(n *report.Node) ([]Link, map[*report.Node][]int) {
+func (b *Board) links(n *report.Node, showHidden bool) ([]Link, map[*report.Node][]int) {
 	if n = LinkRow(n); n == nil {
 		return nil, nil
 	}
@@ -146,6 +147,9 @@ func (b *Board) links(n *report.Node) ([]Link, map[*report.Node][]int) {
 			if part(c) || c.Kind == report.KindSection {
 				continue // a part in a Fold: a row of its own
 			}
+			if !showHidden && report.ContentLine(c) && b.IsHidden(c) {
+				continue // not on screen: no digit (and its nested lines with it)
+			}
 			add(c)
 			walk(c.Subs)
 		}
@@ -158,8 +162,8 @@ func (b *Board) links(n *report.Node) ([]Link, map[*report.Node][]int) {
 // LineLinks is the links of n's row (LinksOf) on n itself: all of them on
 // the row's own line, those of n's text on a line of the row's text
 // (OwnLine).
-func (b *Board) LineLinks(n *report.Node) []Link {
-	out, nums := b.links(n)
+func (b *Board) LineLinks(n *report.Node, showHidden bool) []Link {
+	out, nums := b.links(n, showHidden)
 	if !OwnLine(n) {
 		return out
 	}
@@ -252,7 +256,7 @@ const (
 
 // URLNum is the digit of n's own URL (a Door's), 0 none.
 func (b *Board) URLNum(n *report.Node) int {
-	for _, l := range b.LinksOf(n) {
+	for _, l := range b.LinksOf(n, true) { // a Door's own URL comes first
 		if l.URL != "" && !l.InText {
 			return l.Num
 		}
@@ -298,7 +302,7 @@ type Dest struct {
 // DestOf is where n goes (nil: nowhere to show). A Door's is its own path
 // or URL. A line of a row's text (OwnLine) goes where its own links out
 // do (the row's other lines are not on it).
-func (b *Board) DestOf(n *report.Node) *Dest {
+func (b *Board) DestOf(n *report.Node, showHidden bool) *Dest {
 	if n == nil {
 		return nil
 	}
@@ -324,7 +328,7 @@ func (b *Board) DestOf(n *report.Node) *Dest {
 		return &Dest{Path: n.Path, URL: n.URL, Opens: OpensOf(n.URL)}
 	}
 	var out []Link
-	for _, l := range b.LinksOf(n) {
+	for _, l := range b.LinksOf(n, showHidden) {
 		if l.InText {
 			out = append(out, l)
 		}

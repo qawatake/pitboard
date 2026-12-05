@@ -29,10 +29,13 @@ export function block(cx, t) {
   switch (t.Kind) {
     case 'code': return cx.line(t, code.draw(cx, t));
     case 'list': {
-      const d = el('div', 'li');
+      // A first-level line of an Item's contents the person hid (shown
+      // with H): faint, ⌀ for its own mark, the lines under it faint too.
+      const d = el('div', 'li' + (t.Hidden ? ' hidden' : ''));
       const l = el('div', 'list' + (t.Gap ? ' gap' : ''));
-      l.appendChild(el('span', 'lm', t.Num || (t.Level === 1 ? '-' : '·')));
+      l.appendChild(el('span', 'lm', t.Hidden ? '⌀' : t.Num || (t.Level === 1 ? '-' : '·')));
       l.appendChild(headed(el('span', 'lt'), t));
+      if (t.Hidden) l.appendChild(el('span', 'sr', ' (隠した行)'));
       d.appendChild(cx.line(t, l));
       if (t.Subs && t.Subs.length) {
         const s = el('div', 'subs');
