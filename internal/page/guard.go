@@ -40,7 +40,10 @@ const (
 	MsgPlacedClear     = "j k で動かすと答えを消せます"
 	MsgSettlingClear   = "いま移った行です。もう一度押すと答えが消えます"
 	MsgNoMarked        = "印のある行はありません"
-	MsgJumpLetter      = "飛ぶ先の字を押してください (esc やめる)"
+	// MsgNoUp: [ on a line that is in no other (a Section's heading, the
+	// title, a notice).
+	MsgNoUp       = "これより上の段はありません"
+	MsgJumpLetter = "飛ぶ先の字を押してください (esc やめる)"
 )
 
 // Touch is how the cursor came to be on its line, as the screen saw it.

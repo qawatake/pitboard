@@ -144,17 +144,18 @@ func TestHintsShowM(t *testing.T) {
 	a.handle(key{r: 'j'}) // the Item
 	a.render()
 	s := reEsc.ReplaceAllString(strings.Join(a.bottom(), "\n"), "")
-	if s != "      c 行に書く  x 隠す  space 次へ  g 飛ぶ  m 書く  ? キー" {
+	if s != "      c 行に書く  x 隠す  [ 上へ  space 次へ  g 飛ぶ  m 書く  ? キー" {
 		t.Errorf("hints: %q", s)
 	}
-	// Dropped in order x and space, m (page.DropRank: before g and enter),
+	// Dropped in order [, x and space, m (page.DropRank: before g and enter),
 	// g, enter, c; ? stays (it shows them all). Without y / n the line
 	// keeps more of the rest.
 	for _, c := range []struct {
 		w    int
 		want string
 	}{
-		{70, "      c 行に書く  x 隠す  space 次へ  g 飛ぶ  m 書く  ? キー"},
+		{70, "      c 行に書く  x 隠す  [ 上へ  space 次へ  g 飛ぶ  m 書く  ? キー"},
+		{62, "      c 行に書く  x 隠す  space 次へ  g 飛ぶ  m 書く  ? キー"},
 		{54, "      c 行に書く  g 飛ぶ  m 書く  ? キー"},
 		{40, "      c 行に書く  g 飛ぶ  ? キー"},
 		{26, "      c 行に書く  ? キー"},

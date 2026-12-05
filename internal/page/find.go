@@ -27,6 +27,11 @@ const (
 // when there are two comments or more).
 func FindHint() Hint { return Hint{"find", "/", WordFind} }
 
+// UpHint is [, after the cursor's line's own keys when that line is one
+// level inside another (a screen knows: it is the lines it shows); the
+// first to go on a narrow line.
+func UpHint() Hint { return Hint{"up", "[", "上へ"} }
+
 // FoundHints is what heads the keys while the list is narrowed to q, kept
 // to the end on a narrow line: the words (/ opens the search again with
 // them), and esc to show every comment again.

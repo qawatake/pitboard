@@ -69,6 +69,10 @@
 //              all opened (go test ./internal/viewer -run TestStopsOf
 //              gives the terminal's); $PROBE_STOPS=a.md,b.md compares
 //              on those reports too
+//   up         [ goes one level up each press (a nested list line to its
+//              parent, a list line in a Section to its heading), the bar
+//              offers [ 上へ only where there is a line to go up to, and a
+//              line in none stays and says so
 //   linkclick  a link out in a row's title ([text](myapp://x) or a bare
 //              myapp://y) opens its URL on a click, and the row neither
 //              opens nor closes; g and its digit open it too; with the
@@ -1095,6 +1099,29 @@ tests.still = async () => {
     }
     check(`still: no line moves as the cursor moves (${w}px)`, moved.length === 0, moved.slice(0, 8).join('\n  '));
     check(`still: the bar keeps its height (${w}px)`, bars.length === 0, bars.slice(0, 8).join('\n  '));
+  }
+};
+
+tests.up = async () => {
+  await open('stops', 1280, 900);
+  const bar = () => ev(`return [...document.querySelectorAll('.hints [data-act]')].map((b) => b.dataset.act).join(' ')`);
+  const status = () => ev(`return document.querySelector('.status').textContent`);
+  check('up: reached さらに入れ子', await goTo('さらに入れ子', 120), (await state()).cur);
+  check('up: the bar offers [ 上へ on a nested line', (await bar()).split(' ').includes('up'), await bar());
+  for (const want of ['入れ子の箇条', '最上位の箇条']) {
+    await key('[');
+    const cur = (await state()).cur;
+    check(`up: [ goes to ${want}`, cur.includes(want) && !cur.includes('さらに'), cur);
+  }
+  check('up: no [ 上へ on a line in none', !(await bar()).split(' ').includes('up'), await bar());
+  await key('[');
+  check('up: a line in none stays', (await state()).cur.includes('最上位の箇条'), (await state()).cur);
+  check('up: a line in none says so', (await status()).includes('これより上の段はありません'), await status());
+  check('up: reached 節の中の入れ子', await goTo('節の中の入れ子', 120), (await state()).cur);
+  for (const want of ['節の中の箇条', '節']) {
+    await key('[');
+    const cur = (await state()).cur;
+    check(`up: [ goes to ${want}`, want === '節' ? cur === want : cur.includes(want) && !cur.includes('入れ子'), cur);
   }
 };
 

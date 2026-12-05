@@ -116,7 +116,7 @@ func Enums() map[string][]string {
 	}
 	var hints []string
 	for _, h := range []string{"open", "close", "read", "answer", "clear", "wait", "comment", "hide", "link", "back",
-		"undo", "next", "jump", "send", "write", "comments", "keys", "edit", "retract", "report", "place", "stop", "newline", "find", "found", "unfind"} {
+		"undo", "next", "jump", "send", "write", "comments", "keys", "edit", "retract", "report", "place", "stop", "newline", "find", "found", "unfind", "up"} {
 		hints = append(hints, h)
 	}
 	var refusals []string
@@ -145,13 +145,14 @@ var Refusals = map[string]string{
 	"back": MsgBack, "placedAnswer": MsgPlacedAnswer,
 	"settlingRetract": MsgSettlingRetract, "settlingReact": MsgSettlingReact, "settlingHide": MsgSettlingHide, "settlingShow": MsgSettlingShow,
 	"placedClear": MsgPlacedClear, "settlingClear": MsgSettlingClear,
-	"noMarked": MsgNoMarked, "changed": MsgChanged, "moved": MsgMoved,
+	"noMarked": MsgNoMarked, "noUp": MsgNoUp, "changed": MsgChanged, "moved": MsgMoved,
 	"emptyComment": MsgEmptyComment, "tooLong": MsgTooLong,
 	"linkHidden": MsgLinkHidden, "noHide": MsgNoHide, "goNoLine": MsgGoNoLine, "goGone": MsgGoGone,
 }
 
 // The order a screen leaves keys out in when its line of keys has no room,
-// lowest first; a key without a rank is kept: g 1 (a line's one link,
+// lowest first; a key without a rank is kept: [ (one level up: the ? list
+// tells it too), g 1 (a line's one link,
 // there to be learned) and / (the comments' search, on the comments
 // screen, where no line has a link), esc (an answer cleared: the option's own key
 // again does it too), u, then x and space, then m, l (to the comments)
@@ -159,7 +160,8 @@ var Refusals = map[string]string{
 // (on a phone the line's own keys matter more than the page's). The
 // terminal keeps x longer before the person moves (see its hints).
 const (
-	RankLink = iota + 1
+	RankUp = iota + 1
+	RankLink
 	RankClear
 	RankUndo
 	RankHide
@@ -173,6 +175,8 @@ const (
 // DropRank is the rank of the key that does do (0: kept).
 func DropRank(do string) int {
 	switch do {
+	case "up":
+		return RankUp
 	case "link", "find":
 		return RankLink
 	case "clear":

@@ -37,7 +37,8 @@
    "newline",
    "find",
    "found",
-   "unfind"
+   "unfind",
+   "up"
   ],
   "kind": [
    "notice",
@@ -79,6 +80,7 @@
    "moved",
    "noHide",
    "noMarked",
+   "noUp",
    "placedAnswer",
    "placedClear",
    "settlingClear",
@@ -1055,6 +1057,7 @@
      "noComments": "コメントはまだありません。m で書けます",
      "noFound": "当たるコメントはありません (esc で解除)",
      "noMarked": "印のある行はありません",
+     "noUp": "これより上の段はありません",
      "notSent": "まだ送っていません (s で送る)",
      "offline": "つながっていません。pitboard serve が出した URL を開き直してください",
      "signClosed": "▸",
@@ -1146,6 +1149,11 @@
       "Word": "解除"
      }
     ],
+    "Up": {
+     "Do": "up",
+     "Key": "[",
+     "Word": "上へ"
+    },
     "Clears": [
      "editor",
      "key",
@@ -1179,22 +1187,23 @@
      }
     ],
     "Drop": {
-     "answer": 8,
-     "back": 3,
-     "clear": 2,
-     "close": 7,
-     "comment": 9,
-     "comments": 5,
-     "find": 1,
-     "hide": 4,
-     "jump": 6,
-     "keys": 5,
-     "link": 1,
-     "next": 4,
-     "open": 7,
-     "read": 8,
-     "undo": 3,
-     "write": 5
+     "answer": 9,
+     "back": 4,
+     "clear": 3,
+     "close": 8,
+     "comment": 10,
+     "comments": 6,
+     "find": 2,
+     "hide": 5,
+     "jump": 7,
+     "keys": 6,
+     "link": 2,
+     "next": 5,
+     "open": 8,
+     "read": 9,
+     "undo": 4,
+     "up": 1,
+     "write": 6
     },
     "TopWithin": 500,
     "ReportSum": "sum"
@@ -3656,6 +3665,7 @@
      "noComments": "コメントはまだありません。m で書けます",
      "noFound": "当たるコメントはありません (esc で解除)",
      "noMarked": "印のある行はありません",
+     "noUp": "これより上の段はありません",
      "notSent": "まだ送っていません (s で送る)",
      "offline": "つながっていません。pitboard serve が出した URL を開き直してください",
      "signClosed": "▸",
@@ -3747,6 +3757,11 @@
       "Word": "解除"
      }
     ],
+    "Up": {
+     "Do": "up",
+     "Key": "[",
+     "Word": "上へ"
+    },
     "Clears": [
      "editor",
      "key",
@@ -3780,22 +3795,23 @@
      }
     ],
     "Drop": {
-     "answer": 8,
-     "back": 3,
-     "clear": 2,
-     "close": 7,
-     "comment": 9,
-     "comments": 5,
-     "find": 1,
-     "hide": 4,
-     "jump": 6,
-     "keys": 5,
-     "link": 1,
-     "next": 4,
-     "open": 7,
-     "read": 8,
-     "undo": 3,
-     "write": 5
+     "answer": 9,
+     "back": 4,
+     "clear": 3,
+     "close": 8,
+     "comment": 10,
+     "comments": 6,
+     "find": 2,
+     "hide": 5,
+     "jump": 7,
+     "keys": 6,
+     "link": 2,
+     "next": 5,
+     "open": 8,
+     "read": 9,
+     "undo": 4,
+     "up": 1,
+     "write": 6
     },
     "TopWithin": 500,
     "ReportSum": "sum"
@@ -7743,6 +7759,7 @@
      "noComments": "コメントはまだありません。m で書けます",
      "noFound": "当たるコメントはありません (esc で解除)",
      "noMarked": "印のある行はありません",
+     "noUp": "これより上の段はありません",
      "notSent": "まだ送っていません (s で送る)",
      "offline": "つながっていません。pitboard serve が出した URL を開き直してください",
      "signClosed": "▸",
@@ -7818,6 +7835,11 @@
       "Word": "解除"
      }
     ],
+    "Up": {
+     "Do": "up",
+     "Key": "[",
+     "Word": "上へ"
+    },
     "Clears": [
      "editor",
      "key",
@@ -7851,22 +7873,23 @@
      }
     ],
     "Drop": {
-     "answer": 8,
-     "back": 3,
-     "clear": 2,
-     "close": 7,
-     "comment": 9,
-     "comments": 5,
-     "find": 1,
-     "hide": 4,
-     "jump": 6,
-     "keys": 5,
-     "link": 1,
-     "next": 4,
-     "open": 7,
-     "read": 8,
-     "undo": 3,
-     "write": 5
+     "answer": 9,
+     "back": 4,
+     "clear": 3,
+     "close": 8,
+     "comment": 10,
+     "comments": 6,
+     "find": 2,
+     "hide": 5,
+     "jump": 7,
+     "keys": 6,
+     "link": 2,
+     "next": 5,
+     "open": 8,
+     "read": 9,
+     "undo": 4,
+     "up": 1,
+     "write": 6
     },
     "TopWithin": 500,
     "ReportSum": "sum"
@@ -8805,6 +8828,7 @@
      "noComments": "コメントはまだありません。m で書けます",
      "noFound": "当たるコメントはありません (esc で解除)",
      "noMarked": "印のある行はありません",
+     "noUp": "これより上の段はありません",
      "notSent": "まだ送っていません (s で送る)",
      "offline": "つながっていません。pitboard serve が出した URL を開き直してください",
      "signClosed": "▸",
@@ -8896,6 +8920,11 @@
       "Word": "解除"
      }
     ],
+    "Up": {
+     "Do": "up",
+     "Key": "[",
+     "Word": "上へ"
+    },
     "Found": {
      "Query": "直",
      "N": [
@@ -8991,22 +9020,23 @@
      }
     ],
     "Drop": {
-     "answer": 8,
-     "back": 3,
-     "clear": 2,
-     "close": 7,
-     "comment": 9,
-     "comments": 5,
-     "find": 1,
-     "hide": 4,
-     "jump": 6,
-     "keys": 5,
-     "link": 1,
-     "next": 4,
-     "open": 7,
-     "read": 8,
-     "undo": 3,
-     "write": 5
+     "answer": 9,
+     "back": 4,
+     "clear": 3,
+     "close": 8,
+     "comment": 10,
+     "comments": 6,
+     "find": 2,
+     "hide": 5,
+     "jump": 7,
+     "keys": 6,
+     "link": 2,
+     "next": 5,
+     "open": 8,
+     "read": 9,
+     "undo": 4,
+     "up": 1,
+     "write": 6
     },
     "TopWithin": 500,
     "ReportSum": "sum"
@@ -10036,6 +10066,7 @@
      "noComments": "コメントはまだありません。m で書けます",
      "noFound": "当たるコメントはありません (esc で解除)",
      "noMarked": "印のある行はありません",
+     "noUp": "これより上の段はありません",
      "notSent": "まだ送っていません (s で送る)",
      "offline": "つながっていません。pitboard serve が出した URL を開き直してください",
      "signClosed": "▸",
@@ -10122,6 +10153,11 @@
       "Word": "解除"
      }
     ],
+    "Up": {
+     "Do": "up",
+     "Key": "[",
+     "Word": "上へ"
+    },
     "Clears": [
      "editor",
      "key",
@@ -10155,22 +10191,23 @@
      }
     ],
     "Drop": {
-     "answer": 8,
-     "back": 3,
-     "clear": 2,
-     "close": 7,
-     "comment": 9,
-     "comments": 5,
-     "find": 1,
-     "hide": 4,
-     "jump": 6,
-     "keys": 5,
-     "link": 1,
-     "next": 4,
-     "open": 7,
-     "read": 8,
-     "undo": 3,
-     "write": 5
+     "answer": 9,
+     "back": 4,
+     "clear": 3,
+     "close": 8,
+     "comment": 10,
+     "comments": 6,
+     "find": 2,
+     "hide": 5,
+     "jump": 7,
+     "keys": 6,
+     "link": 2,
+     "next": 5,
+     "open": 8,
+     "read": 9,
+     "undo": 4,
+     "up": 1,
+     "write": 6
     },
     "TopWithin": 500,
     "ReportSum": "sum"
@@ -11161,6 +11198,7 @@
      "noComments": "コメントはまだありません。m で書けます",
      "noFound": "当たるコメントはありません (esc で解除)",
      "noMarked": "印のある行はありません",
+     "noUp": "これより上の段はありません",
      "notSent": "まだ送っていません (s で送る)",
      "offline": "つながっていません。pitboard serve が出した URL を開き直してください",
      "signClosed": "▸",
@@ -11242,6 +11280,11 @@
       "Word": "解除"
      }
     ],
+    "Up": {
+     "Do": "up",
+     "Key": "[",
+     "Word": "上へ"
+    },
     "Clears": [
      "editor",
      "key",
@@ -11275,22 +11318,23 @@
      }
     ],
     "Drop": {
-     "answer": 8,
-     "back": 3,
-     "clear": 2,
-     "close": 7,
-     "comment": 9,
-     "comments": 5,
-     "find": 1,
-     "hide": 4,
-     "jump": 6,
-     "keys": 5,
-     "link": 1,
-     "next": 4,
-     "open": 7,
-     "read": 8,
-     "undo": 3,
-     "write": 5
+     "answer": 9,
+     "back": 4,
+     "clear": 3,
+     "close": 8,
+     "comment": 10,
+     "comments": 6,
+     "find": 2,
+     "hide": 5,
+     "jump": 7,
+     "keys": 6,
+     "link": 2,
+     "next": 5,
+     "open": 8,
+     "read": 9,
+     "undo": 4,
+     "up": 1,
+     "write": 6
     },
     "TopWithin": 500,
     "ReportSum": "sum"
@@ -12383,6 +12427,7 @@
      "noComments": "コメントはまだありません。m で書けます",
      "noFound": "当たるコメントはありません (esc で解除)",
      "noMarked": "印のある行はありません",
+     "noUp": "これより上の段はありません",
      "notSent": "まだ送っていません (s で送る)",
      "offline": "つながっていません。pitboard serve が出した URL を開き直してください",
      "signClosed": "▸",
@@ -12474,6 +12519,11 @@
       "Word": "解除"
      }
     ],
+    "Up": {
+     "Do": "up",
+     "Key": "[",
+     "Word": "上へ"
+    },
     "Clears": [
      "editor",
      "key",
@@ -12507,22 +12557,23 @@
      }
     ],
     "Drop": {
-     "answer": 8,
-     "back": 3,
-     "clear": 2,
-     "close": 7,
-     "comment": 9,
-     "comments": 5,
-     "find": 1,
-     "hide": 4,
-     "jump": 6,
-     "keys": 5,
-     "link": 1,
-     "next": 4,
-     "open": 7,
-     "read": 8,
-     "undo": 3,
-     "write": 5
+     "answer": 9,
+     "back": 4,
+     "clear": 3,
+     "close": 8,
+     "comment": 10,
+     "comments": 6,
+     "find": 2,
+     "hide": 5,
+     "jump": 7,
+     "keys": 6,
+     "link": 2,
+     "next": 5,
+     "open": 8,
+     "read": 9,
+     "undo": 4,
+     "up": 1,
+     "write": 6
     },
     "TopWithin": 500,
     "ReportSum": "sum"
@@ -13067,6 +13118,7 @@
      "noComments": "コメントはまだありません。m で書けます",
      "noFound": "当たるコメントはありません (esc で解除)",
      "noMarked": "印のある行はありません",
+     "noUp": "これより上の段はありません",
      "notSent": "まだ送っていません (s で送る)",
      "offline": "つながっていません。pitboard serve が出した URL を開き直してください",
      "signClosed": "▸",
@@ -13142,6 +13194,11 @@
       "Word": "解除"
      }
     ],
+    "Up": {
+     "Do": "up",
+     "Key": "[",
+     "Word": "上へ"
+    },
     "Clears": [
      "editor",
      "key",
@@ -13175,22 +13232,23 @@
      }
     ],
     "Drop": {
-     "answer": 8,
-     "back": 3,
-     "clear": 2,
-     "close": 7,
-     "comment": 9,
-     "comments": 5,
-     "find": 1,
-     "hide": 4,
-     "jump": 6,
-     "keys": 5,
-     "link": 1,
-     "next": 4,
-     "open": 7,
-     "read": 8,
-     "undo": 3,
-     "write": 5
+     "answer": 9,
+     "back": 4,
+     "clear": 3,
+     "close": 8,
+     "comment": 10,
+     "comments": 6,
+     "find": 2,
+     "hide": 5,
+     "jump": 7,
+     "keys": 6,
+     "link": 2,
+     "next": 5,
+     "open": 8,
+     "read": 9,
+     "undo": 4,
+     "up": 1,
+     "write": 6
     },
     "TopWithin": 500,
     "ReportSum": ""
@@ -13231,6 +13289,7 @@
      "noComments": "コメントはまだありません。m で書けます",
      "noFound": "当たるコメントはありません (esc で解除)",
      "noMarked": "印のある行はありません",
+     "noUp": "これより上の段はありません",
      "notSent": "まだ送っていません (s で送る)",
      "offline": "つながっていません。pitboard serve が出した URL を開き直してください",
      "signClosed": "▸",
@@ -13290,6 +13349,11 @@
       "Word": "解除"
      }
     ],
+    "Up": {
+     "Do": "up",
+     "Key": "[",
+     "Word": "上へ"
+    },
     "Clears": [
      "editor",
      "key",
@@ -13323,22 +13387,23 @@
      }
     ],
     "Drop": {
-     "answer": 8,
-     "back": 3,
-     "clear": 2,
-     "close": 7,
-     "comment": 9,
-     "comments": 5,
-     "find": 1,
-     "hide": 4,
-     "jump": 6,
-     "keys": 5,
-     "link": 1,
-     "next": 4,
-     "open": 7,
-     "read": 8,
-     "undo": 3,
-     "write": 5
+     "answer": 9,
+     "back": 4,
+     "clear": 3,
+     "close": 8,
+     "comment": 10,
+     "comments": 6,
+     "find": 2,
+     "hide": 5,
+     "jump": 7,
+     "keys": 6,
+     "link": 2,
+     "next": 5,
+     "open": 8,
+     "read": 9,
+     "undo": 4,
+     "up": 1,
+     "write": 6
     },
     "TopWithin": 500,
     "ReportSum": ""
@@ -14277,6 +14342,7 @@
      "noComments": "コメントはまだありません。m で書けます",
      "noFound": "当たるコメントはありません (esc で解除)",
      "noMarked": "印のある行はありません",
+     "noUp": "これより上の段はありません",
      "notSent": "まだ送っていません (s で送る)",
      "offline": "つながっていません。pitboard serve が出した URL を開き直してください",
      "signClosed": "▸",
@@ -14368,6 +14434,11 @@
       "Word": "解除"
      }
     ],
+    "Up": {
+     "Do": "up",
+     "Key": "[",
+     "Word": "上へ"
+    },
     "Found": {
      "Query": "みつからない語",
      "N": [],
@@ -14406,22 +14477,23 @@
      }
     ],
     "Drop": {
-     "answer": 8,
-     "back": 3,
-     "clear": 2,
-     "close": 7,
-     "comment": 9,
-     "comments": 5,
-     "find": 1,
-     "hide": 4,
-     "jump": 6,
-     "keys": 5,
-     "link": 1,
-     "next": 4,
-     "open": 7,
-     "read": 8,
-     "undo": 3,
-     "write": 5
+     "answer": 9,
+     "back": 4,
+     "clear": 3,
+     "close": 8,
+     "comment": 10,
+     "comments": 6,
+     "find": 2,
+     "hide": 5,
+     "jump": 7,
+     "keys": 6,
+     "link": 2,
+     "next": 5,
+     "open": 8,
+     "read": 9,
+     "undo": 4,
+     "up": 1,
+     "write": 6
     },
     "TopWithin": 500,
     "ReportSum": "sum"
@@ -15187,6 +15259,7 @@
      "noComments": "コメントはまだありません。m で書けます",
      "noFound": "当たるコメントはありません (esc で解除)",
      "noMarked": "印のある行はありません",
+     "noUp": "これより上の段はありません",
      "notSent": "まだ送っていません (s で送る)",
      "offline": "つながっていません。pitboard serve が出した URL を開き直してください",
      "signClosed": "▸",
@@ -15268,6 +15341,11 @@
       "Word": "解除"
      }
     ],
+    "Up": {
+     "Do": "up",
+     "Key": "[",
+     "Word": "上へ"
+    },
     "Clears": [
      "editor",
      "key",
@@ -15301,22 +15379,23 @@
      }
     ],
     "Drop": {
-     "answer": 8,
-     "back": 3,
-     "clear": 2,
-     "close": 7,
-     "comment": 9,
-     "comments": 5,
-     "find": 1,
-     "hide": 4,
-     "jump": 6,
-     "keys": 5,
-     "link": 1,
-     "next": 4,
-     "open": 7,
-     "read": 8,
-     "undo": 3,
-     "write": 5
+     "answer": 9,
+     "back": 4,
+     "clear": 3,
+     "close": 8,
+     "comment": 10,
+     "comments": 6,
+     "find": 2,
+     "hide": 5,
+     "jump": 7,
+     "keys": 6,
+     "link": 2,
+     "next": 5,
+     "open": 8,
+     "read": 9,
+     "undo": 4,
+     "up": 1,
+     "write": 6
     },
     "TopWithin": 500,
     "ReportSum": "sum"
@@ -15627,6 +15706,7 @@
   "moved": "報告が書き換わりました。カーソルの行を確かめてください",
   "noHide": "この行は隠せません (c でコメントは書けます)",
   "noMarked": "印のある行はありません",
+  "noUp": "これより上の段はありません",
   "placedAnswer": "j k で動かすと答えられます",
   "placedClear": "j k で動かすと答えを消せます",
   "settlingClear": "いま移った行です。もう一度押すと答えが消えます",

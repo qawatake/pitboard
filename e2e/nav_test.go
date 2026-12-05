@@ -406,3 +406,35 @@ func TestJumpMarkedTitleWidths(t *testing.T) {
 		v.Quit()
 	}
 }
+
+// SPEC.md "一段上へ": [ (and 「, what it types with a Japanese input
+// method on) goes one level up each press: a nested list line to its
+// parent, a line of an opened Item to the Item, an Item to its Section's
+// heading, where it stays and says so. The bar offers [ 上へ only where
+// there is a line to go up to.
+func TestUpKey(t *testing.T) {
+	t.Parallel()
+	src := `<Title>題</Title>
+<Section title="進行中">
+  <Item id="a">項目A
+    - 外の行
+      - 入れ子の行
+  </Item>
+</Section>
+`
+	v, _ := open(t, src, 80, 24, "項目A")
+	v.MoveTo("項目A")
+	v.Keys("enter")
+	v.WaitFor("入れ子の行")
+	v.MoveTo("入れ子の行")
+	v.WaitBottom("[ 上へ")
+	for _, x := range []struct{ key, want string }{
+		{"[", "外の行"}, {"「", "項目A"}, {"[", "進行中"},
+	} {
+		v.Keys(x.key)
+		v.WaitCursorOn(x.want)
+	}
+	v.Keys("[")
+	v.WaitFor("これより上の段はありません")
+	v.WaitCursorOn("進行中")
+}
