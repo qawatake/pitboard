@@ -161,8 +161,8 @@ func FindSession(dir, given string, prefix bool) (base, name string, ok bool, er
 }
 
 // minIDHead is the shortest head of a session id a board may be named by
-// and still be found from the whole id (the help tells the AI to name the
-// board by the first 8 characters of its Claude Code session id).
+// and still be found from the whole id (boards were named by the first 8
+// characters of the id, and the help still offers them as a short -s).
 const minIDHead = 8
 
 // FindSessionByID looks for the board of the session whose whole id is
@@ -189,6 +189,20 @@ func FindSessionByID(dir, id string) (base, name string, ok bool) {
 		}
 	}
 	return "", "", false
+}
+
+// Locate looks for the board of the session given (-s or $PITBOARD_SESSION),
+// from dir upwards, as FindSession does with prefixes; failing that, it
+// takes given as a whole session id and looks for a board named by a head
+// of it (FindSessionByID). So a board is found whether it was made with
+// the whole id or with its first 8 characters, and whichever of the two
+// the person or the AI gives. ok is false when there is no such board.
+func Locate(dir, given string) (base, name string, ok bool, err error) {
+	if base, name, ok, err = FindSession(dir, given, true); ok || err != nil {
+		return base, name, ok, err
+	}
+	base, name, ok = FindSessionByID(dir, given)
+	return base, name, ok, nil
 }
 
 // Root is where boards live for commands run in dir: the nearest

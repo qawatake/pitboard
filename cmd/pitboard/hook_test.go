@@ -486,8 +486,9 @@ func TestStopDoesNotWakeForHides(t *testing.T) {
 	}
 }
 
-// Claude Code hands a hook the whole session id, while the help tells the AI
-// to name its board by the first 8 characters: the hook finds that board.
+// Claude Code hands a hook the whole session id, while a board may be named
+// by its first 8 characters (as the help once told the AI to name it): the
+// hook finds that board.
 func TestHookFindsBoardNamedByIDHead(t *testing.T) {
 	const id = "0a1b2c3d-4e5f-6789-abcd-ef0123456789"
 	mk := func(base, name string) *board.Store {

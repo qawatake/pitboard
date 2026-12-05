@@ -245,7 +245,7 @@ const stopHookNote = "The Stop hook now waits for the person's sends: they arriv
 
 // SPEC.md "hook".
 func TestHook(t *testing.T) {
-	const settleLine = `Settle each thought with "pitboard -s abcdef12345 settle N [--doing|--hold|--done] TEXT" (several: --STATE N TEXT --STATE N TEXT ...) once you know what to do with it.`
+	const settleLine = `Settle each thought with "pitboard -s abcdef12 settle N [--doing|--hold|--done] TEXT" (several: --STATE N TEXT --STATE N TEXT ...) once you know what to do with it.`
 	body := "pitboard (the person acted on the board):\nthought 1: hi\n" + settleLine
 	sent := []string{ev(1, "thought", `"text":"hi"`), ev(2, "send", "")}
 	setup := func(t *testing.T, events ...string) *session {

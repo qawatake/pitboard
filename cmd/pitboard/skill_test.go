@@ -23,7 +23,7 @@ func TestSkillIsThin(t *testing.T) {
 	}
 	out.Reset()
 	run([]string{"-h"}, &out)
-	for _, w := range []string{"pitboard hook post-tool", "settle", "scratchpad", "→ now:", "AI の番", "old_string", "Topics (pitboard help TOPIC):"} {
+	for _, w := range []string{"pitboard hook session-start|post-tool|stop", "settle", "$PITBOARD_SESSION", "→ now:", "AI の番", "old_string", "Topics (pitboard help TOPIC):"} {
 		if !strings.Contains(out.String(), w) {
 			t.Errorf("-h lacks %q", w)
 		}

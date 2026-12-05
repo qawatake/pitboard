@@ -146,7 +146,7 @@ func run(args []string, out io.Writer) error {
 		// The session and directory come from the hook's input, never from
 		// -s, $PITBOARD_SESSION or the working directory.
 		if len(args) != 2 {
-			return errors.New("usage: pitboard hook post-tool|stop (reads the hook's JSON on stdin)")
+			return errors.New("usage: pitboard hook session-start|post-tool|stop (reads the hook's JSON on stdin)")
 		}
 		// The stop hook waits; a signal ends it quietly (Claude Code ends
 		// it at the hook's timeout), leaving no waiting file.
@@ -178,7 +178,7 @@ func run(args []string, out io.Writer) error {
 	}
 	var st *board.Store
 	if session != "" {
-		b, name, ok, err := board.FindSession(cwd, session, true)
+		b, name, ok, err := board.Locate(cwd, session)
 		if err != nil {
 			return err
 		}

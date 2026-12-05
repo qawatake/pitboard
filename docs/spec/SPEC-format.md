@@ -162,7 +162,9 @@ pitboard の置き場は **セッションごと**。`.pitboard/<session>/report
 - `path` で新しく作るときは、さかのぼって `.pitboard/` があればそこに、無ければカレントディレクトリに作る
 
 - セッションは `pitboard -s SESSION <command>` か `$PITBOARD_SESSION`。`[A-Za-z0-9_-]+`。既存のセッションは一意な先頭数文字でよい
+- セッションの id は AI の道具がそのセッションに付けたもの (Claude Code の `CLAUDE_CODE_SESSION_ID`、Codex の `CODEX_THREAD_ID` など)。本体はどの道具かを知らず、`-s` か `$PITBOARD_SESSION` だけを読む。道具に合わせて id を渡すのはアダプタ (Claude Code では `pitboard hook session-start`)。`-h` は id をパスから推測させない
+- id 全体を渡されて、その名前のボードが無ければ、id の先頭 (8 字以上) の名前のボードを探す (hook と同じ)。逆に先頭を渡されれば、上の先頭一致で id 全体の名前のボードに着く
 - viewer は `-s` を省くと、さかのぼっていちばん近い `.pitboard/` の中で、いちばん最近更新されたセッションを開く
 - `pitboard path` が、そのセッションの report.md のパスを出す (AI がそこを編集する)
 - `-s` はコマンドの直前か直後に書く (`pitboard -s abc path` / `pitboard path -s abc`)。それより後ろ (settle の TEXT など) の `-s` は文として残る
-- viewer に存在しないセッションを渡すと「セッション abx の報告はまだありません」と出す。viewer はセッションのディレクトリを作らない (作るのは `pitboard path`)
+- viewer に存在しないセッションを渡すと「セッション abx の報告はまだありません」と出す。viewer はセッションのディレクトリを作らない (作るのは `pitboard path`)。待つ間も上の探し方でボードを探し、できたら (名前が id 全体でも先頭でも) 切り替える
