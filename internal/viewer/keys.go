@@ -51,7 +51,11 @@ func (a *app) handle(k key) (quit bool) {
 	case "paste-start", "text":
 		return false // a paste is text, not keys
 	case "paste-end":
-		if a.canWrite() {
+		switch {
+		case !a.canWrite():
+		case a.onComments(): // no c on the comments screen
+			a.msg = "貼るのは書く欄を開いてから（m）"
+		default:
 			a.msg = "貼るのは書く欄を開いてから（m または c）"
 		}
 		return false
