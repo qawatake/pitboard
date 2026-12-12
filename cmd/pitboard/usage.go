@@ -25,7 +25,7 @@ type helpTopic struct {
 var topics = []helpTopic{
 	{"format", "every part and attribute, colors, ids, text rules; read when check reports a problem", formatText},
 	{"changes", "every line 'changes' prints (retract, edit, \"→ now:\"), \"AI の番\"; read when one arrives", changesText},
-	{"send", "wait in detail, PITBOARD_SEND (ghostty, herdr, tmux); read when a send does not reach you or the person asks how it does", sendText},
+	{"send", "wait in detail, PITBOARD_SEND (ghostty, rex, herdr, tmux); read when a send does not reach you or the person asks how it does", sendText},
 	{"hooks", "the Claude Code hooks (~/.claude/settings.json); read when the person wants them installed", hooksText},
 	{"browser", "pitboard serve; read when the person would rather see the board in a browser", browserText},
 	{"ime", "PITBOARD_IME_OFF; read when the person's input method composes the viewer's keys after a comment", imeText},
@@ -560,14 +560,17 @@ again. It is one of (case does not matter for the names):
            (two panes, nothing else in the tab). macOS asks once to let
            the viewer's terminal control Ghostty (System Settings >
            Privacy & Security > Automation): allow it.
+  rex      Rex with the AI and the viewer in one window (other blocks,
+           such as a shell, may sit beside them). Rex's Remote Control
+           (Settings > General) must be on.
   herdr    the AI runs inside herdr.
   COMMAND  anything else: a command run with sh -c (below; e.g. tmux).
 
   export PITBOARD_SEND=ghostty
 
 Unset, nothing is typed: the AI gets a send only through the hooks or
-'pitboard wait'. The browser board (pitboard serve) never types through
-ghostty.
+pitboard wait'. The browser board (pitboard serve) never types through
+ghostty or rex.
 
 For you (the AI): nothing the person does on the board reaches you until
 they send it: s on the board marks everything so far as sent (a "send" in
@@ -620,6 +623,14 @@ How each PITBOARD_SEND types:
            that pane's foreground program is claude or codex (also run by
            node, as an npm install does), never launches Ghostty, and
            never changes the frontmost app, window, tab or pane.
+  rex      into the one terminal block of the viewer's Rex window whose
+           foreground program is claude or codex (also run by node),
+           found from $REX_BLOCK on every send, with 'rex send' and then
+           'rex send-key enter'. Unlike the others, it does not type, and
+           leaves the send unsent for the person to send again with s,
+           while the AI waits in a dialog (Claude Code tells Rex it is
+           blocked) or, for Claude Code, while its input box holds a draft.
+           It never starts Rex (--autostart=false) nor changes the focus.
   herdr    'herdr agent prompt' to the agent whose session is SESSION
            (found with 'herdr agent list'; the viewer need not run inside
            herdr).
@@ -633,7 +644,7 @@ How each PITBOARD_SEND types:
   export PITBOARD_SEND='tmux set-buffer -- "$PITBOARD_MESSAGE" && tmux paste-buffer -p -d -t work:0.1 && tmux send-keys -t work:0.1 Enter'
 
 Each try is cut off after 5 seconds. Typing goes into your input box as
-it is: a draft the person left half-typed there is sent with it, and if a
+it is (rex checks first, as above): a draft the person left half-typed there is sent with it, and if a
 selection dialog is open, the text becomes its answer. If pasting works
 but Enter does not, the text stays in your input box and the send is also
 delivered the usual way (hook, 'wait' or 'changes'). The text is one line

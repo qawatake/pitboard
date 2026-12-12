@@ -33,3 +33,24 @@ func TestSendFromBrowserNeverTypesThroughGhostty(t *testing.T) {
 		t.Errorf("not left for the hook or wait: %q", lines)
 	}
 }
+
+// Nor through rex, for the same reason.
+func TestSendFromBrowserNeverTypesThroughRex(t *testing.T) {
+	f := setup(t)
+	var calls []string
+	page.UseSendTarget(t, page.SendTarget{Command: "rex", Rex: page.Rex{
+		Program: "/bin/rex",
+		Block:   "block:V",
+		Run: func(ctx context.Context, name string, args ...string) (string, error) {
+			calls = append(calls, name)
+			return "", nil
+		},
+	}})
+	f.st.Append(board.Event{Op: "thought", Text: "a"})
+	resp := f.req("POST", "/api/send", struct{}{}, nil)
+	var sr Result
+	json.NewDecoder(resp.Body).Decode(&sr)
+	if !sr.OK || !strings.Contains(sr.Message, "rex: ブラウザの board (pitboard serve) からは打ち込みません") || len(calls) != 0 {
+		t.Errorf("send %+v, calls %q", sr, calls)
+	}
+}

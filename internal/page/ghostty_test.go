@@ -211,7 +211,7 @@ func TestSendUnsetTypesNothing(t *testing.T) {
 	_, herdr := fakeHerdrFile(t)
 	target := SendTarget{Herdr: herdr, Ghostty: Ghostty{Run: f.run}}
 	b, msg := sendWith(t, target)
-	if !strings.Contains(msg, "viewer を動かすシェルで PITBOARD_SEND を ghostty / herdr / コマンドのどれかに設定して") || len(f.calls) != 0 {
+	if !strings.Contains(msg, "viewer を動かすシェルで PITBOARD_SEND を ghostty / rex / herdr / コマンドのどれかに設定して") || len(f.calls) != 0 {
 		t.Errorf("msg %q, calls %q", msg, f.calls)
 	}
 	if _, err := os.Stat(herdr + ".ran"); err == nil {

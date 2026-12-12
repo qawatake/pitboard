@@ -124,7 +124,7 @@ func TestSendNowhere(t *testing.T) {
 	st.Append(board.Event{Op: "thought", Text: "a"})
 	a := testApp(t, st)
 	a.handle(key{r: 's'})
-	if a.msg != "送りました。ただ AI が待っていないので、チャットで一言伝えてください。\n"+`viewer を動かすシェルで PITBOARD_SEND を ghostty / herdr / コマンドのどれかに設定して viewer を開き直すか、AI に pitboard wait を動かしてもらってください (pitboard help send の最初)` {
+	if a.msg != "送りました。ただ AI が待っていないので、チャットで一言伝えてください。\n"+`viewer を動かすシェルで PITBOARD_SEND を ghostty / rex / herdr / コマンドのどれかに設定して viewer を開き直すか、AI に pitboard wait を動かしてもらってください (pitboard help send の最初)` {
 		t.Errorf("msg %q", a.msg)
 	}
 	// The mark stays: the AI gets the thought from changes.
