@@ -152,8 +152,8 @@ func TestRexSend(t *testing.T) {
 		{"codex, no input box check", one, map[string]string{"block:A": `{"foreground":{"pid":9,"name":"codex","argv0":"codex"}}`}, `{"records":[]}`, "", "", false, ""},
 		{"other windows and blocks are not looked at", [][3]string{{"block:A", "window:W1", term}, {"block:X", "window:W2", term}, {"block:O", "window:W1", "com.superlogical.onboarding.onboarding"}},
 			claude, rexIdle, rexScreen(""), "", false, ""},
-		{"a block that cannot be read is passed over", [][3]string{{"block:G", "window:W1", term}, {"block:A", "window:W1", term}},
-			claude, rexIdle, rexScreen(""), "", false, ""},
+		{"a block that cannot be read stops it", [][3]string{{"block:G", "window:W1", term}, {"block:A", "window:W1", term}},
+			claude, rexIdle, rexScreen(""), "", false, "no such block: block:G"},
 		{"no other block", nil, nil, rexIdle, "", "", false, "同じ Rex の窓にほかの端末がありません"},
 		{"only a block that cannot be read", [][3]string{{"block:G", "window:W1", term}}, nil, rexIdle, "", "", false, "no such block: block:G"},
 		{"only a shell", [][3]string{{"block:B", "window:W1", term}},
@@ -161,7 +161,7 @@ func TestRexSend(t *testing.T) {
 		{"two agents", [][3]string{{"block:A", "window:W1", term}, {"block:B", "window:W1", term}},
 			map[string]string{"block:A": rexClaudeFg, "block:B": rexClaudeFg}, rexIdle, "", "", false, "AI が 2 個あり"},
 		{"dialog open", one, claude, `{"records":[{"state":"blocked","owner":{"pid":7}}]}`, rexScreen(""), "", false, "ダイアログ"},
-		{"a blocked record of a program gone", one, claude, `{"records":[{"state":"blocked","owner":{"pid":3}},{"state":"idle","owner":{"pid":7}}]}`, rexScreen(""), "", false, ""},
+		{"a blocked record of a program gone", one, claude, `{"records":[{"state":"blocked","owner":{"pid":3}},{"state":"blocked"},{"state":"idle","owner":{"pid":7}}]}`, rexScreen(""), "", false, ""},
 		{"draft left", one, claude, rexIdle, rexScreen("half &amp; more"), "", false, "書きかけ (「half & more」)"},
 		{"multi-line draft", one, claude, rexIdle, rexScreen("", "  second line", rexRule, rexStatus, rexInsert), "", false, "書きかけ (「second line」)"},
 		{"bash mode", one, claude, rexIdle, strings.Replace(rexScreen(""), "&#10095;&#160;", "! ", 1), "", false, "入力欄が見当たりません"},
@@ -269,6 +269,7 @@ func TestRexSendNotNowStaysUnsent(t *testing.T) {
 func TestRexSendNotNowInATurnIsRecorded(t *testing.T) {
 	for _, c := range []struct{ name, status, screen string }{
 		{"working with a draft", `{"records":[{"state":"working","owner":{"pid":7}}]}`, rexScreen("draft")},
+		{"no state with a draft", `{"records":[]}`, rexScreen("draft")},
 		{"dialog", `{"records":[{"state":"blocked","owner":{"pid":7}}]}`, rexScreen("")},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -303,5 +304,44 @@ func TestRexSendNotNowWithAWaiter(t *testing.T) {
 	}
 	if lines, _ := b.Store.Changes(); len(lines) != 1 {
 		t.Fatalf("not left for the waiter: %q", lines)
+	}
+}
+
+// Rex's rex comes before another rex on PATH.
+func TestRexProgramPrefersRexBinDir(t *testing.T) {
+	dir, path := t.TempDir(), t.TempDir()
+	for _, d := range []string{dir, path} {
+		if err := os.WriteFile(filepath.Join(d, "rex"), []byte("#!/bin/sh\n"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Setenv("REX_BIN_DIR", dir)
+	t.Setenv("PATH", path)
+	if got := rexProgram(); got != filepath.Join(dir, "rex") {
+		t.Fatalf("got %q", got)
+	}
+	t.Setenv("REX_BIN_DIR", "")
+	if got := rexProgram(); got != filepath.Join(path, "rex") {
+		t.Fatalf("without REX_BIN_DIR: got %q", got)
+	}
+}
+
+// A real capture of Claude Code in Rex (trimmed): its first line opens the
+// wrapper div, its last closes it.
+func TestClaudeBoxRealCapture(t *testing.T) {
+	capture := `<div style="font-family: monospace; white-space: pre;"><div style="display: inline;color: rgb(215, 119, 87);"> &#9616;</div>
+` + rexEarlier + `
+
+<div style="display: inline;color: rgb(102, 102, 102);">&#10043; Cogitated for 2s &#183; done 3:54 PM</div>
+
+` + rexRule + `
+&#10095;&#160;
+` + rexRule + `
+` + rexStatus + `
+` + rexInsert + `</div>
+`
+	in, ok := claudeBox(screenOf(capture, 9))
+	if !ok || in.draft != "" || !strings.Contains(in.footer, claudeInsert) {
+		t.Fatalf("got %+v %v", in, ok)
 	}
 }

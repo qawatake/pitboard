@@ -40,6 +40,9 @@ type Rex struct {
 // rex runs the rex CLI with args, never starting a Rex server.
 func (r Rex) rex(ctx context.Context, args ...string) (string, error) {
 	out, err := r.Run(ctx, r.Program, append([]string{"--autostart=false"}, args...)...)
+	if ctx.Err() != nil {
+		return "", fmt.Errorf("rex: Rex が %v のうちに答えませんでした", SendTimeout)
+	}
 	if err != nil {
 		return "", rexError(err)
 	}
@@ -107,8 +110,8 @@ type rexBlock struct {
 const rexFlavorTerminal = "com.superlogical.terminal."
 
 // target finds the one block in the viewer's Rex window whose foreground
-// program is an AI agent. A block that cannot be read (it may be closing)
-// is passed over; its error is told only when no agent is found.
+// program is an AI agent. A block that cannot be read stops it: it may be
+// a second agent, and typing into the one found could reach the wrong AI.
 func (r Rex) target(ctx context.Context) (rexBlock, error) {
 	out, err := r.rex(ctx, "block", "inspect", r.Block, "--json")
 	if err != nil {
@@ -158,13 +161,13 @@ func (r Rex) target(ctx context.Context) (rexBlock, error) {
 			others = append(others, fg.name)
 		}
 	}
+	if firstErr != nil {
+		return rexBlock{}, firstErr
+	}
 	switch len(agents) {
 	case 1:
 		return agents[0], nil
 	case 0:
-		if firstErr != nil {
-			return rexBlock{}, firstErr
-		}
 		if len(others) == 0 {
 			return rexBlock{}, errors.New("rex: viewer と同じ Rex の窓にほかの端末がありません。打ち込みませんでした。AI (claude / codex) を動かしている block と同じ窓で viewer を開いてください")
 		}
@@ -248,12 +251,14 @@ func (r Rex) checkReady(ctx context.Context, b rexBlock) error {
 		return fmt.Errorf("rex: rex block call program_status: 読めませんでした: %v", err)
 	}
 	// The agent's own records (a program that ran before may have left
-	// some): blocked if any is, working if any is.
-	var blocked, working bool
+	// some): blocked if any is, working if any is. With none, whether it
+	// is in a turn is not known.
+	var blocked, working, known bool
 	for _, rec := range st.Records {
-		if rec.Owner.PID != 0 && b.pid != 0 && rec.Owner.PID != b.pid {
+		if b.pid != 0 && rec.Owner.PID != b.pid {
 			continue
 		}
+		known = true
 		blocked = blocked || rec.State == "blocked"
 		working = working || rec.State == "working"
 	}
@@ -263,9 +268,10 @@ func (r Rex) checkReady(ctx context.Context, b rexBlock) error {
 	if b.agent != "claude" {
 		return nil
 	}
-	// stopped: the agent is not in a turn, so no hook of its will deliver
-	// the send; it is held back for the person to send again.
-	stopped := !working
+	// stopped: the agent is known to be out of a turn, so no hook of its
+	// will deliver the send; it is held back for the person to send again.
+	// Not known (no record): it is recorded, for a hook to deliver.
+	stopped := known && !working
 	out, err = r.rex(ctx, "block", "call", "-b", b.id, "size")
 	if err != nil {
 		return err
@@ -324,15 +330,16 @@ const claudeRule = "&#9472;&#9472;&#9472;&#9472;"
 const claudeInsert = "-- INSERT --"
 
 // claudeVim says whether Claude Code's settings put its input box in vim
-// mode: the editorMode of the first of settings.json and .claude.json
-// under $CLAUDE_CONFIG_DIR or ~/.claude, and ~/.claude.json, that sets it.
+// mode: the editorMode of the first that sets it of settings.json and
+// .claude.json in $CLAUDE_CONFIG_DIR, or without it, of
+// ~/.claude/settings.json and ~/.claude.json.
 func claudeVim() bool {
 	home, _ := os.UserHomeDir()
-	dir := os.Getenv("CLAUDE_CONFIG_DIR")
-	if dir == "" {
-		dir = filepath.Join(home, ".claude")
+	files := []string{filepath.Join(home, ".claude", "settings.json"), filepath.Join(home, ".claude.json")}
+	if dir := os.Getenv("CLAUDE_CONFIG_DIR"); dir != "" {
+		files = []string{filepath.Join(dir, "settings.json"), filepath.Join(dir, ".claude.json")}
 	}
-	for _, p := range []string{filepath.Join(dir, "settings.json"), filepath.Join(dir, ".claude.json"), filepath.Join(home, ".claude.json")} {
+	for _, p := range files {
 		b, err := os.ReadFile(p)
 		if err != nil {
 			continue

@@ -647,14 +647,14 @@ How each PITBOARD_SEND types:
 
   export PITBOARD_SEND='tmux set-buffer -- "$PITBOARD_MESSAGE" && tmux paste-buffer -p -d -t work:0.1 && tmux send-keys -t work:0.1 Enter'
 
-Each try is cut off after 5 seconds. Typing goes into your input box as
-it is (except with rex and Claude Code, above): a draft the person left
-half-typed there is sent with it, and if a selection dialog is open, the
-text becomes its answer. If pasting works
-but Enter does not, the text stays in your input box and the send is also
-delivered the usual way (hook, 'wait' or 'changes'). The text is one line
-because Claude Code shows a paste of 4 lines or more as pasted content,
-which the AI may not take as the person's own words. A send longer than
+Each try is cut off after 5 seconds (rex: Enter gets 2 more). Typing
+goes into your input box as it is (except with rex and Claude Code,
+above): a draft the person left half-typed there is sent with it, and if
+a selection dialog is open, the text becomes its answer. If pasting
+works but Enter does not, the text stays in your input box and the send
+is also delivered the usual way (hook, 'wait' or 'changes'). The text is
+one line because Claude Code shows a paste of 4 lines or more as pasted
+content, which the AI may not take as the person's own words. A send longer than
 about 700 characters reaches it so too: keep approvals short.
 `
 
