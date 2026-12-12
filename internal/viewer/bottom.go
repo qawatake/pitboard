@@ -54,6 +54,9 @@ func (a *app) msgRows(msg string, right text) []string {
 			st = cNeed
 		}
 	}
+	if strings.HasPrefix(msg, page.MsgHeldBack) {
+		st = cNeed
+	}
 	one := func(s string) text { return plainText(strings.Join(strings.Fields(s), " "), st) }
 	t := one(msg)
 	if t.width() <= a.room(0, right) {

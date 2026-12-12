@@ -134,9 +134,9 @@ AI のセッションの横のペインに置く報告の画面。
   無ければ `send` を追記せず、下の行に「未送信のものはありません」
 - 起こし方: (1) **`PITBOARD_SEND` があれば、送る中身を AI の端末に打ち込む** (待っているものがいても)。打ち込めたら、その中身は届いたもの (`seen` をその `send` まで進める) として、待っている Stop hook / `wait` は重ねて届けずに終わる。
   (2) `PITBOARD_SEND` が無く、**待っているもの (Stop hook か `pitboard wait`) がいれば何もしない** (それが終わって AI が起きる)。知らせは「送りました」。
-  (3) どちらも無ければ何も打ち込まず「送りました。ただ AI が待っていないので、チャットで一言伝えてください。」+「viewer を動かすシェルで PITBOARD_SEND を ghostty / herdr / コマンドのどれかに設定して viewer を開き直すか、AI に pitboard wait を動かしてもらってください (pitboard help send の最初)」。
-  herdr が PATH にあっても、`PITBOARD_SEND=herdr` でなければ使わない。`ghostty` `herdr` の名前は大文字小文字を問わない (`Ghostty` も `ghostty`)。
-  ブラウザの board (`pitboard serve`) は `ghostty` で打ち込まない (サーバーは全セッションの board を持つので、隣のペインはどのセッションの AI でもない)。「ghostty: ブラウザの board (pitboard serve) からは打ち込みません。…」として (2) / (3) に回す
+  (3) どちらも無ければ何も打ち込まず「送りました。ただ AI が待っていないので、チャットで一言伝えてください。」+「viewer を動かすシェルで PITBOARD_SEND を ghostty / rex / herdr / コマンドのどれかに設定して viewer を開き直すか、AI に pitboard wait を動かしてもらってください (pitboard help send の最初)」。
+  herdr が PATH にあっても、`PITBOARD_SEND=herdr` でなければ使わない。`ghostty` `rex` `herdr` の名前は大文字小文字を問わない (`Ghostty` も `ghostty`)。
+  ブラウザの board (`pitboard serve`) は `ghostty` `rex` で打ち込まない (サーバーは全セッションの board を持つので、隣のペインはどのセッションの AI でもない)。「ghostty: ブラウザの board (pitboard serve) からは打ち込みません。…」(rex なら頭が `rex:`) として (2) / (3) に回す
 - 待っているもの (Stop hook か `wait`) がいる (`.pitboard/<session>/waiting` の pid のプロセスが生きている) ときは、いちばん上の行の右端に薄く `AI 待機中` (`未送信` の左)。いないときは何も出さない。tick (0.5 秒) ごとに見直す
 - エディタの中では送らない (`enter` は書くだけ、`ctrl+s` は何もしない)。書き終えてから `s`
 - 案内の行 (いちばん下) に、未送信があるときだけ `s 送る` を `m 書く` の手前に出す (報告・コメントの画面で)。幅が狭くても `s 送る` `m 書く` `? キー` は最後まで残す
@@ -153,9 +153,19 @@ AI のセッションの横のペインに置く報告の画面。
     AI とは、コマンド行の 1 語目の名前 (ディレクトリと頭の `-` と `.js` などを除く) が `claude` か `codex`、または 1 語目が `node` `bun` `deno` で 2 語目がそれ (npm で入れた Claude Code は `node .../claude`)。
     Ghostty が動いていなければ (どちらの AppleScript も `tell` の前に `application "Ghostty" is running` で確かめる) 打ち込まず、Ghostty を起動もしない。
     `input text` (貼り付け) のあと `send key "enter"`。文は `on run argv` の引数で渡す (エスケープしない)。`activate` `focus` `select tab` など前面を変えるものは使わない
+  - `rex`: viewer の block (`$REX_BLOCK`、Rex が端末ごとに置く) を `rex block inspect --json` で引き、同じ session の `rex block ls --json` から同じ窓の端末の block (flavor が `com.superlogical.terminal.` で始まる) を並べる (送るたびに探し直す)。
+    それぞれの前面のプロセスを `rex block call -b <id> process` で見て、AI (argv0・起動したパス・名前のうち空でないもののどれかが `claude` か `codex`。`node` などなら `ps -o command=` の 2 語目) がちょうど 1 つの block に打ち込む。シェルなどほかの block が並んでいてもよい。読めない block (閉じかけなど) が 1 つでもあれば打ち込まない (それが 2 つ目の AI かもしれず、見つかった 1 つが違う AI でありうる)。
+    打ち込む前に、`rex block call -b <id> program_status` の records のうち、owner の pid が AI のプロセスのもののどれかが `blocked` なら打ち込まない (Claude Code は選択・許可のダイアログ中に blocked を Rex に知らせる。打ち込むとその答えになる。前に動いていたプログラムの record は見ない)。
+    AI が claude なら、`rex block call -b <id> size` の行数と `rex capture -b <id> --format=html` から、いまの画面 (capture の最後の行数ぶん。capture は scrollback から始まる) の入力欄を読む。入力欄は、横線の直下で `❯ ` で始まる最後の行から次の横線まで。その後ろは footer だけ (横線があればメニューなどが出ているとみて、入力欄なしとする)。薄い字 (opacity) の案内文「Try …」は書きかけではない。書きかけがあれば打ち込まない。入力欄が無ければ (bash の `!` のモード・メニューなど。打ち込むとコマンドやメニューの選択になる) 打ち込まない。
+    Claude Code の設定 `editorMode` が `vim` (`$CLAUDE_CONFIG_DIR` があればその `settings.json`・`.claude.json`、無ければ `~/.claude/settings.json`・`~/.claude.json` のうち、`editorMode` を持つ最初のもの) なら、入力欄の下の footer に `-- INSERT --` が無いとき (NORMAL モード) も打ち込まない (打ち込んだ文の `a` などがコマンドになり、頭が消える。実測)。codex の入力欄は見ない。
+    これらは人が直せば送れる。AI が turn の外 (AI の records があり、`working` も `blocked` も無い。records が無ければ分からないので記録する) で、待っているもの (Stop hook / `wait`) もいなければ、ほかに届けるものが無いので、`send` を記録せず未送信のまま残し、「送っていません。」(人待ちの色) +「<理由>。<直し方>してから、もう一度 s」を出す
+    (理由と直し方: 「AI の入力欄に書きかけ (「<頭 16 字>」) があります」「送るか消してから」/「AI の入力欄が見当たりません (! のモードやメニューなど)」「ふつうの入力欄に戻してから」/「AI の入力欄が vim の NORMAL モードです」「i で INSERT にしてから」)。
+    それ以外 (待っているものがいる・AI が作業中で次の hook が届けうる・ダイアログ中) は、ほかの打ち込めなかったときと同じく記録する (「送りました。打ち込めなかったので、待っている AI に届けます。」か「送りました。ただ AI を起こせなかったので、チャットで一言伝えてください。」+ 理由。ダイアログ中の理由は「AI がダイアログで答えを待っています」)。
+    `rex send -b <id> -- <文>` のあと `rex send-key -b <id> enter`。確かめで時間を使い、打ち切りまで 1 秒を切っていたら打ち込まない。Enter は文を入れた後なので、送る全体の打ち切りとは別に 2 秒の打ち切りで押す (文だけが入力欄に残らないように。そのため rex は最長で約 7 秒かかる)。rex が打ち切りまでに答えなければ「rex: Rex が 5s のうちに答えませんでした」。rex はいつも `--autostart=false` で呼び、Rex を起動しない。前面や focus は変えない。
+    rex は `$REX_BIN_DIR` (Rex が端末に置く) を先に、無ければ PATH から探す (PATH に別の rex がありうる)
   - `herdr`: `herdr agent list` の JSON (`result.agents[]`) から `agent_session.value` がセッション id と一致する agent を探し、`herdr agent prompt <pane_id> <文>` (シェルを通さない。viewer が herdr の外でも)
   - それ以外: `sh -c` で実行 (`PITBOARD_SESSION` と `PITBOARD_MESSAGE` を渡す)。exit 0 は打ち込めた (届いた) とみなし、hook / `wait` は重ねて届けない。打ち込めなかったら 0 以外で終えること (help send に書く)
-  - 知られている限界: 入力欄に人の書きかけがあれば一緒に送られる。選択のダイアログが開いていれば、その答えになる。貼り付けは成功して Enter が失敗したら、文は入力欄に残り、send はいつもどおりにも届く
+  - 知られている限界 (`rex` 以外。`rex` でも codex の書きかけ): 入力欄に人の書きかけがあれば一緒に送られる。選択のダイアログが開いていれば、その答えになる (`rex` は codex でも、codex が blocked を Rex に知らせれば防ぐ)。貼り付けは成功して Enter が失敗したら、文は入力欄に残り、send はいつもどおりにも届く
 - 画面の知らせの言葉: 記録の失敗はどれも「記録できませんでした: …」、操作の中の失敗は「できませんでした: …」、外のエディタを空で閉じたら「空だったので書きませんでした」(外のエディタの説明の行は「この線より上を pitboard に置きます。空のまま閉じると何もしません。」)
 - 起こせなくても `send` の記録は残す (待っているものがいればそれが届ける。AI が次に `changes` を呼んでも届く)。知らせは、待っているものがいれば「送りました。打ち込めなかったので、待っている AI に届けます。」+ 理由、いなければ「送りました。ただ AI を起こせなかったので、チャットで一言伝えてください。」+ 理由。
   この知らせだけは、1 行に入らなければ 2 行使う (1 行目にこの文、2 行目に理由。それぞれ入らなければ `…` で切る)。理由:
@@ -163,6 +173,7 @@ AI のセッションの横のペインに置く報告の画面。
   - herdr にこのセッションの agent がいない: 「herdr にこのセッション (<id の頭 8 字>) の AI がいません。AI を herdr の中で動かしてください」
   - ghostty: viewer の端末が見つからない・同じタブのほかの端末が 0 か 2 つ以上・前面が AI でない、のそれぞれに、何がそうで、どうすればよいかを添える。
     osascript の失敗には、許可が無い (-1743) ならシステム設定 > プライバシーとセキュリティ > オートメーション での許可を、打ち切りなら許可のダイアログを、それ以外は Ghostty (1.4 以降) が動いているかと許可を確かめるよう添える
+  - rex: rex が無い・viewer が Rex の外 (`$REX_BLOCK` が無い)・viewer の block が見つからない・同じ窓に端末が無い・AI がいない (いるものの名前を添える)・AI が 2 つ以上、のそれぞれに、何がそうで、どうすればよいかを添える。rex の失敗には、Rex が動いているかと Settings → General → Remote Control が on かを確かめるよう添える
   - 実行に失敗: 「送れませんでした: <理由>」(stderr の先頭 1 行を添える)
 - 5 秒で打ち切る。起こしている間は下の行に「送っています…」。成功したら「送りました」(wait が待っていたときと同じ)。結果の表示は次にキーが押されるまで残す
 - 起こしている最中に押されたキーは捨てる (何も出ていない画面に対して押されたものなので)

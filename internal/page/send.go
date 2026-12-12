@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -62,10 +63,20 @@ func (b *Board) Send(progress func(msg string)) (string, error) {
 	// Typed first, recorded after: until the send is recorded, no waiter
 	// delivers it, so it reaches the AI once.
 	var err error
-	if AdapterName(target.Command) == "ghostty" && b.Browser {
-		err = errGhosttyBrowser
+	if a := AdapterName(target.Command); (a == "ghostty" || a == "rex") && b.Browser {
+		err = fmt.Errorf("%s: %w", a, errBrowserAdapter)
 	} else {
 		err = deliver(target, b.Store.Session, TypedMessage(b.Store, typed))
+	}
+	var later errNotNow
+	if errors.As(err, &later) && later.stopped && b.Store.Waiter() == 0 {
+		// The person can lift it (a draft in the input box) and send
+		// again, and nothing else would deliver it now (the AI is not in a
+		// turn, so no hook fires, and no Stop hook or 'wait' waits):
+		// nothing is recorded, so what was to be sent stays unsent and s
+		// sends it once they have. Otherwise it is recorded below, and a
+		// waiter or the AI's next hook delivers it.
+		return MsgHeldBack + "\n" + later.what + "。" + later.fix + "、もう一度 s", nil
 	}
 	if err == nil {
 		_, rerr := b.Store.SendTyped(board.SendTime(), typed)
@@ -83,6 +94,23 @@ func (b *Board) Send(progress func(msg string)) (string, error) {
 	}
 	return "送りました。ただ AI を起こせなかったので、チャットで一言伝えてください。\n" + err.Error(), nil
 }
+
+// errNotNow is an adapter's refusal to type now that the person can lift
+// (a draft left in the input box, a dialog open): what is the case, fix
+// how to lift it ("…してから"), stopped whether the AI is out of a turn
+// (no hook of its would deliver the send). Stopped and with no waiter,
+// sending leaves what was to be sent unsent, so that they can send it
+// again once they have.
+type errNotNow struct {
+	what, fix string
+	stopped   bool
+}
+
+func (e errNotNow) Error() string { return e.what }
+
+// MsgHeldBack heads the message of a send left unsent (errNotNow): the
+// screens show it as needing the person.
+const MsgHeldBack = "送っていません。"
 
 // recordSend appends the send mark: what is above it is what the AI gets
 // from 'changes', whether or not it can be woken now.
@@ -106,26 +134,28 @@ var SendTimeout = 5 * time.Second
 
 // errNoTarget means there is no way to wake the AI: no $PITBOARD_SEND. Its
 // text says how to fix it, to the person.
-var errNoTarget = errors.New(`viewer を動かすシェルで PITBOARD_SEND を ghostty / herdr / コマンドのどれかに設定して viewer を開き直すか、AI に pitboard wait を動かしてもらってください (pitboard help send の最初)`)
+var errNoTarget = errors.New(`viewer を動かすシェルで PITBOARD_SEND を ghostty / rex / herdr / コマンドのどれかに設定して viewer を開き直すか、AI に pitboard wait を動かしてもらってください (pitboard help send の最初)`)
 
 // TypedMessage is what is typed into the AI's chat: one line (see
 // board.TypedLine).
 func TypedMessage(st *board.Store, typed board.Typed) string { return board.TypedLine(st, typed) }
 
-// errGhosttyBrowser: the browser's board (pitboard serve) never types
-// through ghostty. The server is one for every session, so the pane next
-// to it is no session's AI; what was sent goes by the hook or 'wait'.
-var errGhosttyBrowser = errors.New("ghostty: ブラウザの board (pitboard serve) からは打ち込みません。端末の viewer (pitboard view) から送ってください")
+// errBrowserAdapter: the browser's board (pitboard serve) never types
+// through ghostty or rex, which find the AI beside the viewer. The server
+// is one for every session, so the pane next to it is no session's AI;
+// what was sent goes by the hook or 'wait'.
+var errBrowserAdapter = errors.New("ブラウザの board (pitboard serve) からは打ち込みません。端末の viewer (pitboard view) から送ってください")
 
 // SendTarget is how sending types into the AI's terminal: Command is
-// $PITBOARD_SEND. "ghostty" and "herdr" name the built-in adapters (Ghostty
-// and Herdr say how they reach the program); anything else is run with sh
+// $PITBOARD_SEND. "ghostty", "rex" and "herdr" name the built-in adapters
+// (Ghostty, Rex and Herdr say how they reach the program); anything else is run with sh
 // -c, with $PITBOARD_SESSION and $PITBOARD_MESSAGE set. Empty: nothing is
 // typed.
 type SendTarget struct {
 	Command string
 	Herdr   string  // the herdr program ("herdr"); empty: not on PATH
 	Ghostty Ghostty // how "ghostty" reaches Ghostty
+	Rex     Rex     // how "rex" reaches Rex
 }
 
 // sendTarget gives where sending goes: $PITBOARD_SEND. Inside a test
@@ -145,6 +175,8 @@ var sendTarget = func() SendTarget {
 		}
 	case "ghostty":
 		t.Ghostty = Ghostty{Run: runOutput, PID: os.Getpid()}
+	case "rex":
+		t.Rex = Rex{Run: runOutput, Program: rexProgram(), Block: os.Getenv("REX_BLOCK"), ClaudeVim: claudeVim}
 	}
 	return t
 }
@@ -153,10 +185,26 @@ var sendTarget = func() SendTarget {
 // built-in adapters' names in any case ("Ghostty" is "ghostty").
 func AdapterName(v string) string {
 	v = strings.TrimSpace(v)
-	if l := strings.ToLower(v); l == "ghostty" || l == "herdr" {
+	if l := strings.ToLower(v); l == "ghostty" || l == "rex" || l == "herdr" {
 		return l
 	}
 	return v
+}
+
+// rexProgram is the rex CLI: in $REX_BIN_DIR (Rex sets it in its
+// terminals), or on PATH. Empty: not found.
+func rexProgram() string {
+	// Rex's own first: another program named rex may come first on PATH.
+	if d := os.Getenv("REX_BIN_DIR"); d != "" {
+		p := filepath.Join(d, "rex")
+		if fi, err := os.Stat(p); err == nil && !fi.IsDir() {
+			return p
+		}
+	}
+	if p, err := exec.LookPath("rex"); err == nil {
+		return p
+	}
+	return ""
 }
 
 // UseSendTarget makes sending go to target until t ends (for tests; not
@@ -178,6 +226,8 @@ func deliver(target SendTarget, session, msg string) error {
 		return errNoTarget
 	case "ghostty":
 		return target.Ghostty.send(ctx, msg)
+	case "rex":
+		return target.Rex.send(ctx, msg)
 	case "herdr":
 		herdr := target.Herdr
 		if herdr == "" {
