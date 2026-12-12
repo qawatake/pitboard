@@ -77,7 +77,7 @@ func (b *Board) sendByRadio(progress func(string)) (msg string, ok bool) {
 		return MsgHeldBack + "\nAI が打ち込みを受け取りませんでした (ダイアログやメニューが開いているかもしれません)。Enter は押していません。閉じてから、もう一度 s", true
 	case radio.ReplyCommand:
 		// Nothing typed: what was to be sent stays unsent for s.
-		return MsgHeldBack + "\nAI の入力欄が ! (shell) か / (コマンド) で始まっていて、board の文がそれにつながってしまいます。入力欄を空けてから、もう一度 s", true
+		return MsgHeldBack + "\nAI の入力欄が ! (shell) か / (コマンド) で始まっていて、board の文がそれにつながってしまいます。入力欄を ctrl+u か Enter で空けてから、もう一度 s", true
 	case radio.ReplyHeld:
 		return "AI の入力欄に打ちかけの文があります。空いたら radio が届けます", true
 	}

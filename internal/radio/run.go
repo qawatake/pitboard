@@ -145,10 +145,12 @@ func (t *term) input(r io.Reader) {
 	for {
 		n, err := r.Read(buf)
 		if n > 0 {
+			// Followed while holding the writer: keys that wait for a
+			// paste to end go in after its Enter, and count after it.
+			t.wmu.Lock()
 			t.mu.Lock()
 			t.lead.feed(buf[:n])
 			t.mu.Unlock()
-			t.wmu.Lock()
 			t.master.Write(buf[:n])
 			t.wmu.Unlock()
 		}
