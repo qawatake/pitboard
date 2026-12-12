@@ -20,26 +20,52 @@ import (
 // SendTyped records the send as delivered once it has been typed, so that
 // neither 'changes', a hook nor 'wait' delivers it again.
 
-// Preview is what 'changes' would print if the person sent now, and whether
-// any of it asks something of the AI (see NeedsAI). Nothing is recorded.
-func (s *Store) Preview() (lines []string, needsAI bool) {
-	evs := s.Events()
-	d := deliverable(evs, s.Seen(), noCut)
-	return compact(d, s.nodes(), s.imagePath), NeedsAI(d)
+// Typed is what a send made now would deliver, ready to type.
+type Typed struct {
+	Lines    []string // what 'changes' would print
+	Events   []int    // the numbers of the events it tells
+	NeedsAI  bool     // any of it asks something of the AI (see NeedsAI)
+	Thoughts bool     // it carries a thought (written, edited, taken back…): the AI settles those
 }
 
-// SendTyped records a send at time t whose content, lines (as Preview gave
-// them), has been typed into the AI's chat. If what the send delivers is
-// still lines, it is marked delivered, as 'changes' would mark it; if the
-// person did something meanwhile, it is not, and it goes as usual.
-// delivered says which.
-func (s *Store) SendTyped(t string, lines []string) (delivered bool, err error) {
+// Preview is what 'changes' would deliver if the person sent now. Nothing
+// is recorded.
+func (s *Store) Preview() Typed {
+	evs := s.Events()
+	d := deliverable(evs, s.Seen(), noCut)
+	t := Typed{Lines: compact(d, s.nodes(), s.imagePath), Events: numbers(d), NeedsAI: NeedsAI(d)}
+	for _, e := range d {
+		switch e.Op {
+		case "thought", "edit", "retract", "unretract":
+			t.Thoughts = true
+		}
+	}
+	return t
+}
+
+// numbers is the numbers of evs.
+func numbers(evs []Event) []int {
+	out := make([]int, len(evs))
+	for i, e := range evs {
+		out[i] = e.N
+	}
+	return out
+}
+
+// SendTyped records a send at time t whose content (typed, as Preview gave
+// it) has been typed into the AI's chat. If the send delivers the same
+// events, it is marked delivered, as 'changes' would mark it; if the person
+// did something meanwhile, it is not, and it goes as usual. delivered says
+// which. The events are compared, not the lines: the AI rewriting a title
+// in report.md while the text was being typed changes the lines, not what
+// was delivered.
+func (s *Store) SendTyped(t string, typed Typed) (delivered bool, err error) {
 	err = s.locked(func(file *os.File, evs []Event) error {
 		e := Event{Op: "send", T: t, N: 1}
 		if len(evs) > 0 {
 			e.N = evs[len(evs)-1].N + 1
 		}
-		now := compact(deliverable(evs, s.Seen(), e.N), s.nodes(), s.imagePath)
+		now := numbers(deliverable(evs, s.Seen(), e.N))
 		line, err := json.Marshal(e)
 		if err != nil {
 			return err
@@ -48,7 +74,7 @@ func (s *Store) SendTyped(t string, lines []string) (delivered bool, err error) 
 		if _, err := file.Write(append(line, '\n')); err != nil {
 			return err
 		}
-		if !slices.Equal(now, lines) {
+		if !slices.Equal(now, typed.Events) {
 			return nil
 		}
 		delivered = true
@@ -111,13 +137,16 @@ func NeedsAI(evs []Event) bool {
 
 // DeliveryMessage is how what 'changes' printed (lines) is told to the AI
 // outside 'changes' (by a hook, or typed into its chat): head, the lines,
-// the pointer to their meaning if needed, and how to settle.
-func DeliveryMessage(st *Store, head string, lines []string) string {
+// the pointer to their meaning if needed, and (settle) how to settle.
+func DeliveryMessage(st *Store, head string, lines []string, settle bool) string {
 	if h := ChangesHelp(lines); h != "" {
 		lines = append(slices.Clip(lines), h)
 	}
-	return head + "\n" + strings.Join(lines, "\n") + "\n" +
-		fmt.Sprintf("Settle each thought with \"pitboard -s %s settle N [--doing|--hold|--done] TEXT\" (several: --STATE N TEXT --STATE N TEXT ...) once you know what to do with it.", ShortSession(st))
+	msg := head + "\n" + strings.Join(lines, "\n")
+	if settle {
+		msg += "\n" + fmt.Sprintf("Settle each thought with \"pitboard -s %s settle N [--doing|--hold|--done] TEXT\" (several: --STATE N TEXT --STATE N TEXT ...) once you know what to do with it.", ShortSession(st))
+	}
+	return msg
 }
 
 // TypedHead is the first line of what is typed into the AI's chat.

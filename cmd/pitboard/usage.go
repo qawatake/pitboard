@@ -551,11 +551,29 @@ then for a thought 対応中 / 保留 / 対応済 (doing / hold / done).
 
 const sendText = `pitboard help send: how a send reaches you
 
-Nothing the person does on the board reaches you until they send it: s on
-the board marks everything so far as sent (a "send" in events.jsonl).
-'changes' (and the hooks) deliver only what comes before the latest send;
-what the person does after it waits for the next send. How you are woken,
-in order:
+For the person (setting it up): to have what you send on the board arrive
+in the AI's chat as your own message, set PITBOARD_SEND in the shell that
+runs the viewer (pitboard view), not in the AI's, then open the viewer
+again. It is one of (case does not matter for the names):
+
+  ghostty  Ghostty with the AI and the viewer side by side in one tab
+           (two panes, nothing else in the tab). macOS asks once to let
+           the viewer's terminal control Ghostty (System Settings >
+           Privacy & Security > Automation): allow it.
+  herdr    the AI runs inside herdr.
+  COMMAND  anything else: a command run with sh -c (below; e.g. tmux).
+
+  export PITBOARD_SEND=ghostty
+
+Unset, nothing is typed: the AI gets a send only through the hooks or
+'pitboard wait'. The browser board (pitboard serve) never types through
+ghostty.
+
+For you (the AI): nothing the person does on the board reaches you until
+they send it: s on the board marks everything so far as sent (a "send" in
+events.jsonl). 'changes' (and the hooks) deliver only what comes before
+the latest send; what the person does after it waits for the next send.
+How you are woken, in order:
 
 1. The hooks (pitboard help hooks), when installed: nothing for you to run.
 2. 'pitboard -s SESSION wait [--timeout DURATION]', when they are not.
@@ -568,16 +586,17 @@ in order:
 
      {stopHookNote}
 
-3. Typing into your chat, when the person has set $PITBOARD_SEND (below):
-   the viewer types what was sent into your terminal as a chat message,
-   also while a hook or 'wait' waits. It starts with:
+3. Typing into your chat, when the person has set $PITBOARD_SEND: the
+   viewer types what was sent into your terminal as a chat message, also
+   while a hook or 'wait' waits. It starts with:
 
      {typedHead}
 
-   followed by what 'changes' would print and how to settle. It is the
-   person's own message: act on it as you would on 'changes'. It counts
-   as delivered: 'changes' and the hooks do not give it again, a waiting
-   Stop hook ends quietly, and a waiting 'wait' ends printing only:
+   followed by what 'changes' would print (and, when it carries a
+   thought, how to settle). It is the person's own message: act on it as
+   you would on 'changes'. It counts as delivered: 'changes' and the hooks
+   do not give it again, a waiting Stop hook ends quietly, and a waiting
+   'wait' ends printing only:
 
      {deliveredNote}
 
@@ -588,19 +607,20 @@ N)"), leaving it to the first. If typing fails, the send is still recorded
 and the waiter (if any) delivers it; with no waiter, the person is asked to
 tell you in the chat. A send of only hide / unhide is not typed.
 
-$PITBOARD_SEND (unset: nothing is typed) names how the viewer types:
+How each PITBOARD_SEND types:
 
-  ghostty  into the other pane of the viewer's Ghostty tab (AI on one side,
-           viewer on the other; exactly two panes in the tab), through
-           Ghostty's AppleScript ('input text', then 'send key "enter"').
-           It types only when that pane's foreground program is claude or
-           codex, and never changes the frontmost app, window, tab or pane.
+  ghostty  into the other pane of the viewer's Ghostty tab, found by the
+           viewer's tty on every send, through Ghostty's AppleScript
+           ('input text', then 'send key "enter"'). It types only when
+           that pane's foreground program is claude or codex, and never
+           changes the frontmost app, window, tab or pane.
   herdr    'herdr agent prompt' to the agent whose session is SESSION
            (found with 'herdr agent list'; the viewer need not run inside
            herdr).
-  other    a command run with sh -c, given $PITBOARD_SESSION and
-           $PITBOARD_MESSAGE (several lines). An example for tmux, pasting
-           it (so the lines stay one message) then pressing Enter:
+  COMMAND  run with sh -c, given $PITBOARD_SESSION and $PITBOARD_MESSAGE
+           (several lines). An example for tmux, pasting it (so the lines
+           stay one message) then pressing Enter; work:0.1 is the AI's
+           pane, as 'tmux display -p "#S:#I.#P"' prints it there:
 
   export PITBOARD_SEND='tmux set-buffer -- "$PITBOARD_MESSAGE" && tmux paste-buffer -p -d -t work:0.1 && tmux send-keys -t work:0.1 Enter'
 

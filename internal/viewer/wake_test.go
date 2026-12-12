@@ -87,7 +87,7 @@ func TestSendThroughHerdr(t *testing.T) {
 		t.Fatalf("msg %q", a.msg)
 	}
 	b, _ := os.ReadFile(prompted)
-	want := "w1:p2\n" + page.TypedMessage(st, []string{"thought 1: a", "hide (1): x"}) + "\n"
+	want := "w1:p2\n" + page.TypedMessage(st, board.Typed{Lines: []string{"thought 1: a", "hide (1): x"}, Thoughts: true}) + "\n"
 	if string(b) != want {
 		t.Errorf("prompted %q, want %q", b, want)
 	}
@@ -124,7 +124,7 @@ func TestSendNowhere(t *testing.T) {
 	st.Append(board.Event{Op: "thought", Text: "a"})
 	a := testApp(t, st)
 	a.handle(key{r: 's'})
-	if a.msg != "送りました。ただ AI が待っていないので、チャットで一言伝えてください。\n"+`AI に pitboard wait を動かしてもらうか、PITBOARD_SEND を設定してください (pitboard help send)` {
+	if a.msg != "送りました。ただ AI が待っていないので、チャットで一言伝えてください。\n"+`viewer を動かすシェルで PITBOARD_SEND を ghostty / herdr / コマンドのどれかに設定して viewer を開き直すか、AI に pitboard wait を動かしてもらってください (pitboard help send の最初)` {
 		t.Errorf("msg %q", a.msg)
 	}
 	// The mark stays: the AI gets the thought from changes.
@@ -133,7 +133,7 @@ func TestSendNowhere(t *testing.T) {
 	}
 	// Wrapped, never cut: how to fix it can be read at any width.
 	a.t.w = 50
-	if b := plainLines(a.bottom()); strings.Contains(b, "…") || !strings.HasSuffix(b, "help send)") {
+	if b := plainLines(a.bottom()); strings.Contains(b, "…") || !strings.HasSuffix(b, "help send の最初)") {
 		t.Errorf("failure message lines: %q", b)
 	}
 }
@@ -162,7 +162,7 @@ func TestSendCommand(t *testing.T) {
 		t.Fatalf("enter then s must write and send: %+v", st.Events())
 	}
 	b, _ := os.ReadFile(out)
-	if string(b) != "s1|"+page.TypedMessage(st, []string{"thought 1: 思いつき"}) {
+	if string(b) != "s1|"+page.TypedMessage(st, board.Typed{Lines: []string{"thought 1: 思いつき"}, Thoughts: true}) {
 		t.Errorf("PITBOARD_SEND got %q", b)
 	}
 	if a.msg != "送りました" {

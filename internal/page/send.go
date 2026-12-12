@@ -47,8 +47,8 @@ func (b *Board) Send(progress func(msg string)) (string, error) {
 		}
 		return "送りました。ただ AI が待っていないので、チャットで一言伝えてください。\n" + errNoTarget.Error(), nil
 	}
-	lines, needsAI := b.Store.Preview()
-	if !needsAI || len(lines) == 0 {
+	typed := b.Store.Preview()
+	if !typed.NeedsAI || len(typed.Lines) == 0 {
 		// Only hide / unhide: nothing to wake the AI for. They go with the
 		// next delivery, as the Stop hook leaves them.
 		if err := b.recordSend(); err != nil {
@@ -61,9 +61,14 @@ func (b *Board) Send(progress func(msg string)) (string, error) {
 	}
 	// Typed first, recorded after: until the send is recorded, no waiter
 	// delivers it, so it reaches the AI once.
-	err := deliver(target, b.Store.Session, TypedMessage(b.Store, lines))
+	var err error
+	if target.Command == "ghostty" && b.Browser {
+		err = errGhosttyBrowser
+	} else {
+		err = deliver(target, b.Store.Session, TypedMessage(b.Store, typed))
+	}
 	if err == nil {
-		_, rerr := b.Store.SendTyped(board.SendTime(), lines)
+		_, rerr := b.Store.SendTyped(board.SendTime(), typed)
 		b.Load()
 		if rerr != nil {
 			return "", fmt.Errorf("打ち込みましたが、送ったことを記録できませんでした: %w", rerr)
@@ -100,14 +105,20 @@ func (b *Board) recordSend() error {
 var SendTimeout = 5 * time.Second
 
 // errNoTarget means there is no way to wake the AI: no $PITBOARD_SEND. Its
-// text says how to fix it.
-var errNoTarget = errors.New(`AI に pitboard wait を動かしてもらうか、PITBOARD_SEND を設定してください (pitboard help send)`)
+// text says how to fix it, to the person.
+var errNoTarget = errors.New(`viewer を動かすシェルで PITBOARD_SEND を ghostty / herdr / コマンドのどれかに設定して viewer を開き直すか、AI に pitboard wait を動かしてもらってください (pitboard help send の最初)`)
 
-// TypedMessage is what is typed into the AI's chat: what 'changes' printed
-// (lines) under a first line saying it comes from the board.
-func TypedMessage(st *board.Store, lines []string) string {
-	return board.DeliveryMessage(st, board.TypedHead, lines)
+// TypedMessage is what is typed into the AI's chat: what 'changes' would
+// print under a first line saying it comes from the board, and how to
+// settle only when it carries a thought (an answer needs no settling).
+func TypedMessage(st *board.Store, typed board.Typed) string {
+	return board.DeliveryMessage(st, board.TypedHead, typed.Lines, typed.Thoughts)
 }
+
+// errGhosttyBrowser: the browser's board (pitboard serve) never types
+// through ghostty. The server is one for every session, so the pane next
+// to it is no session's AI; what was sent goes by the hook or 'wait'.
+var errGhosttyBrowser = errors.New("ghostty: ブラウザの board (pitboard serve) からは打ち込みません。端末の viewer (pitboard view) から送ってください")
 
 // SendTarget is how sending types into the AI's terminal: Command is
 // $PITBOARD_SEND. "ghostty" and "herdr" name the built-in adapters (Ghostty
@@ -129,7 +140,7 @@ var sendTarget = func() SendTarget {
 	if testing.Testing() {
 		return SendTarget{}
 	}
-	t := SendTarget{Command: strings.TrimSpace(os.Getenv("PITBOARD_SEND"))}
+	t := SendTarget{Command: AdapterName(os.Getenv("PITBOARD_SEND"))}
 	switch t.Command {
 	case "herdr":
 		if p, err := exec.LookPath("herdr"); err == nil {
@@ -139,6 +150,16 @@ var sendTarget = func() SendTarget {
 		t.Ghostty = Ghostty{Run: runOutput, PID: os.Getpid()}
 	}
 	return t
+}
+
+// AdapterName is $PITBOARD_SEND as sending reads it: trimmed, and the
+// built-in adapters' names in any case ("Ghostty" is "ghostty").
+func AdapterName(v string) string {
+	v = strings.TrimSpace(v)
+	if l := strings.ToLower(v); l == "ghostty" || l == "herdr" {
+		return l
+	}
+	return v
 }
 
 // UseSendTarget makes sending go to target until t ends (for tests; not
@@ -155,7 +176,7 @@ func UseSendTarget(t testing.TB, target SendTarget) {
 func deliver(target SendTarget, session, msg string) error {
 	ctx, cancel := context.WithTimeout(context.Background(), SendTimeout)
 	defer cancel()
-	switch target.Command {
+	switch AdapterName(target.Command) {
 	case "":
 		return errNoTarget
 	case "ghostty":

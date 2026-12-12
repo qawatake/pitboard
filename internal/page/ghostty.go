@@ -98,9 +98,23 @@ func (g Ghostty) send(ctx context.Context, msg string) error {
 		return err
 	}
 	if _, err := g.Run(ctx, "osascript", osascriptArgs(ghosttyType, id, msg)...); err != nil {
-		return fmt.Errorf("送れませんでした: %w", err)
+		return osascriptError(err)
 	}
 	return nil
+}
+
+// osascriptError is err from osascript, with what the person can do: most
+// often macOS has not let the terminal the viewer runs in control Ghostty
+// (Automation, error -1743), or Ghostty is too old for its AppleScript.
+func osascriptError(err error) error {
+	s := err.Error()
+	switch {
+	case strings.Contains(s, "-1743") || strings.Contains(s, "Not authorized") || strings.Contains(s, "not allowed"):
+		return fmt.Errorf("ghostty: Ghostty を操作する許可がありません。システム設定 > プライバシーとセキュリティ > オートメーション で、viewer を動かしている端末 (Ghostty) に Ghostty の操作を許可してください (%v)", err)
+	case strings.Contains(s, "打ち切りました"):
+		return fmt.Errorf("ghostty: %v。許可を求めるダイアログが出ていれば許可してください", err)
+	}
+	return fmt.Errorf("ghostty: Ghostty を操作できませんでした (%v)。AppleScript を持つ Ghostty (1.4 以降) が動いているか、システム設定 > プライバシーとセキュリティ > オートメーション で viewer の端末に Ghostty の操作が許可されているかを確かめてください", err)
 }
 
 // ownTTY is the viewer's controlling terminal, as a path (/dev/ttys003).
@@ -124,7 +138,7 @@ func (g Ghostty) ownTTY(ctx context.Context) (string, error) {
 func (g Ghostty) target(ctx context.Context, own string) (id, tty string, err error) {
 	out, err := g.Run(ctx, "osascript", osascriptArgs(ghosttyFind, own)...)
 	if err != nil {
-		return "", "", fmt.Errorf("送れませんでした: %w", err)
+		return "", "", osascriptError(err)
 	}
 	lines := strings.Split(strings.TrimSpace(strings.ReplaceAll(out, "\r", "\n")), "\n")
 	switch strings.TrimSpace(lines[0]) {
@@ -171,7 +185,7 @@ func (g Ghostty) checkAgent(ctx context.Context, tty string) error {
 		fg = append(fg, name)
 	}
 	if len(fg) == 0 {
-		return fmt.Errorf("ghostty: 隣のペイン (%s) で AI が動いていません。打ち込みませんでした", tty)
+		return fmt.Errorf("ghostty: 隣のペイン (%s) で AI が動いていません。打ち込みませんでした。AI (claude / codex) を動かしているペインの隣で viewer を開いてください", tty)
 	}
-	return fmt.Errorf("ghostty: 隣のペイン (%s) で動いているのは AI ではなく %s です。打ち込みませんでした", tty, strings.Join(fg, ", "))
+	return fmt.Errorf("ghostty: 隣のペイン (%s) で動いているのは AI ではなく %s です。打ち込みませんでした。AI (claude / codex) を動かしているペインの隣で viewer を開いてください", tty, strings.Join(fg, ", "))
 }

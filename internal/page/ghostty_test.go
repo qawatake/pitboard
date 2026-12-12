@@ -32,6 +32,9 @@ func (f *fakeGhostty) run(ctx context.Context, name string, args ...string) (str
 	f.calls = append(f.calls, append([]string{name}, args...))
 	switch {
 	case name == "ps" && slices.Contains(args, "-p"):
+		if !slices.Contains(args, "42") { // the viewer's own pid
+			return "", errors.New("ps for another process")
+		}
 		return "ttys001\n", nil
 	case name == "ps" && slices.Contains(args, "-t"):
 		return f.fg, nil
@@ -199,7 +202,7 @@ func TestSendUnsetTypesNothing(t *testing.T) {
 	_, herdr := fakeHerdrFile(t)
 	target := SendTarget{Herdr: herdr, Ghostty: Ghostty{Run: f.run}}
 	b, msg := sendWith(t, target)
-	if !strings.Contains(msg, "PITBOARD_SEND を設定してください") || len(f.calls) != 0 {
+	if !strings.Contains(msg, "viewer を動かすシェルで PITBOARD_SEND を ghostty / herdr / コマンドのどれかに設定して") || len(f.calls) != 0 {
 		t.Errorf("msg %q, calls %q", msg, f.calls)
 	}
 	if _, err := os.Stat(herdr + ".ran"); err == nil {
@@ -316,5 +319,59 @@ func TestSendTypingFailsWaitDelivers(t *testing.T) {
 	}
 	if !strings.Contains(buf.String(), "まだ？") {
 		t.Errorf("wait printed %q", buf.String())
+	}
+}
+
+// The built-in adapters are named in any case.
+func TestAdapterNameAnyCase(t *testing.T) {
+	for in, want := range map[string]string{"Ghostty": "ghostty", " GHOSTTY ": "ghostty", "HERDR": "herdr", "Herdr": "herdr", "tmux send-keys X": "tmux send-keys X", "": ""} {
+		if got := AdapterName(in); got != want {
+			t.Errorf("%q: %q", in, got)
+		}
+	}
+	f := &fakeGhostty{tab: "found\nT2\t/dev/ttys002\n", fg: claudeFg}
+	target := f.target()
+	target.Command = "Ghostty"
+	if _, msg := sendWith(t, target); msg != "送りました" || len(f.typed) != 1 {
+		t.Errorf("Ghostty: %q, typed %q", msg, f.typed)
+	}
+	_, herdr := fakeHerdrFile(t)
+	sendWith(t, SendTarget{Command: "HERDR", Herdr: herdr})
+	if _, err := os.Stat(herdr + ".ran"); err != nil {
+		t.Error("HERDR did not run herdr")
+	}
+}
+
+// osascript failing says what the person can do.
+func TestGhosttyOsascriptErrors(t *testing.T) {
+	for _, c := range []struct{ err, want string }{
+		{"osascript: exit status 1: execution error: Not authorized to send Apple events to Ghostty. (-1743)", "オートメーション で、viewer を動かしている端末 (Ghostty) に Ghostty の操作を許可してください"},
+		{"osascript: exit status 1: syntax error: Expected end of line (-2741)", "Ghostty (1.4 以降) が動いているか"},
+		{"osascript: 5s で打ち切りました", "許可を求めるダイアログが出ていれば許可してください"},
+	} {
+		run := func(ctx context.Context, name string, args ...string) (string, error) {
+			if name == "ps" {
+				return "ttys001\n", nil
+			}
+			return "", errors.New(c.err)
+		}
+		_, msg := sendWith(t, SendTarget{Command: "ghostty", Ghostty: Ghostty{Run: run}})
+		if !strings.Contains(msg, c.want) || !strings.Contains(msg, c.err) {
+			t.Errorf("%q: %q", c.err, msg)
+		}
+	}
+}
+
+// A send of answers only is typed without the settle line (nothing to settle).
+func TestTypedAnswerHasNoSettleLine(t *testing.T) {
+	f := &fakeGhostty{tab: "found\nT2\t/dev/ttys002\n", fg: claudeFg}
+	UseSendTarget(t, f.target())
+	b := open(t, src)
+	b.Store.Append(board.Event{Op: "react", ID: "q", Value: "a"})
+	if msg, err := b.Send(nil); err != nil || msg != "送りました" || len(f.typed) != 1 {
+		t.Fatalf("msg %q %v, typed %q", msg, err, f.typed)
+	}
+	if typed := f.typed[0][1]; strings.Contains(typed, "Settle") || !strings.HasPrefix(typed, "pitboard (from the board):\n") {
+		t.Errorf("typed %q", typed)
 	}
 }

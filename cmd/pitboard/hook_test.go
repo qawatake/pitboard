@@ -253,8 +253,7 @@ func TestStopHookEndsQuietlyOnTypedSend(t *testing.T) {
 	}()
 	waitFor(t, "the hook to wait", func() bool { return st.Waiter() == os.Getpid() })
 	st.Append(board.Event{Op: "thought", Text: "typed"})
-	lines, _ := st.Preview()
-	if ok, err := st.SendTyped(board.SendTime(), lines); !ok || err != nil {
+	if ok, err := st.SendTyped(board.SendTime(), st.Preview()); !ok || err != nil {
 		t.Fatalf("send typed: %v %v", ok, err)
 	}
 	select {
