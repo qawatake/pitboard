@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"io"
 	"os"
+	"strings"
 	"testing"
 	"time"
 )
@@ -34,9 +35,15 @@ func TestEchoedFolded(t *testing.T) {
 		"\x1b[2K❯ [Pasted text #1 +12 lines]",                            // Claude Code
 	} {
 		tm := &term{echo: bytes.NewBufferString(screen)}
-		if !tm.echoed([]string{"[board]", "LONGEND"}, 0) {
+		if !tm.echoed([]string{"[board]", "LONGEND"}, 1484, 0) {
 			t.Errorf("a long paste folded as %q not taken for the echo", screen)
 		}
+	}
+	// A dialog redraws the person's own long paste, folded before: not
+	// the board's line.
+	tm := &term{echo: bytes.NewBufferString("\x1b[2K 1. Yes [Pasted Content 3020 chars]")}
+	if tm.echoed([]string{"[board]", "LONGEND"}, 1484, 0) {
+		t.Error("another paste's fold taken for the echo")
 	}
 }
 
@@ -108,18 +115,42 @@ func TestAgentOf(t *testing.T) {
 }
 
 func TestAgentsIn(t *testing.T) {
+	sh, native := func(n string) proc { return proc{name: n} }, func(n string) proc { return proc{name: n} }
+	script := func(n string) proc { return proc{name: n, script: true} }
 	for _, tc := range []struct {
-		progs []string
+		progs []proc
 		want  int
 	}{
-		{[]string{"zsh", "codex"}, 1},
-		{[]string{"zsh", "codex", "codex"}, 1},           // npm's codex runs the native one
-		{[]string{"zsh", "codex", "zsh", "codex"}, 2},    // codex started from the AI's shell
-		{[]string{"bash", "claude", "zsh", "claude"}, 2}, // claude -p from the AI's shell
-		{[]string{"bash", "claude", "npx"}, 1},
+		{[]proc{sh("zsh"), native("codex")}, 1},
+		{[]proc{sh("zsh"), native("codex"), script("codex")}, 1},               // npm's codex runs the native one
+		{[]proc{native("codex"), native("codex")}, 2},                          // codex exec run straight by the AI
+		{[]proc{sh("zsh"), script("codex"), native("codex")}, 2},               // npm's codex run straight by the AI
+		{[]proc{sh("zsh"), native("codex"), sh("zsh"), native("codex")}, 2},    // codex started from the AI's shell
+		{[]proc{sh("bash"), script("claude"), sh("zsh"), script("claude")}, 2}, // claude -p from the AI's shell
+		{[]proc{sh("bash"), script("claude"), sh("npx")}, 1},
 	} {
 		if got := agentsIn(tc.progs); got != tc.want {
-			t.Errorf("agentsIn(%q) = %d, want %d", tc.progs, got, tc.want)
+			t.Errorf("agentsIn(%v) = %d, want %d", tc.progs, got, tc.want)
+		}
+	}
+}
+
+func TestIsLinkCommand(t *testing.T) {
+	for _, tc := range []struct {
+		cmd  string
+		want bool
+	}{
+		{"pitboard -s 01a26b4f link", true},
+		{"/opt/bin/pitboard link -s 01a26b4f", true},
+		{"pitboard -s=01a26b4f link", true},
+		{"pitboard link", true}, // the session from $PITBOARD_SESSION
+		{"pitboard -s 01a26b4f-c347-7a9e link", true},
+		{"pitboard -s ffff0000 link", false}, // another board's link
+		{"pitboard -s 01a26b4f path", false},
+		{"sh -c pitboard link", false},
+	} {
+		if got := isLinkCommand(strings.Fields(tc.cmd), "01a26b4f"); got != tc.want {
+			t.Errorf("isLinkCommand(%q) = %v, want %v", tc.cmd, got, tc.want)
 		}
 	}
 }

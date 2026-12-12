@@ -230,7 +230,7 @@ func TestLinkThroughFile(t *testing.T) {
 	from := peer{}
 	stop := make(chan struct{})
 	defer close(stop)
-	go s.watchLinks(linkDir(sock), func(pid int) peer { asked = append(asked, pid); return from }, stop)
+	go s.watchLinks(linkDir(sock), func(pid int, _ string) peer { asked = append(asked, pid); return from }, stop)
 
 	orig := dial
 	dial = func(string, time.Duration) (net.Conn, error) {
@@ -277,5 +277,52 @@ func TestLinkFileNeedsANewerRadio(t *testing.T) {
 	defer func() { dial = orig }()
 	if err := Link(sock, st.Dir); err == nil || !strings.Contains(err.Error(), "newer pitboard") {
 		t.Fatalf("link to a radio without a link directory: %v", err)
+	}
+}
+
+// TestLinkThroughFileOverStaleRadio: from the sandbox, Link cannot tell
+// whether the radio the board was linked to still runs; the radio tells.
+func TestLinkThroughFileOverStaleRadio(t *testing.T) {
+	st := newBoard(t)
+	dir := shortTemp(t)
+	sock := filepath.Join(dir, "r.sock")
+	ln, err := net.Listen("unix", sock)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ln.Close()
+	os.Mkdir(linkDir(sock), 0o700)
+	s := newStation(func(string) error { return nil }, func(net.Conn) peer { return peer{} })
+	s.sock = sock
+	stop := make(chan struct{})
+	defer close(stop)
+	go s.watchLinks(linkDir(sock), func(int, string) peer { return peer{inside: true} }, stop)
+	orig := dial
+	dial = func(p string, d time.Duration) (net.Conn, error) {
+		return nil, &net.OpError{Op: "dial", Net: "unix", Err: os.NewSyscallError("connect", syscall.EPERM)}
+	}
+	defer func() { dial = orig }()
+
+	// A radio killed with -9 left its socket file and the board's link.
+	stale := filepath.Join(dir, "stale.sock")
+	os.WriteFile(stale, nil, 0o600)
+	os.WriteFile(filepath.Join(st.Dir, linkFile), []byte(stale+"\n"), 0o600)
+	if err := Link(sock, st.Dir); err != nil {
+		t.Fatalf("link over a radio that has ended: %v", err)
+	}
+
+	// Another radio still running: the radio refuses.
+	other := filepath.Join(dir, "o.sock")
+	oln, err := net.Listen("unix", other)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer oln.Close()
+	os.WriteFile(filepath.Join(st.Dir, linkFile), []byte(other+"\n"), 0o600)
+	if err := Link(sock, st.Dir); err == nil || !strings.Contains(err.Error(), "another radio") {
+		t.Fatalf("link over a radio still running: %v", err)
+	}
+	if Socket(st.Dir) != other {
+		t.Error("a refused link changed the board's link")
 	}
 }

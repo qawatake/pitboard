@@ -11,7 +11,7 @@
 ## 守り
 
 - **link できるのは radio が起こした AI だけ**: 頼んだプロセスの親をたどって radio の子 (AI) に着くか、同じ session・端末にいるか。外のシェルからの link は断る (`only the AI this radio runs can link a board`)
-- **AI が起こした別の agent の link は断る**: 親をたどる途中に agent (`claude` `codex`) が 2 つあれば、AI が自分のシェルから起こした agent (`claude -p` など) なので、そのボードは AI のものではない。ただし同じ名前の agent がそのまま続くのは 1 つと数える (npm 版の `codex` は node のスクリプトが native の `codex` を起こす)。間にシェルが入れば 2 つ
+- **AI が起こした別の agent の link は断る**: 親をたどる途中に agent (`claude` `codex`) が 2 つあれば、AI が自分のシェルから起こした agent (`claude -p` など) なので、そのボードは AI のものではない。ただし、agent の node のスクリプトが同じ名前の native の agent をそのまま起こしているのは 1 つと数える (npm 版の `codex` は node の `codex` が native の `codex` を起こす)。native の agent が別の agent を直に起こしたとき (`codex exec`) や、間にシェルが入るときは 2 つ
 - **deliver できるのは AI の外だけ**: AI が自分の発言を人の発言として打ち込ませないよう、AI の中から (と、たどれないものから) の deliver は断る
 - **打ち込むのは link されたボードに人が送ったものだけ**
 
@@ -68,7 +68,7 @@ sequenceDiagram
     L--xR: socket への接続は sandbox が止める (EPERM)
     L->>Q: <pid>-<時刻>.req に「link <dir>」と自分の pid を書く
     R->>Q: 読んで消す
-    R->>R: pid が pitboard link で、自分の AI の子孫か確かめる → board = dir
+    R->>R: ボードが別の生きた radio に結ばれていないか、pid が<br/>そのボードの pitboard link で、自分の AI の子孫か確かめる → board = dir
     R->>Q: <pid>-<時刻>.reply に返事を書く (ok / 断り)
     L->>Q: 返事を読み、消す
     L->>B: radio ファイルに sock を書く
@@ -82,8 +82,8 @@ sequenceDiagram
 - `link` は socket への接続が EPERM・EACCES で止められたときだけファイルに回る。radio がいない (ENOENT・ECONNREFUSED) ときは回らない。置き場が無い (古い radio) ときは、新しい pitboard で radio を起こし直すよう言う
 - 置き場で受けるのは `link` だけ。`deliver` は AI の外から socket で来るので、ファイルでは受けない
 - 返事は 5 秒待つ (socket と同じ)。radio は 50ms ごとに置き場を見る
-- ボードが別の radio に結ばれていないかの確かめ (`radio` ファイルの socket が生きているか) も、sandbox の中では接続できない。止められたら、socket のファイルがあれば生きているとみなす
-- **守りの差**: socket では相手の pid をカーネルが教える (`LOCAL_PEERPID`)。ファイルでは pid は自己申告なので、radio は「その pid が `pitboard … link` を動かしていて、自分の AI の子孫か」を確かめる。それでも、同じ uid で sandbox の外にいるプロセスは、本物の link が待っている間に同じ pid を名乗れる。ただ、そういうプロセスは今でもボードの `events.jsonl` を書いて viewer の外から deliver を頼めるので、守れる範囲は socket のときと実質変わらない
+- ボードが別の radio に結ばれていないかの確かめ (`radio` ファイルの socket が生きているか) も、sandbox の中では接続できず分からない。そのときは link が確かめず、置き場で頼みを受けた radio (sandbox の外) が確かめる。socket のファイルがあるかで見ないのは、`kill -9` で終わった radio はファイルを残すため
+- **守りの差**: socket では相手の pid をカーネルが教える (`LOCAL_PEERPID`)。ファイルでは pid は自己申告なので、radio は「その pid が `pitboard … link` を動かしていて、`-s` があれば頼まれたボードのもので、自分の AI の子孫か」を確かめる。`-s` を見るのは、AI が起こした別の agent が、AI の link が待っている間にその pid を名乗って自分のボードを link させるのを防ぐため (`$PITBOARD_SESSION` で `-s` を省いた link は見られない)。それでも、同じ uid で sandbox の外にいるプロセスは、本物の link が待っている間に同じ pid を名乗れる。ただ、そういうプロセスは今でもボードの `events.jsonl` を書いて viewer の外から deliver を頼めるので、守れる範囲は socket のときと実質変わらない
 - **id**: AI のツールがくれる id (`$CODEX_THREAD_ID`) のまま。`codex resume --last --no-daemon` で同じ会話に戻ったら、同じボードを link し直す
 
 ## 打ち込み: Claude Code と Codex の違い

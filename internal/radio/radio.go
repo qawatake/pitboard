@@ -79,9 +79,12 @@ func Link(sock, dir string) error {
 		return fmt.Errorf("radio: no board at %s", dir)
 	}
 	old := Socket(dir)
-	if old != "" && old != sock && alive(old) {
-		// The board is another AI's, linked through its own radio.
-		return errors.New("radio: the board is linked to another radio")
+	if old != "" && old != sock {
+		// The board may be another AI's, linked through its own radio. In
+		// a sandbox that stops the connection, the radio checks it.
+		if live, known := probe(old); known && live {
+			return errors.New(errOtherRadio)
+		}
 	}
 	reply, err := request(sock, "link "+dir)
 	if blocked(err) {
@@ -118,19 +121,21 @@ func Deliver(dir string) (reply string, err error) {
 	return reply, err
 }
 
-// alive says whether a radio listens on sock. Where a sandbox stops the
-// connection, a socket file that is there is taken for one.
-func alive(sock string) bool {
+// errOtherRadio: the board is linked to a radio that is still running.
+const errOtherRadio = "radio: the board is linked to another radio"
+
+// probe says whether a radio listens on sock; known is false when a
+// sandbox stops the connection and it cannot tell.
+func probe(sock string) (live, known bool) {
 	c, err := dial(sock, time.Second)
 	if blocked(err) {
-		_, err := os.Stat(sock)
-		return err == nil
+		return false, false
 	}
 	if err != nil {
-		return false
+		return false, true
 	}
 	c.Close()
-	return true
+	return true, true
 }
 
 // dial connects to a radio's socket.
@@ -226,6 +231,9 @@ type station struct {
 	// who says where a request comes from (see peer).
 	who func(c net.Conn) peer
 
+	// sock is the radio's own socket ("" in tests that need none).
+	sock string
+
 	mu    sync.Mutex
 	board string // the board linked: the latest link wins
 }
@@ -250,9 +258,11 @@ func newStation(typeIn func(string) error, who func(net.Conn) peer) *station {
 }
 
 // watchLinks answers the link requests left in d (see requestFile) until
-// stop is closed. whoPID says where the request's pid comes from; only a
-// link is taken this way.
-func (s *station) watchLinks(d string, whoPID func(pid int) peer, stop <-chan struct{}) {
+// stop is closed. whoPID says where the request's pid, asking to link the
+// board in dir, comes from; only a link is taken this way. Link could not
+// check from the sandbox whether the board is linked to another radio
+// still running: the radio checks it here.
+func (s *station) watchLinks(d string, whoPID func(pid int, dir string) peer, stop <-chan struct{}) {
 	t := time.NewTicker(50 * time.Millisecond)
 	defer t.Stop()
 	for {
@@ -278,8 +288,17 @@ func (s *station) watchLinks(d string, whoPID func(pid int) peer, stop <-chan st
 			reply := ReplyError + " not a link request"
 			line, rest, _ := strings.Cut(string(b), "\n")
 			pid, err := strconv.Atoi(strings.TrimSpace(rest))
-			if strings.HasPrefix(line, "link ") && err == nil && pid > 0 {
-				reply = s.handle(line, whoPID(pid))
+			if dir, ok := strings.CutPrefix(line, "link "); ok && err == nil && pid > 0 {
+				if old := Socket(dir); old != "" && old != s.sock {
+					// The radio runs outside the sandbox: it can connect.
+					if c, err := net.DialTimeout("unix", old, time.Second); err == nil {
+						c.Close()
+						reply = ReplyError + " " + errOtherRadio
+						writeAtomic(strings.TrimSuffix(req, reqSuffix)+replySuffix, reply+"\n")
+						continue
+					}
+				}
+				reply = s.handle(line, whoPID(pid, dir))
 			}
 			writeAtomic(strings.TrimSuffix(req, reqSuffix)+replySuffix, reply+"\n")
 		}
