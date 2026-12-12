@@ -59,10 +59,15 @@ func sty(code, s string) string {
 	return code + s + rst
 }
 
-// key is a named key ("enter", "up", ...) or, when name is empty, a typed rune.
+// key is a named key ("enter", "up", ...) or, when name is empty, a typed
+// rune. The key "text" is pasted text, in s: what the terminal sends
+// between paste-start and paste-end comes as one or a few of these (one per
+// read), not a key per character, so a long paste is taken in and drawn at
+// once.
 type key struct {
 	name string
 	r    rune
+	s    string
 	at   time.Time // when it was read (zero in tests)
 }
 
@@ -249,7 +254,7 @@ func (t *term) draw(lines []string, at *[2]int) {
 
 func (t *term) readKeys() {
 	var buf []byte
-	tmp := make([]byte, 512)
+	tmp := make([]byte, 64<<10) // a paste comes in a few reads, not hundreds
 	pasting := false
 	for {
 		if t.paused.Load() {
@@ -266,18 +271,44 @@ func (t *term) readKeys() {
 		}
 		buf = append(buf, tmp[:n]...)
 		at := time.Now()
-		for len(buf) > 0 {
-			k, size := parseKey(buf, &pasting)
-			if size == 0 {
-				break // incomplete sequence; wait for more bytes
-			}
-			buf = buf[size:]
-			if k != (key{}) {
-				k.at = at
-				t.keys <- k
-			}
+		var ks []key
+		ks, buf = decodeKeys(buf, &pasting)
+		for _, k := range ks {
+			k.at = at
+			t.keys <- k
 		}
 	}
+}
+
+// decodeKeys decodes the keys at the front of b and returns them with what
+// is left (an incomplete sequence, to be completed by the next read). The
+// characters of a paste are gathered into "text" keys: one for what b holds
+// of it.
+func decodeKeys(b []byte, pasting *bool) ([]key, []byte) {
+	var out []key
+	var text []rune
+	flush := func() {
+		if len(text) > 0 {
+			out = append(out, key{name: "text", s: string(text)})
+			text = text[:0]
+		}
+	}
+	for len(b) > 0 {
+		k, size := parseKey(b, pasting)
+		if size == 0 {
+			break // incomplete sequence; wait for more bytes
+		}
+		b = b[size:]
+		switch {
+		case *pasting && k.name == "" && k.r != 0:
+			text = append(text, k.r)
+		case k != (key{}):
+			flush()
+			out = append(out, k)
+		}
+	}
+	flush()
+	return out, b
 }
 
 // parseKey decodes one key from the front of b and returns how many bytes it

@@ -1,11 +1,64 @@
 package viewer
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestPasteKeys(t *testing.T) {
 	ks := parseAll("\x1b[200~/a b.png\x1b[201~")
 	if len(ks) < 2 || ks[0].name != "paste-start" || ks[len(ks)-1].name != "paste-end" {
 		t.Errorf("keys %+v", ks)
+	}
+}
+
+// A paste comes as one text key between paste-start and paste-end, not a
+// key per character.
+func TestPasteIsOneTextKey(t *testing.T) {
+	pasting := false
+	ks, rest := decodeKeys([]byte("x\x1b[200~a\r\nb q\x1b[201~y"), &pasting)
+	var got []string
+	for _, k := range ks {
+		got = append(got, keyName(k)+"|"+k.s)
+	}
+	want := []string{"x|", "paste-start|", "text|a\nb q", "paste-end|", "y|"}
+	if strings.Join(got, ",") != strings.Join(want, ",") || len(rest) != 0 || pasting {
+		t.Errorf("keys %q, rest %q, pasting %v", got, rest, pasting)
+	}
+	// Split across reads: each read's part is one text key, and a rune cut
+	// in two waits for the rest.
+	pasting = false
+	b := []byte("\x1b[200~あい")
+	ks, rest = decodeKeys(b[:len(b)-1], &pasting)
+	if len(ks) != 2 || ks[1].s != "あ" || len(rest) != 2 || !pasting {
+		t.Fatalf("first read: %+v rest %q", ks, rest)
+	}
+	ks, rest = decodeKeys(append(rest, append(b[len(b)-1:], "う\x1b[201~"...)...), &pasting)
+	if len(ks) != 2 || ks[0].s != "いう" || ks[1].name != "paste-end" || len(rest) != 0 {
+		t.Errorf("second read: %+v rest %q", ks, rest)
+	}
+}
+
+// A long paste goes into the editor whole, and into the search field
+// without its newlines.
+func TestPasteTextKey(t *testing.T) {
+	st := testStore(t)
+	a := testApp(t, st)
+	long := strings.Repeat("あいうえお\n", 2000)
+	a.handle(key{r: 'm'})
+	a.handle(key{r: 'x'})
+	a.handle(key{name: "left"})
+	for _, k := range []key{{name: "paste-start"}, {name: "text", s: long}, {name: "paste-end"}} {
+		a.handle(k)
+	}
+	if got := a.in.ed.String(); got != long+"x" || a.in.ed.pos != len([]rune(long)) {
+		t.Errorf("editor: %d runes, cursor %d", len([]rune(got)), a.in.ed.pos)
+	}
+	a.in = nil
+	a.finding = &finder{}
+	a.handle(key{name: "text", s: "a\nb"})
+	if a.find != "ab" {
+		t.Errorf("search: %q", a.find)
 	}
 }
 

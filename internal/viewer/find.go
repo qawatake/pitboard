@@ -1,6 +1,8 @@
 package viewer
 
 import (
+	"strings"
+
 	"github.com/qawatake/pitboard/internal/page"
 )
 
@@ -80,6 +82,8 @@ func (a *app) handleFind(k key) {
 		if k.r != 0 && k.r != '\n' {
 			e.Insert(k.r)
 		}
+	case "text":
+		e.Insert([]rune(strings.ReplaceAll(k.s, "\n", ""))...)
 	default:
 		return
 	}
