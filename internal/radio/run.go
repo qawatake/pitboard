@@ -81,6 +81,7 @@ func Run(argv []string, stderr io.Writer) (int, error) {
 	}
 
 	r := &term{master: master}
+	r.lead.escKeeps = agentOf(argv) == "codex"
 	child := cmd.Process.Pid
 	st := newStation(r.typeIn, func(c net.Conn) peer { return peerOf(c, child, slaveName) })
 	go st.serve(ln)
@@ -251,8 +252,10 @@ func (t *term) echoed(marks []string, d time.Duration) bool {
 		t.mu.Lock()
 		seen := screenText(t.echo.Bytes())
 		t.mu.Unlock()
-		if strings.Contains(seen, "[Pastedtext#") {
-			return true // a long paste shown folded (Claude Code)
+		for _, f := range foldedPaste {
+			if strings.Contains(seen, f) {
+				return true // a long paste shown folded
+			}
 		}
 		all := true
 		for _, m := range marks {
@@ -270,6 +273,11 @@ func (t *term) echoed(marks []string, d time.Duration) bool {
 		time.Sleep(30 * time.Millisecond)
 	}
 }
+
+// foldedPaste is how the AIs show a long paste in their input box
+// instead of the text, spaces dropped: Claude Code's "[Pasted text #1
+// +12 lines]" and Codex's "[Pasted Content 1483 chars]".
+var foldedPaste = []string{"[Pastedtext#", "[PastedContent"}
 
 // echoMarks are the pieces of text whose showing up says the AI took it:
 // its head ("[board]") and its last few characters, spaces dropped.
@@ -417,6 +425,20 @@ func ttyOf(pid int) string {
 		return ""
 	}
 	return "/dev/" + strings.TrimPrefix(t, "/dev/")
+}
+
+// agentOf is the agent argv runs ("claude", "codex"), or "" when it is
+// none of agentNames: argv[0], or what a launcher (npx, env) runs.
+func agentOf(argv []string) string {
+	for i, a := range argv {
+		if i > 3 {
+			break
+		}
+		if p := progName(a); agentNames[p] {
+			return p
+		}
+	}
+	return ""
 }
 
 // agentNames are the programs taken for an agent between a process and

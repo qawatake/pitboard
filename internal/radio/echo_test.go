@@ -3,6 +3,7 @@
 package radio
 
 import (
+	"bytes"
 	"io"
 	"os"
 	"testing"
@@ -24,6 +25,18 @@ func TestEchoMarks(t *testing.T) {
 	dialog := screenText([]byte("\x1b[2K ❯ 1. Yes\r\n   2. No\r\n Esc to cancel"))
 	if contains(dialog, marks[0]) || contains(dialog, marks[1]) {
 		t.Error("a dialog counted as the echo")
+	}
+}
+
+func TestEchoedFolded(t *testing.T) {
+	for _, screen := range []string{
+		"\x1b[20;3H\x1b[38;5;6;49m[Pasted Content 1483 chars]\x1b[24;3H", // Codex
+		"\x1b[2K❯ [Pasted text #1 +12 lines]",                            // Claude Code
+	} {
+		tm := &term{echo: bytes.NewBufferString(screen)}
+		if !tm.echoed([]string{"[board]", "LONGEND"}, 0) {
+			t.Errorf("a long paste folded as %q not taken for the echo", screen)
+		}
 	}
 }
 
@@ -74,5 +87,22 @@ func TestTypeInAfterDraft(t *testing.T) {
 	}
 	if err := tm.typeIn("[board] y"); err != errCommand {
 		t.Fatalf("typeIn with /help in the box: %v, want errCommand", err)
+	}
+}
+
+func TestAgentOf(t *testing.T) {
+	for _, tc := range []struct {
+		argv []string
+		want string
+	}{
+		{[]string{"codex", "--no-daemon"}, "codex"},
+		{[]string{"/opt/bin/codex", "resume", "--last"}, "codex"},
+		{[]string{"npx", "@openai/codex"}, "codex"},
+		{[]string{"claude", "-r", "x"}, "claude"},
+		{[]string{"sh", "-c", "cat"}, ""},
+	} {
+		if got := agentOf(tc.argv); got != tc.want {
+			t.Errorf("agentOf(%q) = %q, want %q", tc.argv, got, tc.want)
+		}
 	}
 }

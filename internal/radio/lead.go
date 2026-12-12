@@ -25,7 +25,10 @@ type lead struct {
 	paste bool // inside a bracketed paste
 	slash bool // the last character typed was a backslash
 	esc   bool // the last key was a lone Esc: Esc Esc empties the box (Claude Code)
-	seq   []byte
+	// escKeeps: Esc Esc leaves the box as it is (Codex: it goes back to
+	// an earlier message to edit, the draft stays).
+	escKeeps bool
+	seq      []byte
 }
 
 const (
@@ -78,9 +81,10 @@ func (l *lead) feed(b []byte) {
 	}
 }
 
-// escKey takes a press of Esc: twice in a row empties the box.
+// escKey takes a press of Esc: twice in a row empties the box, unless
+// escKeeps.
 func (l *lead) escKey() {
-	if l.esc {
+	if l.esc && !l.escKeeps {
 		l.n = 0
 	}
 	l.esc = !l.esc
