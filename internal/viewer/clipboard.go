@@ -56,11 +56,14 @@ func macClipboard(ctx context.Context, name string) ([]byte, error) {
 	switch {
 	case errors.Is(err, board.ErrTooLarge):
 		return nil, err
-	case err != nil || len(b) == 0:
+	case err != nil || !bytes.HasPrefix(b, []byte(pngMagic)):
 		return nil, board.ErrNoImage
 	}
 	return b, nil
 }
+
+// pngMagic starts every PNG file.
+const pngMagic = "\x89PNG\r\n\x1a\n"
 
 // macClipScript writes the pasteboard's image as PNG to stdout, or nothing.
 const macClipScript = `ObjC.import('AppKit');

@@ -49,15 +49,25 @@ func TestMacClipboard(t *testing.T) {
 	img := image.NewRGBA(image.Rect(0, 0, 4, 3))
 	img.Set(1, 1, color.RGBA{255, 0, 0, 255})
 	var buf bytes.Buffer
-	png.Encode(&buf, img)
+	if err := png.Encode(&buf, img); err != nil {
+		t.Fatal(err)
+	}
 	pngPath := filepath.Join(dir, "a.png")
-	os.WriteFile(pngPath, buf.Bytes(), 0o644)
+	if err := os.WriteFile(pngPath, buf.Bytes(), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	tiffPath := filepath.Join(dir, "a.tiff")
 	if err := exec.Command("sips", "-s", "format", "tiff", pngPath, "--out", tiffPath).Run(); err != nil {
 		t.Fatal(err)
 	}
 	bigPath := filepath.Join(dir, "big.png")
-	os.WriteFile(bigPath, make([]byte, board.ImageMax+1), 0o644)
+	if err := os.WriteFile(bigPath, append([]byte(pngMagic), make([]byte, board.ImageMax)...), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	notPNG := filepath.Join(dir, "not.png")
+	if err := os.WriteFile(notPNG, []byte("<html>"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 
 	get := func() ([]byte, error) {
 		ctx, cancel := context.WithTimeout(context.Background(), clipTimeout)
@@ -94,6 +104,12 @@ func TestMacClipboard(t *testing.T) {
 		if b, err := get(); !errors.Is(err, board.ErrNoImage) {
 			t.Errorf("%q: %d bytes, %v", typ, len(b), err)
 		}
+	}
+
+	// Not a PNG, though the pasteboard says it is.
+	putPasteboard(t, name, "public.png", notPNG)
+	if b, err := get(); !errors.Is(err, board.ErrNoImage) {
+		t.Errorf("not png: %d bytes, %v", len(b), err)
 	}
 
 	// Too large.
