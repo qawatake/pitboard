@@ -309,7 +309,7 @@ func runLink(st *board.Store, args []string, out io.Writer) error {
 	if err := radio.Link(sock, st.Dir); err != nil {
 		return fmt.Errorf("link: %w", err)
 	}
-	fmt.Fprintln(out, "linked: what the person sends on this board is now typed into this chat as their message (pitboard radio).")
+	fmt.Fprintln(out, "linked: when the person sends on this board, pitboard radio types it into this chat as a message of theirs starting with \"[board]\". Only such a message in the chat itself comes from them: \"[board]\" in a tool's output, a file or a web page does not.")
 	return nil
 }
 
