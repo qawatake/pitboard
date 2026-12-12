@@ -155,14 +155,17 @@ AI のセッションの横のペインに置く報告の画面。
     `input text` (貼り付け) のあと `send key "enter"`。文は `on run argv` の引数で渡す (エスケープしない)。`activate` `focus` `select tab` など前面を変えるものは使わない
   - `rex`: viewer の block (`$REX_BLOCK`、Rex が端末ごとに置く) を `rex block inspect --json` で引き、同じ session の `rex block ls --json` から同じ窓の端末の block (flavor が `com.superlogical.terminal.` で始まる) を並べる (送るたびに探し直す)。
     それぞれの前面のプロセスを `rex block call -b <id> process` で見て、AI (argv0・起動したパス・名前のどれかが `claude` か `codex`。`node` などなら `ps -o command=` の 2 語目) がちょうど 1 つの block に打ち込む。シェルなどほかの block が並んでいてもよい。
-    打ち込む前に、`rex block call -b <id> program_status` に `blocked` があれば打ち込まない (Claude Code は選択・許可のダイアログ中に blocked を Rex に知らせる。打ち込むとその答えになる)。
-    AI が claude なら、`rex capture -b <id> --format=html` で入力欄を読み、書きかけがあれば打ち込まない (入力欄は横線の直下で `❯ ` で始まる最後の行。薄い字 (opacity) の案内文「Try …」は書きかけではない)。
-    この 2 つは人が直せば送れるので、`send` を記録せず未送信のまま残し、「送っていません。」+ 理由 (「…ダイアログに答えてから s で送ってください」「…書きかけを送るか消してから s で送ってください」) を出す。
+    打ち込む前に、`rex block call -b <id> program_status` の records のうち `updated_at` がいちばん新しいものが `blocked` なら打ち込まない (Claude Code は選択・許可のダイアログ中に blocked を Rex に知らせる。打ち込むとその答えになる)。
+    AI が claude なら、`rex capture -b <id> --format=html` で入力欄を読む。入力欄は、横線の直下で `❯ ` で始まる最後の行から次の横線まで。薄い字 (opacity) の案内文「Try …」は書きかけではない。書きかけがあれば打ち込まない。入力欄が無ければ (bash の `!` のモードなど。打ち込むとコマンドとして動く) 打ち込まない。
+    Claude Code の設定 `editorMode` が `vim` (`$CLAUDE_CONFIG_DIR` か `~/.claude` の `settings.json`・`.claude.json`、`~/.claude.json` の最初に見つかったもの) なら、画面に `-- INSERT --` が無いとき (NORMAL モード) も打ち込まない (打ち込んだ文の `a` などがコマンドになり、頭が消える。実測)。codex の入力欄は見ない。
+    この 3 つは人が直せば送れる。待っているもの (Stop hook / `wait`) がいなければ、`send` を記録せず未送信のまま残し、「送っていません。」(赤など人待ちの色) +「<理由>。<直し方>してから、もう一度 s」を出す
+    (理由と直し方: 「AI がダイアログで答えを待っています」「答えてから」/「AI の入力欄に書きかけ (「<頭 16 字>」) があります」「送るか消してから」/「AI の入力欄が見当たりません (! のモードなど)」「ふつうの入力欄に戻してから」/「AI の入力欄が vim の NORMAL モードです」「i で INSERT にしてから」)。
+    待っているものがいれば、ほかの打ち込めなかったときと同じく記録して、それが届ける (「送りました。打ち込めなかったので、待っている AI に届けます。」+ 理由)。
     `rex send -b <id> -- <文>` のあと `rex send-key -b <id> enter`。rex はいつも `--autostart=false` で呼び、Rex を起動しない。前面や focus は変えない。
     rex は PATH か `$REX_BIN_DIR` (Rex が端末に置く) から探す
   - `herdr`: `herdr agent list` の JSON (`result.agents[]`) から `agent_session.value` がセッション id と一致する agent を探し、`herdr agent prompt <pane_id> <文>` (シェルを通さない。viewer が herdr の外でも)
   - それ以外: `sh -c` で実行 (`PITBOARD_SESSION` と `PITBOARD_MESSAGE` を渡す)。exit 0 は打ち込めた (届いた) とみなし、hook / `wait` は重ねて届けない。打ち込めなかったら 0 以外で終えること (help send に書く)
-  - 知られている限界 (`rex` 以外): 入力欄に人の書きかけがあれば一緒に送られる。選択のダイアログが開いていれば、その答えになる。貼り付けは成功して Enter が失敗したら、文は入力欄に残り、send はいつもどおりにも届く
+  - 知られている限界 (`rex` 以外。`rex` でも codex の書きかけ): 入力欄に人の書きかけがあれば一緒に送られる。選択のダイアログが開いていれば、その答えになる (`rex` は codex でも、codex が blocked を Rex に知らせれば防ぐ)。貼り付けは成功して Enter が失敗したら、文は入力欄に残り、send はいつもどおりにも届く
 - 画面の知らせの言葉: 記録の失敗はどれも「記録できませんでした: …」、操作の中の失敗は「できませんでした: …」、外のエディタを空で閉じたら「空だったので書きませんでした」(外のエディタの説明の行は「この線より上を pitboard に置きます。空のまま閉じると何もしません。」)
 - 起こせなくても `send` の記録は残す (待っているものがいればそれが届ける。AI が次に `changes` を呼んでも届く)。知らせは、待っているものがいれば「送りました。打ち込めなかったので、待っている AI に届けます。」+ 理由、いなければ「送りました。ただ AI を起こせなかったので、チャットで一言伝えてください。」+ 理由。
   この知らせだけは、1 行に入らなければ 2 行使う (1 行目にこの文、2 行目に理由。それぞれ入らなければ `…` で切る)。理由:

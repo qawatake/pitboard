@@ -569,7 +569,7 @@ again. It is one of (case does not matter for the names):
   export PITBOARD_SEND=ghostty
 
 Unset, nothing is typed: the AI gets a send only through the hooks or
-pitboard wait'. The browser board (pitboard serve) never types through
+'pitboard wait'. The browser board (pitboard serve) never types through
 ghostty or rex.
 
 For you (the AI): nothing the person does on the board reaches you until
@@ -626,11 +626,13 @@ How each PITBOARD_SEND types:
   rex      into the one terminal block of the viewer's Rex window whose
            foreground program is claude or codex (also run by node),
            found from $REX_BLOCK on every send, with 'rex send' and then
-           'rex send-key enter'. Unlike the others, it does not type, and
-           leaves the send unsent for the person to send again with s,
-           while the AI waits in a dialog (Claude Code tells Rex it is
-           blocked) or, for Claude Code, while its input box holds a draft.
-           It never starts Rex (--autostart=false) nor changes the focus.
+           'rex send-key enter'. It does not type while the AI waits in a
+           dialog (Claude Code tells Rex it is blocked) nor, for Claude
+           Code, while its input box holds a draft, is not shown (bash
+           mode) or is in vim's NORMAL mode (with editorMode "vim"). Then, with no waiter, the send stays unsent for the
+           person to send again with s; with one, it delivers it. Codex's
+           input box is not checked. It never starts Rex
+           (--autostart=false) nor changes the focus.
   herdr    'herdr agent prompt' to the agent whose session is SESSION
            (found with 'herdr agent list'; the viewer need not run inside
            herdr).
@@ -644,8 +646,8 @@ How each PITBOARD_SEND types:
   export PITBOARD_SEND='tmux set-buffer -- "$PITBOARD_MESSAGE" && tmux paste-buffer -p -d -t work:0.1 && tmux send-keys -t work:0.1 Enter'
 
 Each try is cut off after 5 seconds. Typing goes into your input box as
-it is (rex checks first, as above): a draft the person left half-typed there is sent with it, and if a
-selection dialog is open, the text becomes its answer. If pasting works
+it is (except with rex and Claude Code, above): a draft the person left
+half-typed there is sent with it, and if a selection dialog is open, the text becomes its answer. If pasting works
 but Enter does not, the text stays in your input box and the send is also
 delivered the usual way (hook, 'wait' or 'changes'). The text is one line
 because Claude Code shows a paste of 4 lines or more as pasted content,

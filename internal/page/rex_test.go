@@ -3,6 +3,9 @@ package page
 import (
 	"context"
 	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
@@ -132,15 +135,29 @@ func TestRexSend(t *testing.T) {
 		{"only a shell", [][3]string{{"block:B", "window:W1", term}},
 			map[string]string{"block:B": rexShellFg}, rexIdle, "", "", "AI がいません (動いているのは zsh)"},
 		{"two agents", [][3]string{{"block:A", "window:W1", term}, {"block:B", "window:W1", term}},
-			map[string]string{"block:A": rexClaudeFg, "block:B": rexClaudeFg}, rexIdle, "", "", "AI が 2 ついて"},
+			map[string]string{"block:A": rexClaudeFg, "block:B": rexClaudeFg}, rexIdle, "", "", "AI が 2 個あり"},
 		{"dialog open", [][3]string{{"block:A", "window:W1", term}},
 			map[string]string{"block:A": rexClaudeFg}, `{"records":[{"state":"blocked"}]}`, rexScreen(""), "", "ダイアログ"},
 		{"draft left", [][3]string{{"block:A", "window:W1", term}},
-			map[string]string{"block:A": rexClaudeFg}, rexIdle, rexScreen("half typed &amp; more"), "", "書きかけの文があります (half typed & more)"},
+			map[string]string{"block:A": rexClaudeFg}, rexIdle, rexScreen("half &amp; more"), "", "書きかけ (「half & more」)"},
+		{"multi-line draft", [][3]string{{"block:A", "window:W1", term}},
+			map[string]string{"block:A": rexClaudeFg}, rexIdle, rexScreen("\n  second line"), "", "書きかけ (「second line」)"},
+		{"vim normal mode", nil, nil, "", "", "", "vim の NORMAL"},
+		{"bash mode", [][3]string{{"block:A", "window:W1", term}},
+			map[string]string{"block:A": rexClaudeFg}, rexIdle, "<pre>\n&#10095;&#160;earlier\n&#9472;&#9472;&#9472;&#9472;\n! ls\n</pre>", "", "入力欄が見当たりません"},
+		{"an old blocked record", [][3]string{{"block:A", "window:W1", term}},
+			map[string]string{"block:A": rexClaudeFg}, `{"records":[{"state":"blocked","updated_at":"2026-12-12T10:00:00+09:00"},{"state":"idle","updated_at":"2026-12-12T11:00:00+09:00"}]}`, rexScreen(""), "", ""},
+		{"the latest record blocked", [][3]string{{"block:A", "window:W1", term}},
+			map[string]string{"block:A": rexClaudeFg}, `{"records":[{"state":"idle","updated_at":"2026-12-12T10:00:00+09:00"},{"state":"blocked","updated_at":"2026-12-12T11:00:00+09:00"}]}`, rexScreen(""), "", "ダイアログ"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			f := &fakeRex{blocks: c.blocks, fg: c.fg, status: c.status, screen: c.screen, psCmd: c.psCmd}
-			err := f.target().Rex.send(context.Background(), "-hello")
+			r := f.target().Rex
+			if c.name == "vim normal mode" {
+				f.blocks, f.fg, f.status, f.screen = [][3]string{{"block:A", "window:W1", term}}, map[string]string{"block:A": rexClaudeFg}, rexIdle, rexScreen("")
+				r.ClaudeVim = func() bool { return true }
+			}
+			err := r.send(context.Background(), "-hello")
 			if c.want == "" {
 				if err != nil || len(f.typed) != 1 || f.typed[0] != [2]string{"block:A", "-hello"} || len(f.keys) != 1 || f.keys[0] != [2]string{"block:A", "enter"} {
 					t.Fatalf("err %v, typed %v, keys %v", err, f.typed, f.keys)
@@ -189,15 +206,18 @@ func TestRexSendSetup(t *testing.T) {
 }
 
 func TestClaudeDraft(t *testing.T) {
-	for _, c := range []struct{ name, screen, want string }{
-		{"placeholder", rexScreen(`<div style="display: inline;opacity: 0.5;">Try it</div>`), ""},
-		{"empty", rexScreen(""), ""},
-		{"typed", rexScreen("hi&#160;there"), "hi there"},
-		{"no input box", "<pre>\n&#10095;&#160;an earlier message\n</pre>\n", ""},
+	for _, c := range []struct {
+		name, screen, want string
+		ok                 bool
+	}{
+		{"placeholder", rexScreen(`<div style="display: inline;opacity: 0.5;">Try it</div>`), "", true},
+		{"empty", rexScreen(""), "", true},
+		{"typed", rexScreen("hi&#160;there"), "hi there", true},
+		{"no input box", "<pre>\n&#10095;&#160;an earlier message\n</pre>\n", "", false},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			if got := claudeDraft(c.screen); got != c.want {
-				t.Fatalf("got %q, want %q", got, c.want)
+			if got, ok := claudeDraft(c.screen); got != c.want || ok != c.ok {
+				t.Fatalf("got %q %v, want %q %v", got, ok, c.want, c.ok)
 			}
 		})
 	}
@@ -214,7 +234,7 @@ func TestAdapterNameRex(t *testing.T) {
 func TestRexSendNotNowStaysUnsent(t *testing.T) {
 	f := &fakeRex{blocks: [][3]string{{"block:A", "window:W1", term}}, fg: map[string]string{"block:A": rexClaudeFg}, status: rexIdle, screen: rexScreen("draft")}
 	b, msg := sendWith(t, f.target())
-	if !strings.HasPrefix(msg, "送っていません。\n") || !strings.Contains(msg, "書きかけ") || len(f.typed) != 0 {
+	if msg != "送っていません。\nAI の入力欄に書きかけ (「draft」) があります。送るか消してから、もう一度 s" || len(f.typed) != 0 {
 		t.Fatalf("msg %q, typed %v", msg, f.typed)
 	}
 	if b.Unsent == 0 {
@@ -226,5 +246,37 @@ func TestRexSendNotNowStaysUnsent(t *testing.T) {
 	}
 	if b.Unsent != 0 {
 		t.Fatal("still unsent after typing")
+	}
+}
+
+// With a waiter (the Stop hook or 'wait'), a draft does not hold the send
+// back: it is recorded, and the waiter delivers it.
+func TestRexSendNotNowWithAWaiter(t *testing.T) {
+	f := &fakeRex{blocks: [][3]string{{"block:A", "window:W1", term}}, fg: map[string]string{"block:A": rexClaudeFg}, status: rexIdle, screen: rexScreen("draft")}
+	UseSendTarget(t, f.target())
+	b := open(t, src)
+	impl := find(b.Page(false).Things, "impl")
+	if _, err := b.Comment(impl.Target, "実装する", "まだ？"); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(b.Store.Dir, "waiting"), []byte(fmt.Sprint(os.Getpid())), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	msg, err := b.Send(nil)
+	if err != nil || msg != "送りました。打ち込めなかったので、待っている AI に届けます。\nAI の入力欄に書きかけ (「draft」) があります" || len(f.typed) != 0 {
+		t.Fatalf("msg %q, err %v, typed %v", msg, err, f.typed)
+	}
+	if lines, _ := b.Store.Changes(); len(lines) != 1 {
+		t.Fatalf("not left for the waiter: %q", lines)
+	}
+}
+
+// In vim's INSERT mode it types.
+func TestRexSendVimInsert(t *testing.T) {
+	f := &fakeRex{blocks: [][3]string{{"block:A", "window:W1", term}}, fg: map[string]string{"block:A": rexClaudeFg}, status: rexIdle, screen: rexScreen("") + "  -- INSERT -- ⏵⏵ auto mode on\n"}
+	r := f.target().Rex
+	r.ClaudeVim = func() bool { return true }
+	if err := r.send(context.Background(), "hello"); err != nil || len(f.typed) != 1 {
+		t.Fatalf("err %v, typed %v", err, f.typed)
 	}
 }

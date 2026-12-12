@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"html"
+	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
 )
@@ -28,6 +30,9 @@ type Rex struct {
 	Run     func(ctx context.Context, name string, args ...string) (string, error)
 	Program string
 	Block   string
+	// ClaudeVim says whether Claude Code edits its input box in vim mode
+	// (its editorMode setting). Nil: not.
+	ClaudeVim func() bool
 }
 
 // rex runs the rex CLI with args, never starting a Rex server.
@@ -140,7 +145,7 @@ func (r Rex) target(ctx context.Context) (rexBlock, error) {
 		}
 		return rexBlock{}, fmt.Errorf("rex: viewer と同じ Rex の窓に AI がいません (動いているのは %s)。打ち込みませんでした。AI (claude / codex) を動かしている block と同じ窓で viewer を開いてください", strings.Join(others, ", "))
 	}
-	return rexBlock{}, fmt.Errorf("rex: viewer と同じ Rex の窓に AI が %d ついて、どれに送るか分かりません。打ち込みませんでした。AI 1 つと viewer の窓にしてください", len(agents))
+	return rexBlock{}, fmt.Errorf("rex: viewer と同じ Rex の窓に AI が %d 個あり、どれに送るか決められません。打ち込みませんでした。AI を 1 つだけ置いた窓で viewer を開いてください", len(agents))
 }
 
 // foreground says which AI agent is the foreground program of block (empty
@@ -197,16 +202,23 @@ func (r Rex) checkReady(ctx context.Context, b rexBlock) error {
 	}
 	var st struct {
 		Records []struct {
-			State string `json:"state"`
+			State     string `json:"state"`
+			UpdatedAt string `json:"updated_at"`
 		} `json:"records"`
 	}
 	if err := json.Unmarshal([]byte(out), &st); err != nil {
 		return fmt.Errorf("rex: rex block call program_status: 読めませんでした: %v", err)
 	}
+	// The latest record tells the state now (an older one may linger).
+	// RFC 3339 times from one clock compare as strings.
+	state, at := "", ""
 	for _, rec := range st.Records {
-		if rec.State == "blocked" {
-			return errNotNow{errors.New("rex: AI がダイアログ (選択や許可) で答えを待っています。打ち込むとその答えになるためです。ダイアログに答えてから s で送ってください")}
+		if state == "" || rec.UpdatedAt > at {
+			state, at = rec.State, rec.UpdatedAt
 		}
+	}
+	if state == "blocked" {
+		return errNotNow{what: "AI がダイアログで答えを待っています", fix: "答えてから"}
 	}
 	if b.agent != "claude" {
 		return nil
@@ -215,8 +227,19 @@ func (r Rex) checkReady(ctx context.Context, b rexBlock) error {
 	if err != nil {
 		return err
 	}
-	if draft := claudeDraft(out); draft != "" {
-		return errNotNow{fmt.Errorf("rex: AI の入力欄に書きかけの文があります (%s)。一緒に送られてしまうためです。書きかけを送るか消してから s で送ってください", shorten(draft, 20))}
+	draft, ok := claudeDraft(out)
+	switch {
+	case ok && r.ClaudeVim != nil && r.ClaudeVim() && !strings.Contains(out, claudeInsert):
+		// In vim's NORMAL mode the typed text would be taken as commands
+		// ("[board]": its "a" starts inserting, and what comes before is
+		// lost).
+		return errNotNow{what: "AI の入力欄が vim の NORMAL モードです", fix: "i で INSERT にしてから"}
+	case !ok:
+		// Another mark than "❯": in bash mode (!) the typed line would
+		// run as a command.
+		return errNotNow{what: "AI の入力欄が見当たりません (! のモードなど)", fix: "ふつうの入力欄に戻してから"}
+	case draft != "":
+		return errNotNow{what: fmt.Sprintf("AI の入力欄に書きかけ (「%s」) があります", shorten(draft, 16)), fix: "送るか消してから"}
 	}
 	return nil
 }
@@ -232,26 +255,65 @@ var dimRun = regexp.MustCompile(`<div style="display: inline;opacity: [0-9.]+;">
 // tagRe is any HTML tag.
 var tagRe = regexp.MustCompile(`<[^>]*>`)
 
-// claudeRule is the horizontal rule above Claude Code's input box.
+// claudeInsert is what Claude Code shows under its input box in vim's
+// INSERT mode (nothing in NORMAL mode, as without vim).
+const claudeInsert = "-- INSERT --"
+
+// claudeVim says whether Claude Code's settings put its input box in vim
+// mode: editorMode "vim" in settings.json or in .claude.json, under
+// $CLAUDE_CONFIG_DIR or ~/.claude (and ~/.claude.json).
+func claudeVim() bool {
+	home, _ := os.UserHomeDir()
+	dir := os.Getenv("CLAUDE_CONFIG_DIR")
+	if dir == "" {
+		dir = filepath.Join(home, ".claude")
+	}
+	for _, p := range []string{filepath.Join(dir, "settings.json"), filepath.Join(dir, ".claude.json"), filepath.Join(home, ".claude.json")} {
+		b, err := os.ReadFile(p)
+		if err != nil {
+			continue
+		}
+		var s struct {
+			EditorMode string `json:"editorMode"`
+		}
+		if json.Unmarshal(b, &s) == nil && s.EditorMode != "" {
+			return s.EditorMode == "vim"
+		}
+	}
+	return false
+}
+
+// claudeRule is the horizontal rule above and below Claude Code's input box.
 const claudeRule = "&#9472;&#9472;&#9472;&#9472;"
 
 // claudeDraft is what the person has typed into Claude Code's input box,
-// read from Rex's HTML capture of its screen: the text after the last "❯ "
-// that starts a line right under a rule (earlier messages in the
-// transcript start with "❯ " too, but not under a rule), leaving out the
-// dim placeholder. Empty: nothing typed (or no input box found).
-func claudeDraft(capture string) string {
+// read from Rex's HTML capture of its screen. The box starts at the last
+// line that starts with "❯ " right under a rule (earlier messages in the
+// transcript start with "❯ " too, but not under a rule) and runs to the
+// next rule; the dim placeholder is left out. ok is false when there is
+// no such box (Claude Code shows another mark in its other modes, such as
+// ! for bash).
+func claudeDraft(capture string) (draft string, ok bool) {
 	lines := strings.Split(capture, "\n")
 	for i := len(lines) - 1; i > 0; i-- {
-		rest, ok := strings.CutPrefix(lines[i], claudePrompt)
-		if !ok || !strings.Contains(lines[i-1], claudeRule) {
+		first, found := strings.CutPrefix(lines[i], claudePrompt)
+		if !found || !strings.Contains(lines[i-1], claudeRule) {
 			continue
 		}
-		rest = dimRun.ReplaceAllString(rest, "")
-		rest = tagRe.ReplaceAllString(rest, "")
-		return strings.TrimSpace(strings.ReplaceAll(html.UnescapeString(rest), " ", " "))
+		var parts []string
+		for j, l := range append([]string{first}, lines[i+1:]...) {
+			if j > 0 && strings.Contains(l, claudeRule) {
+				break
+			}
+			l = tagRe.ReplaceAllString(dimRun.ReplaceAllString(l, ""), "")
+			l = strings.TrimSpace(strings.ReplaceAll(html.UnescapeString(l), " ", " "))
+			if l != "" {
+				parts = append(parts, l)
+			}
+		}
+		return strings.Join(parts, " "), true
 	}
-	return ""
+	return "", false
 }
 
 // shorten cuts s to n characters, marking a cut with "…".

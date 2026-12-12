@@ -69,11 +69,12 @@ func (b *Board) Send(progress func(msg string)) (string, error) {
 		err = deliver(target, b.Store.Session, TypedMessage(b.Store, typed))
 	}
 	var later errNotNow
-	if errors.As(err, &later) {
-		// The person can fix it (a draft in the input box, an open
-		// dialog) and send again: nothing is recorded, so the send stays
-		// unsent and s sends it once they have.
-		return "送っていません。\n" + err.Error(), nil
+	if errors.As(err, &later) && b.Store.Waiter() == 0 {
+		// The person can lift it (a draft in the input box, an open
+		// dialog) and send again: nothing is recorded, so what was to be
+		// sent stays unsent and s sends it once they have. With a waiter,
+		// it is recorded below and the waiter delivers it.
+		return MsgHeldBack + "\n" + later.what + "。" + later.fix + "、もう一度 s", nil
 	}
 	if err == nil {
 		_, rerr := b.Store.SendTyped(board.SendTime(), typed)
@@ -93,11 +94,16 @@ func (b *Board) Send(progress func(msg string)) (string, error) {
 }
 
 // errNotNow is an adapter's refusal to type now that the person can lift
-// (a draft left in the input box, a dialog open): sending leaves what was
-// to be sent unsent, so that they can send it again once they have.
-type errNotNow struct{ error }
+// (a draft left in the input box, a dialog open): what is the case, fix
+// how to lift it ("…してから"). With no waiter, sending leaves what was to
+// be sent unsent, so that they can send it again once they have.
+type errNotNow struct{ what, fix string }
 
-func (e errNotNow) Unwrap() error { return e.error }
+func (e errNotNow) Error() string { return e.what }
+
+// MsgHeldBack heads the message of a send left unsent (errNotNow): the
+// screens show it as needing the person.
+const MsgHeldBack = "送っていません。"
 
 // recordSend appends the send mark: what is above it is what the AI gets
 // from 'changes', whether or not it can be woken now.
@@ -163,7 +169,7 @@ var sendTarget = func() SendTarget {
 	case "ghostty":
 		t.Ghostty = Ghostty{Run: runOutput, PID: os.Getpid()}
 	case "rex":
-		t.Rex = Rex{Run: runOutput, Program: rexProgram(), Block: os.Getenv("REX_BLOCK")}
+		t.Rex = Rex{Run: runOutput, Program: rexProgram(), Block: os.Getenv("REX_BLOCK"), ClaudeVim: claudeVim}
 	}
 	return t
 }
