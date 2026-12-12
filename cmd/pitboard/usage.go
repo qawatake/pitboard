@@ -596,9 +596,12 @@ How you are woken, in order:
      {typedHead} answer to "Push?": ok / thought 12 on impl (Build it): looks good
 
    It is the person's own message: act on it as you would on 'changes'
-   (settle its thoughts as usual). It counts as delivered: 'changes' and
-   the hooks do not give it again, a waiting Stop hook ends quietly, and a
-   waiting 'wait' ends printing only:
+   (settle its thoughts as usual). When thoughts sent before are still
+   not settled at all, it ends with a reminder:
+   " / (AI: settle thoughts 12 15 with pitboard -s ID settle)".
+   It counts as delivered: 'changes' and the hooks do not give it again,
+   a waiting Stop hook ends quietly, and a waiting 'wait' ends printing
+   only:
 
      {deliveredNote}
 

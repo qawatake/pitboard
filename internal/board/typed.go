@@ -25,14 +25,25 @@ type Typed struct {
 	Lines    []string // what 'changes' would print, answers told as in a chat (see describeAs)
 	Events   []int    // the numbers of the events it tells
 	NeedsAI  bool     // any of it asks something of the AI (see NeedsAI)
+	// Unsettled is the thoughts delivered by an earlier send that the AI
+	// has not settled at all (no --doing, --hold or --done since): it seems
+	// to have forgotten them, and the typed line reminds it.
+	Unsettled []int
 }
 
 // Preview is what 'changes' would deliver if the person sent now. Nothing
 // is recorded.
 func (s *Store) Preview() Typed {
 	evs := s.Events()
-	d := deliverable(evs, s.Seen(), noCut)
-	return Typed{Lines: compactAs(d, s.nodes(), s.imagePath, true), Events: numbers(d), NeedsAI: NeedsAI(d)}
+	seen := s.Seen()
+	d := deliverable(evs, seen, noCut)
+	t := Typed{Lines: compactAs(d, s.nodes(), s.imagePath, true), Events: numbers(d), NeedsAI: NeedsAI(d)}
+	for _, th := range Replay(evs, seen).Thoughts {
+		if th.SettledState == "" && th.LastN <= seen {
+			t.Unsettled = append(t.Unsettled, th.N)
+		}
+	}
+	return t
 }
 
 // numbers is the numbers of evs.
@@ -141,13 +152,30 @@ func DeliveryMessage(st *Store, head string, lines []string) string {
 // board.
 const TypedHead = "[board]"
 
-// TypedLine is what is typed into the AI's chat for lines (Typed.Lines):
-// TypedHead, then the lines on one line, joined by " / ", as are the lines
-// of a thought. Only the person's words and what they answer: a message of
-// several lines reaches the AI as pasted text, which it does not take as
-// the person's own words as surely. (How to settle, the AI knows from the
-// hooks and -h.)
-func TypedLine(lines []string) string {
+// TypedLine is what is typed into the AI's chat for typed: TypedHead, then
+// its lines on one line, joined by " / ", as are the lines of a thought.
+// Only the person's words and what they answer: a message of several lines
+// reaches the AI as pasted text, which it does not take as the person's own
+// words as surely. How to settle, the AI knows from the hooks and -h; only
+// when it left thoughts of earlier sends unsettled does a short reminder
+// end the line.
+func TypedLine(st *Store, typed Typed) string {
+	parts := typedParts(typed.Lines)
+	if u := typed.Unsettled; len(u) > 0 {
+		ns := make([]string, 0, min(len(u), openMax)+1)
+		for _, n := range u[:min(len(u), openMax)] {
+			ns = append(ns, strconv.Itoa(n))
+		}
+		if len(u) > openMax {
+			ns = append(ns, "…")
+		}
+		parts = append(parts, fmt.Sprintf("(AI: settle thoughts %s with pitboard -s %s settle)", strings.Join(ns, " "), ShortSession(st)))
+	}
+	return TypedHead + " " + strings.Join(parts, " / ")
+}
+
+// typedParts is lines, each line of them trimmed, the empty ones dropped.
+func typedParts(lines []string) []string {
 	var parts []string
 	for _, l := range lines {
 		for _, p := range strings.Split(l, "\n") {
@@ -156,7 +184,7 @@ func TypedLine(lines []string) string {
 			}
 		}
 	}
-	return TypedHead + " " + strings.Join(parts, " / ")
+	return parts
 }
 
 // SendTime is the time a send records, to the nanosecond: whose turn it is

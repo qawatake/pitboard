@@ -87,7 +87,7 @@ func TestSendThroughHerdr(t *testing.T) {
 		t.Fatalf("msg %q", a.msg)
 	}
 	b, _ := os.ReadFile(prompted)
-	want := "w1:p2\n" + page.TypedMessage(board.Typed{Lines: []string{"thought 1: a", "hide (1): x"}}) + "\n"
+	want := "w1:p2\n" + page.TypedMessage(st, board.Typed{Lines: []string{"thought 1: a", "hide (1): x"}}) + "\n"
 	if string(b) != want {
 		t.Errorf("prompted %q, want %q", b, want)
 	}

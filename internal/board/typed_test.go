@@ -66,11 +66,42 @@ func TestSendTypedReportRewritten(t *testing.T) {
 // What is typed is one line: the lines, and the lines of a thought,
 // joined by " / ", after "[board]".
 func TestTypedLine(t *testing.T) {
-	got := TypedLine([]string{`answer to "Push?": ok`, "thought 12 on impl (Build it): looks good\n  but\n\n  later", "hide (1): x"})
+	st := testStore(t)
+	got := TypedLine(st, Typed{Lines: []string{`answer to "Push?": ok`, "thought 12 on impl (Build it): looks good\n  but\n\n  later", "hide (1): x"}})
 	if got != `[board] answer to "Push?": ok / thought 12 on impl (Build it): looks good / but / later / hide (1): x` {
 		t.Errorf("%q", got)
 	}
 	if strings.ContainsAny(got, "\n\r") {
 		t.Error("more than one line")
+	}
+}
+
+// The reminder to settle ends the typed line only when thoughts delivered
+// by an earlier send are still not settled at all.
+func TestTypedLineRemindsOfUnsettled(t *testing.T) {
+	st := testStore(t)
+	// A first send: nothing earlier, no reminder.
+	st.Append(Event{Op: "thought", Text: "one"})
+	st.Append(Event{Op: "thought", Text: "two"})
+	typed := st.Preview()
+	if got := TypedLine(st, typed); got != "[board] thought 1: one / thought 2: two" {
+		t.Errorf("first: %q", got)
+	}
+	st.SendTyped(SendTime(), typed)
+	// The AI settles 2 (--doing counts) but forgets 1: the next send reminds it of 1.
+	if err := st.SettleAll([]Settlement{{2, "doing", "on it"}}); err != nil {
+		t.Fatal(err)
+	}
+	st.Append(Event{Op: "react", ID: "q", Value: "a", Title: "Push?", Option: "ok"})
+	typed = st.Preview()
+	if got := TypedLine(st, typed); got != `[board] answer to "Push?": ok / (AI: settle thoughts 1 with pitboard -s s1 settle)` {
+		t.Errorf("forgotten: %q", got)
+	}
+	st.SendTyped(SendTime(), typed)
+	// Settled: no reminder any more.
+	st.Settle(1, "done")
+	st.Append(Event{Op: "react", ID: "q", Value: "b", Title: "Push?", Option: "no"})
+	if got := TypedLine(st, st.Preview()); got != `[board] answer to "Push?": no` {
+		t.Errorf("settled: %q", got)
 	}
 }
