@@ -83,8 +83,23 @@ func Run(argv []string, stderr io.Writer) (int, error) {
 	r := &term{master: master}
 	r.lead.escKeeps = agentOf(argv) == "codex"
 	child := cmd.Process.Pid
-	st := newStation(r.typeIn, func(c net.Conn) peer { return peerOf(c, child, slaveName) })
+	st := newStation(r.typeIn, func(c net.Conn) peer { return peerOf(peerPID(c), child, slaveName) })
 	go st.serve(ln)
+	// An AI whose sandbox stops it from connecting (Codex) links through
+	// files left beside the socket.
+	links := linkDir(sock)
+	os.RemoveAll(links)
+	if err := os.Mkdir(links, 0o700); err == nil {
+		defer os.RemoveAll(links)
+		stop := make(chan struct{})
+		defer close(stop)
+		go st.watchLinks(links, func(pid int) peer {
+			if !linkCommand(pid) {
+				return peer{}
+			}
+			return peerOf(pid, child, slaveName)
+		}, stop)
+	}
 
 	sigs := make(chan os.Signal, 4)
 	signal.Notify(sigs, syscall.SIGWINCH, syscall.SIGTERM, syscall.SIGHUP)
@@ -369,45 +384,70 @@ func openPty() (master, slave *os.File, err error) {
 	return m, s, nil
 }
 
-// peerOf tells where the request on c comes from. It walks the
+// peerOf tells where the request from pid comes from. It walks the
 // requester's parents up to child (the AI the radio started). A requester
 // that has left that tree (double-forked, reparented to launchd) is still
 // taken for the AI's when it shares the AI's session or terminal. One that
 // cannot be traced (it has exited, ps fails) is unknown.
-func peerOf(c net.Conn, child int, tty string) peer {
-	pid := peerPID(c)
+func peerOf(pid, child int, tty string) peer {
 	if pid <= 0 {
 		return peer{unknown: true}
 	}
 	start := pid
-	var agents int // agent-named processes between the requester and child
+	var progs []string // the programs from the requester up to child
 	for i := 0; i < 64; i++ {
+		ppid, prog := parentOf(pid)
 		if pid == child {
-			_, prog := parentOf(child)
-			if agentNames[prog] {
-				agents++ // the AI itself is child
-			}
-			// The first agent above the requester is the AI (child itself,
-			// or one child runs: npx claude, a wrapper script); any other
-			// is an agent the AI started.
-			return peer{inside: true, nested: agents >= 2}
+			progs = append(progs, prog)
+			return peer{inside: true, nested: agentsIn(progs) >= 2}
 		}
 		if pid <= 1 {
 			break
 		}
-		ppid, prog := parentOf(pid)
 		if ppid == 0 {
 			return peer{unknown: true}
 		}
-		if agentNames[prog] {
-			agents++
-		}
+		progs = append(progs, prog)
 		pid = ppid
 	}
 	if sameSession(start, child) || (tty != "" && ttyOf(start) == tty) {
 		return peer{inside: true}
 	}
 	return peer{}
+}
+
+// agentsIn counts the agents in a chain of programs, from the requester
+// up to the AI. An agent run straight by the same agent is one (npm's
+// codex, a node script, runs the native codex). The first agent above
+// the requester is the AI (child itself, or one child runs: npx claude,
+// a wrapper script); any other is an agent the AI started.
+func agentsIn(progs []string) int {
+	n := 0
+	for i, p := range progs {
+		if agentNames[p] && (i == 0 || progs[i-1] != p) {
+			n++
+		}
+	}
+	return n
+}
+
+// linkCommand says whether pid runs 'pitboard ... link': a link request
+// left as a file names its pid, which the radio checks.
+func linkCommand(pid int) bool {
+	out, err := exec.Command("ps", "-o", "command=", "-p", fmt.Sprint(pid)).Output()
+	if err != nil {
+		return false
+	}
+	f := strings.Fields(string(out))
+	if len(f) < 2 || progName(f[0]) != "pitboard" {
+		return false
+	}
+	for _, a := range f[1:] {
+		if a == "link" {
+			return true
+		}
+	}
+	return false
 }
 
 // sameSession says whether a and b are in the same session (setsid).

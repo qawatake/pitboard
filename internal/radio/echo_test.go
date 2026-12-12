@@ -106,3 +106,20 @@ func TestAgentOf(t *testing.T) {
 		}
 	}
 }
+
+func TestAgentsIn(t *testing.T) {
+	for _, tc := range []struct {
+		progs []string
+		want  int
+	}{
+		{[]string{"zsh", "codex"}, 1},
+		{[]string{"zsh", "codex", "codex"}, 1},           // npm's codex runs the native one
+		{[]string{"zsh", "codex", "zsh", "codex"}, 2},    // codex started from the AI's shell
+		{[]string{"bash", "claude", "zsh", "claude"}, 2}, // claude -p from the AI's shell
+		{[]string{"bash", "claude", "npx"}, 1},
+	} {
+		if got := agentsIn(tc.progs); got != tc.want {
+			t.Errorf("agentsIn(%q) = %d, want %d", tc.progs, got, tc.want)
+		}
+	}
+}
