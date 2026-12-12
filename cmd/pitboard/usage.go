@@ -86,6 +86,9 @@ Usage:
   pitboard -s SESSION open         list the thoughts still --doing or --hold (nothing if none)
   pitboard -s SESSION wait [--timeout DURATION]
                                    wait for the person's send, then print what 'changes' prints
+  pitboard radio -- COMMAND        run the AI (COMMAND, e.g. claude) inside pitboard, so that
+                                   sends on its board are typed into its chat (macOS)
+  pitboard -s SESSION link         inside pitboard radio: link this board to it
   pitboard hook session-start|post-tool|stop
                                    for Claude Code hooks (pitboard help hooks)
   pitboard help [TOPIC]            one topic of this manual (the list is at the end)

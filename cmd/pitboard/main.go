@@ -225,16 +225,15 @@ func run(args []string, out io.Writer) error {
 		return fmt.Errorf("no session %q yet (pitboard -s %s path creates it)", st.Session, st.Session)
 	}
 
-	// Run inside 'pitboard radio', the AI links its board to the radio:
-	// what the person sends on it is then typed into this AI's chat.
-	defer linkRadio(st, cmd)
-
 	switch cmd {
 	case "path":
 		if err := os.MkdirAll(st.Dir, 0o755); err != nil {
 			return err
 		}
 		fmt.Fprintln(out, st.ReportPath())
+		noteLink(st, os.Stderr)
+	case "link":
+		return runLink(st, args, out)
 	case "changes":
 		lines, err := st.Changes()
 		if err != nil {
@@ -296,40 +295,32 @@ func run(args []string, out io.Writer) error {
 	return nil
 }
 
-// linkRadio links the board of st to the radio named in $PITBOARD_RADIO,
-// when the board exists and is the AI's own: its session is the one the
-// AI's tool names (a coordinator reading another session's board with -s
-// must not take that board over). When the tool names none, the board
-// the AI writes ('path') is its own. Failing changes nothing: sends go by
-// the hooks or 'wait' as before.
-func linkRadio(st *board.Store, cmd string) {
+// runLink is 'pitboard link': run by the AI inside 'pitboard radio', it
+// links its board to that radio, so that what the person sends on the
+// board is typed into this AI's chat as their message.
+func runLink(st *board.Store, args []string, out io.Writer) error {
+	if len(args) != 0 {
+		return errors.New("usage: pitboard -s SESSION link (run it inside pitboard radio)")
+	}
 	sock := os.Getenv(radio.Env)
-	if sock == "" || !ownSession(st.Session, cmd) {
-		return
+	if sock == "" {
+		return errors.New("link: not inside pitboard radio ($" + radio.Env + " is not set). The person starts the AI with: pitboard radio -- COMMAND")
 	}
-	if fi, err := os.Stat(st.Dir); err != nil || !fi.IsDir() {
-		return
+	if err := radio.Link(sock, st.Dir); err != nil {
+		return fmt.Errorf("link: %w", err)
 	}
-	radio.Link(sock, st.Dir)
+	fmt.Fprintln(out, "linked: what the person sends on this board is now typed into this chat as their message (pitboard radio).")
+	return nil
 }
 
-// ownSession says whether session is the AI's own, as its tool tells
-// (the session-start hook's $PITBOARD_SESSION, Claude Code's or Codex's
-// own variable), or, when none does, whether the AI is making or finding
-// the board it writes (cmd is path).
-func ownSession(session, cmd string) bool {
-	named := false
-	for _, v := range []string{"PITBOARD_SESSION", "CLAUDE_CODE_SESSION_ID", "CODEX_THREAD_ID"} {
-		id := os.Getenv(v)
-		if id == "" {
-			continue
-		}
-		named = true
-		if session == id || (len(session) >= board.IDHead && strings.HasPrefix(id, session)) {
-			return true
-		}
+// noteLink tells the AI, after 'path', that it runs inside a radio its
+// board is not linked to yet.
+func noteLink(st *board.Store, out io.Writer) {
+	sock := os.Getenv(radio.Env)
+	if sock == "" || radio.Socket(st.Dir) == sock {
+		return
 	}
-	return !named && cmd == "path"
+	fmt.Fprintf(out, "You run inside pitboard radio: run 'pitboard -s %s link' so that the person's sends reach this chat as their message.\n", st.Session)
 }
 
 // runWait is 'pitboard wait [--timeout DURATION]'.
