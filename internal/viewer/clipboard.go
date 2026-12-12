@@ -30,7 +30,7 @@ var clipboardImage = func(ctx context.Context) ([]byte, error) {
 			if _, err := exec.LookPath(c[0]); err != nil {
 				continue
 			}
-			if b, err := limitedOutput(ctx, exec.CommandContext(ctx, c[0], c[1:]...)); err == nil && len(b) > 0 {
+			if b, err := limitedOutput(ctx, exec.CommandContext(ctx, c[0], c[1:]...)); err == nil && bytes.HasPrefix(b, []byte(pngMagic)) {
 				return b, nil
 			} else if errors.Is(err, board.ErrTooLarge) {
 				return nil, err
