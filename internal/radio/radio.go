@@ -49,29 +49,6 @@ const (
 // Timeout bounds one request on the socket.
 var Timeout = 5 * time.Second
 
-// SocketDir is where the radios' sockets are: a directory only this user
-// can enter.
-func SocketDir() (string, error) {
-	d := filepath.Join(os.TempDir(), fmt.Sprintf("pitboard-radio-%d", os.Getuid()))
-	if err := os.MkdirAll(d, 0o700); err != nil {
-		return "", err
-	}
-	fi, err := os.Lstat(d)
-	if err != nil {
-		return "", err
-	}
-	st, ok := fi.Sys().(*syscall.Stat_t)
-	if !fi.IsDir() || !ok || int(st.Uid) != os.Getuid() {
-		return "", fmt.Errorf("radio: %s is not this user's directory", d)
-	}
-	if fi.Mode().Perm() != 0o700 {
-		if err := os.Chmod(d, 0o700); err != nil {
-			return "", err
-		}
-	}
-	return d, nil
-}
-
 // Socket is the socket of the radio the board in dir is linked to, or ""
 // when it is linked to none.
 func Socket(dir string) string {
@@ -93,8 +70,11 @@ func Link(sock, dir string) error {
 	if reply != ReplyOK {
 		return errors.New(reply)
 	}
-	if Socket(dir) == sock {
+	if old := Socket(dir); old == sock {
 		return nil
+	} else if old != "" && alive(old) {
+		// The board is another AI's, linked through its own radio.
+		return errors.New("radio: the board is linked to another radio")
 	}
 	return os.WriteFile(filepath.Join(dir, linkFile), []byte(sock+"\n"), 0o600)
 }
@@ -108,6 +88,9 @@ func Deliver(dir string) (reply string, err error) {
 		return "", ErrNotLinked
 	}
 	reply, err = request(sock, "deliver "+dir)
+	if errors.Is(err, ErrNoAnswer) {
+		return "", err
+	}
 	if err != nil && (errors.Is(err, syscall.ENOENT) || errors.Is(err, syscall.ECONNREFUSED)) {
 		// The radio has ended: forget it, so that later sends do not try.
 		os.Remove(filepath.Join(dir, linkFile))
@@ -115,8 +98,23 @@ func Deliver(dir string) (reply string, err error) {
 	return reply, err
 }
 
+// alive says whether a radio listens on sock.
+func alive(sock string) bool {
+	c, err := net.DialTimeout("unix", sock, time.Second)
+	if err != nil {
+		return false
+	}
+	c.Close()
+	return true
+}
+
 // ErrNotLinked: the board is linked to no radio.
 var ErrNotLinked = errors.New("radio: not linked")
+
+// ErrNoAnswer: the request reached the radio, but no answer came back in
+// time. It may have typed the send meanwhile: the sender must not deliver
+// it another way too.
+var ErrNoAnswer = errors.New("radio: no answer")
 
 func request(sock, line string) (string, error) {
 	c, err := net.DialTimeout("unix", sock, Timeout)
@@ -130,7 +128,7 @@ func request(sock, line string) (string, error) {
 	}
 	reply, err := bufio.NewReader(c).ReadString('\n')
 	if err != nil {
-		return "", err
+		return "", fmt.Errorf("%w: %v", ErrNoAnswer, err)
 	}
 	return strings.TrimSpace(reply), nil
 }
@@ -190,7 +188,7 @@ func (s *station) handle(line string, from peer) string {
 	if !filepath.IsAbs(dir) || filepath.Base(filepath.Dir(dir)) != ".pitboard" {
 		return ReplyError + " not a board directory"
 	}
-	dir = filepath.Clean(dir)
+	dir = canonical(dir)
 	switch op {
 	case "link":
 		if !from.inside {
@@ -212,6 +210,15 @@ func (s *station) handle(line string, from peer) string {
 		return s.deliver(dir)
 	}
 	return ReplyError + " unknown request"
+}
+
+// canonical is dir with its symbolic links resolved: the AI and the
+// viewer may spell the same board differently (/tmp and /private/tmp).
+func canonical(dir string) string {
+	if d, err := filepath.EvalSymlinks(dir); err == nil {
+		return d
+	}
+	return filepath.Clean(dir)
 }
 
 // storeOf is the board whose directory is dir (BASE/.pitboard/SESSION).

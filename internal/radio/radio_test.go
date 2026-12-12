@@ -21,7 +21,7 @@ func TestDraft(t *testing.T) {
 		{"ab\x7f\x7f", false},
 		{"ab\x03", false},
 		{"ab\x15", false},
-		{"\x1b[A\x1b[B", false}, // arrows
+		{"\x1b[C\x1b[D", false}, // arrows
 		{"\x1bOA", false},       // arrow, application mode
 		{"\x1b]11;rgb:0000/0000/0000\x1b\\", false}, // a terminal's answer (OSC)
 		{"\x1b]11;rgb:0000/0000/0000\x07", false},
@@ -40,13 +40,27 @@ func TestDraft(t *testing.T) {
 	}
 }
 
-func TestDraftSplitReads(t *testing.T) {
-	var d draft
-	for _, c := range []byte("\x1b]11;rgb:1/2/3\x1b\\") {
-		d.feed([]byte{c})
-	}
-	if d.busy() {
-		t.Error("an OSC answer read one byte at a time counted as typing")
+func TestDraftKeys(t *testing.T) {
+	for _, tc := range []struct {
+		reads []string
+		busy  bool
+	}{
+		// A lone Esc (interrupting the AI), then typing: typing counts.
+		{[]string{"\x1b", "P", "lease"}, true},
+		{[]string{"\x1b", "Please\r"}, false},
+		// Esc Esc empties the box.
+		{[]string{"abc", "\x1b", "\x1b"}, false},
+		// ↑ may recall an earlier message.
+		{[]string{"\x1b[A"}, true},
+		{[]string{"\x1b[A", "\r"}, false},
+	} {
+		var d draft
+		for _, r := range tc.reads {
+			d.feed([]byte(r))
+		}
+		if d.busy() != tc.busy {
+			t.Errorf("%q: busy %v, want %v", tc.reads, d.busy(), tc.busy)
+		}
 	}
 }
 

@@ -15,6 +15,7 @@ type draft struct {
 	state int    // where in an escape sequence the last byte left off
 	seq   []byte // the CSI parameters read so far
 	paste bool   // inside a bracketed paste
+	esc   bool   // the last key was a lone Esc
 }
 
 const (
@@ -28,7 +29,26 @@ const (
 
 func (d *draft) busy() bool { return d.n > 0 }
 
+// feed reads one read's worth of keys. A sequence is taken to arrive in
+// one read (a terminal writes each at once); one left open at the end of a
+// read was the person's own keys: a lone Esc, then what they typed.
 func (d *draft) feed(b []byte) {
+	d.read(b)
+	switch d.state {
+	case dEsc:
+		d.state = dNormal
+		if d.esc {
+			d.n = 0 // Esc Esc empties the input box (Claude Code)
+		}
+		d.esc = !d.esc
+		return
+	case dString, dStringEsc, dSS3, dCSI:
+		d.state = dNormal
+	}
+	d.esc = false
+}
+
+func (d *draft) read(b []byte) {
 	for _, c := range b {
 		switch d.state {
 		case dEsc:
@@ -92,6 +112,10 @@ func (d *draft) feed(b []byte) {
 // or submit it.
 func (d *draft) csi(params string, final byte) {
 	switch {
+	case (final == 'A' || final == 'B') && !d.paste:
+		// ↑ ↓ may bring back an earlier message into the box: unknown,
+		// taken as a draft until Enter.
+		d.n = max(d.n, 1)
 	case final == '~' && params == "200":
 		d.paste = true
 	case final == '~' && params == "201":

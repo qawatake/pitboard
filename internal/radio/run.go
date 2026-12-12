@@ -200,9 +200,9 @@ func (t *term) typeIn(msg string) error {
 	t.mu.Unlock()
 	t.wmu.Lock()
 	defer t.wmu.Unlock()
-	text := msg
+	text := printable(msg)
 	if paste {
-		text = "\x1b[200~" + strings.ReplaceAll(msg, "\x1b", "") + "\x1b[201~"
+		text = "\x1b[200~" + text + "\x1b[201~"
 	}
 	if _, err := t.master.Write([]byte(text)); err != nil {
 		return err
@@ -210,6 +210,17 @@ func (t *term) typeIn(msg string) error {
 	time.Sleep(pasteGap)
 	_, err := t.master.Write([]byte("\r"))
 	return err
+}
+
+// printable is s without control characters: typed raw, they would act as
+// keys (ctrl+u empties the box, ESC starts a sequence).
+func printable(s string) string {
+	return strings.Map(func(r rune) rune {
+		if r < 0x20 || r == 0x7f || (r >= 0x80 && r < 0xa0) {
+			return -1
+		}
+		return r
+	}, s)
 }
 
 func stty(args ...string) (string, error) {

@@ -227,7 +227,7 @@ func run(args []string, out io.Writer) error {
 
 	// Run inside 'pitboard radio', the AI links its board to the radio:
 	// what the person sends on it is then typed into this AI's chat.
-	defer linkRadio(st)
+	defer linkRadio(st, cmd)
 
 	switch cmd {
 	case "path":
@@ -297,17 +297,39 @@ func run(args []string, out io.Writer) error {
 }
 
 // linkRadio links the board of st to the radio named in $PITBOARD_RADIO,
-// when the board exists. Failing changes nothing: sends go by the hooks
-// or 'wait' as before.
-func linkRadio(st *board.Store) {
+// when the board exists and is the AI's own: its session is the one the
+// AI's tool names (a coordinator reading another session's board with -s
+// must not take that board over). When the tool names none, the board
+// the AI writes ('path') is its own. Failing changes nothing: sends go by
+// the hooks or 'wait' as before.
+func linkRadio(st *board.Store, cmd string) {
 	sock := os.Getenv(radio.Env)
-	if sock == "" {
+	if sock == "" || !ownSession(st.Session, cmd) {
 		return
 	}
 	if fi, err := os.Stat(st.Dir); err != nil || !fi.IsDir() {
 		return
 	}
 	radio.Link(sock, st.Dir)
+}
+
+// ownSession says whether session is the AI's own, as its tool tells
+// (the session-start hook's $PITBOARD_SESSION, Claude Code's or Codex's
+// own variable), or, when none does, whether the AI is making or finding
+// the board it writes (cmd is path).
+func ownSession(session, cmd string) bool {
+	named := false
+	for _, v := range []string{"PITBOARD_SESSION", "CLAUDE_CODE_SESSION_ID", "CODEX_THREAD_ID"} {
+		id := os.Getenv(v)
+		if id == "" {
+			continue
+		}
+		named = true
+		if session == id || (len(session) >= board.IDHead && strings.HasPrefix(id, session)) {
+			return true
+		}
+	}
+	return !named && cmd == "path"
 }
 
 // runWait is 'pitboard wait [--timeout DURATION]'.

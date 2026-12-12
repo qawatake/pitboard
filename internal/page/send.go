@@ -111,6 +111,10 @@ func (b *Board) sendByRadio(progress func(string)) (msg string, ok bool) {
 	}
 	reply, err := radio.Deliver(b.Store.Dir)
 	b.Load()
+	if errors.Is(err, radio.ErrNoAnswer) {
+		// It may have typed it: delivering it another way could give it twice.
+		return "radio に渡しましたが、返事がありません。AI のチャットに届いたか確かめてください", true
+	}
 	if err != nil {
 		return "", false
 	}
