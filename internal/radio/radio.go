@@ -107,7 +107,12 @@ func Deliver(dir string) (reply string, err error) {
 	if sock == "" {
 		return "", ErrNotLinked
 	}
-	return request(sock, "deliver "+dir)
+	reply, err = request(sock, "deliver "+dir)
+	if err != nil && (errors.Is(err, syscall.ENOENT) || errors.Is(err, syscall.ECONNREFUSED)) {
+		// The radio has ended: forget it, so that later sends do not try.
+		os.Remove(filepath.Join(dir, linkFile))
+	}
+	return reply, err
 }
 
 // ErrNotLinked: the board is linked to no radio.
@@ -130,21 +135,35 @@ func request(sock, line string) (string, error) {
 	return strings.TrimSpace(reply), nil
 }
 
-// station is the radio's side: the boards linked to it and how to type
+// station is the radio's side: the board linked to it and how to type
 // into the AI's terminal.
 type station struct {
 	// typeIn types one line into the AI's input box and presses Enter.
 	typeIn func(msg string) error
 	// busy says whether the person has a draft in the AI's input box.
 	busy func() bool
+	// who says where a request comes from (see peer).
+	who func(c net.Conn) peer
 
 	mu      sync.Mutex
-	linked  map[string]bool
-	pending map[string]bool // held: deliver once the input box is free
+	board   string // the board linked: the latest link wins
+	pending bool   // held: deliver once the input box is free
 }
 
-func newStation(typeIn func(string) error, busy func() bool) *station {
-	return &station{typeIn: typeIn, busy: busy, linked: map[string]bool{}, pending: map[string]bool{}}
+// peer is where a request on the socket comes from, as the process tree
+// tells it.
+type peer struct {
+	// inside: a process the AI started (the AI's own commands, its
+	// subagents). Only these may link a board; none may deliver, or the AI
+	// could have its own words typed in as the person's.
+	inside bool
+	// nested: inside, but under another agent the AI started (claude -p
+	// from its shell): its board is not this AI's.
+	nested bool
+}
+
+func newStation(typeIn func(string) error, busy func() bool, who func(net.Conn) peer) *station {
+	return &station{typeIn: typeIn, busy: busy, who: who}
 }
 
 // serve answers requests on ln until it is closed.
@@ -161,12 +180,12 @@ func (s *station) serve(ln net.Listener) {
 			if err != nil {
 				return
 			}
-			fmt.Fprintln(c, s.handle(strings.TrimSpace(line)))
+			fmt.Fprintln(c, s.handle(strings.TrimSpace(line), s.who(c)))
 		}()
 	}
 }
 
-func (s *station) handle(line string) string {
+func (s *station) handle(line string, from peer) string {
 	op, dir, _ := strings.Cut(line, " ")
 	if !filepath.IsAbs(dir) || filepath.Base(filepath.Dir(dir)) != ".pitboard" {
 		return ReplyError + " not a board directory"
@@ -174,11 +193,22 @@ func (s *station) handle(line string) string {
 	dir = filepath.Clean(dir)
 	switch op {
 	case "link":
+		if !from.inside {
+			return ReplyError + " only the AI this radio runs can link a board"
+		}
+		if from.nested {
+			return ReplyError + " an agent started by the AI cannot link its board here"
+		}
 		s.mu.Lock()
-		s.linked[dir] = true
+		if s.board != dir {
+			s.board, s.pending = dir, false
+		}
 		s.mu.Unlock()
 		return ReplyOK
 	case "deliver":
+		if from.inside {
+			return ReplyError + " the AI cannot send to itself"
+		}
 		return s.deliver(dir)
 	}
 	return ReplyError + " unknown request"
@@ -195,28 +225,28 @@ func storeOf(dir string) *board.Store {
 func (s *station) deliver(dir string) string {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if !s.linked[dir] {
-		return ReplyError + " this board is not linked to this radio"
+	if s.board != dir {
+		return ReplyError + " " + MovedOn
 	}
 	st := storeOf(dir)
 	typed := st.Preview()
 	if len(typed.Events) == 0 {
-		delete(s.pending, dir)
+		s.pending = false
 		return ReplyNothing
 	}
 	if !typed.NeedsAI || len(typed.Lines) == 0 {
 		// Only hide / unhide: nothing to wake the AI for.
-		delete(s.pending, dir)
+		s.pending = false
 		if _, err := st.Append(board.Event{Op: "send", T: board.SendTime()}); err != nil {
 			return ReplyError + " " + oneLine(err.Error())
 		}
 		return ReplyOK
 	}
 	if s.busy() {
-		s.pending[dir] = true
+		s.pending = true
 		return ReplyHeld
 	}
-	delete(s.pending, dir)
+	s.pending = false
 	if err := s.typeIn(board.TypedLine(st, typed)); err != nil {
 		return ReplyError + " " + oneLine(err.Error())
 	}
@@ -226,16 +256,17 @@ func (s *station) deliver(dir string) string {
 	return ReplyOK
 }
 
+// MovedOn: the radio's AI has linked another board since (a /clear, a new
+// session in the same terminal).
+const MovedOn = "the AI in this radio has moved on to another board"
+
 // retry delivers what was held, now that the input box may be free.
 func (s *station) retry() {
 	s.mu.Lock()
-	var dirs []string
-	for d := range s.pending {
-		dirs = append(dirs, d)
-	}
+	dir, pending := s.board, s.pending
 	s.mu.Unlock()
-	for _, d := range dirs {
-		s.deliver(d)
+	if pending {
+		s.deliver(dir)
 	}
 }
 

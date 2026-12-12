@@ -117,13 +117,13 @@ func (b *Board) sendByRadio(progress func(string)) (msg string, ok bool) {
 	word, _, _ := strings.Cut(reply, " ")
 	switch word {
 	case radio.ReplyOK:
-		return "AI に届けました (radio)", true
+		return "AI の入力欄に打ち込みました (radio)", true
 	case radio.ReplyNothing:
 		return "未送信のものはありません", true
 	case radio.ReplyHeld:
 		return "AI の入力欄に打ちかけの文があります。空いたら radio が届けます", true
 	}
-	// An error (the board is not linked to it any more): as without one.
+	// An error (the AI has moved on to another board): as without one.
 	return "", false
 }
 

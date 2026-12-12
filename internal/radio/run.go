@@ -82,7 +82,8 @@ func Run(argv []string, stderr io.Writer) (int, error) {
 	}
 
 	r := &term{master: master}
-	st := newStation(r.typeIn, r.busy)
+	child := cmd.Process.Pid
+	st := newStation(r.typeIn, r.busy, func(c net.Conn) peer { return peerOf(c, child) })
 	r.retry = st.retry
 	go st.serve(ln)
 
@@ -260,4 +261,77 @@ func openPty() (master, slave *os.File, err error) {
 		return nil, nil, err
 	}
 	return m, s, nil
+}
+
+// peerOf tells where the request on c comes from: whether its process
+// descends from child (the AI the radio started), and if so whether
+// another agent stands between them.
+func peerOf(c net.Conn, child int) peer {
+	pid := peerPID(c)
+	if pid <= 0 {
+		return peer{}
+	}
+	var p peer
+	for i := 0; i < 64 && pid > 1; i++ {
+		if pid == child {
+			p.inside = true
+			return p
+		}
+		ppid, prog := parentOf(pid)
+		if agentNames[prog] {
+			p.nested = true
+		}
+		pid = ppid
+	}
+	return peer{}
+}
+
+// agentNames are the programs taken for an agent between a process and
+// the AI: their boards are not the AI's.
+var agentNames = map[string]bool{"claude": true, "codex": true}
+
+// peerPID is the process at the other end of a Unix socket (LOCAL_PEERPID).
+func peerPID(c net.Conn) int {
+	uc, ok := c.(*net.UnixConn)
+	if !ok {
+		return 0
+	}
+	raw, err := uc.SyscallConn()
+	if err != nil {
+		return 0
+	}
+	pid := 0
+	raw.Control(func(fd uintptr) {
+		const solLocal, localPeerPID = 0, 2
+		pid, _ = syscall.GetsockoptInt(int(fd), solLocal, localPeerPID)
+	})
+	return pid
+}
+
+// parentOf is pid's parent and the name of its program (for a script
+// runtime, of the script: node .../claude is claude).
+func parentOf(pid int) (int, string) {
+	out, err := exec.Command("ps", "-o", "ppid=,command=", "-p", fmt.Sprint(pid)).Output()
+	if err != nil {
+		return 0, ""
+	}
+	f := strings.Fields(string(out))
+	if len(f) < 2 {
+		return 0, ""
+	}
+	ppid := 0
+	fmt.Sscan(f[0], &ppid)
+	prog := progName(f[1])
+	if (prog == "node" || prog == "bun" || prog == "deno") && len(f) > 2 {
+		prog = progName(f[2])
+	}
+	return ppid, prog
+}
+
+func progName(w string) string {
+	n := filepath.Base(strings.TrimPrefix(w, "-"))
+	for _, ext := range []string{".js", ".mjs", ".cjs"} {
+		n = strings.TrimSuffix(n, ext)
+	}
+	return n
 }

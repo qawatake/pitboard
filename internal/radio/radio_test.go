@@ -75,7 +75,8 @@ func TestLinkAndDeliver(t *testing.T) {
 	defer ln.Close()
 	var typed []string
 	busy := false
-	s := newStation(func(m string) error { typed = append(typed, m); return nil }, func() bool { return busy })
+	from := peer{inside: true}
+	s := newStation(func(m string) error { typed = append(typed, m); return nil }, func() bool { return busy }, func(net.Conn) peer { return from })
 	go s.serve(ln)
 
 	// Not linked yet: no radio to deliver through.
@@ -85,6 +86,11 @@ func TestLinkAndDeliver(t *testing.T) {
 	if err := Link(sock, st.Dir); err != nil {
 		t.Fatal(err)
 	}
+	// The AI itself cannot have its board's sends typed in.
+	if r, _ := Deliver(st.Dir); r != ReplyError+" the AI cannot send to itself" {
+		t.Fatalf("deliver from inside: %q", r)
+	}
+	from = peer{}
 
 	busy = true
 	if r, err := Deliver(st.Dir); err != nil || r != ReplyHeld {
@@ -116,11 +122,13 @@ func TestUnlinkedBoardRefused(t *testing.T) {
 	}
 	defer ln.Close()
 	typed := 0
-	s := newStation(func(string) error { typed++; return nil }, func() bool { return false })
+	from := peer{inside: true}
+	s := newStation(func(string) error { typed++; return nil }, func() bool { return false }, func(net.Conn) peer { return from })
 	go s.serve(ln)
 	if err := Link(sock, st.Dir); err != nil {
 		t.Fatal(err)
 	}
+	from = peer{}
 	// Someone writes the other board's link file by hand: the radio still
 	// takes only the boards its AI linked.
 	os.WriteFile(filepath.Join(other.Dir, linkFile), []byte(sock+"\n"), 0o600)
@@ -141,4 +149,37 @@ func shortTemp(t *testing.T) string {
 	}
 	t.Cleanup(func() { os.RemoveAll(d) })
 	return d
+}
+
+func TestLinkRules(t *testing.T) {
+	a, b := newBoard(t), newBoard(t)
+	s := newStation(func(string) error { return nil }, func() bool { return false }, nil)
+	if r := s.handle("link "+a.Dir, peer{}); !strings.HasPrefix(r, ReplyError) {
+		t.Errorf("link from outside the AI: %q", r)
+	}
+	if r := s.handle("link "+a.Dir, peer{inside: true, nested: true}); !strings.HasPrefix(r, ReplyError) {
+		t.Errorf("link from a nested agent: %q", r)
+	}
+	if r := s.handle("link "+a.Dir, peer{inside: true}); r != ReplyOK {
+		t.Fatalf("link: %q", r)
+	}
+	// A new board (after /clear) takes the radio over: the old one gets told.
+	if r := s.handle("link "+b.Dir, peer{inside: true}); r != ReplyOK {
+		t.Fatalf("link b: %q", r)
+	}
+	if r := s.handle("deliver "+a.Dir, peer{}); r != ReplyError+" "+MovedOn {
+		t.Errorf("deliver to the old board: %q", r)
+	}
+}
+
+func TestStaleLinkForgotten(t *testing.T) {
+	st := newBoard(t)
+	sock := filepath.Join(shortTemp(t), "gone.sock")
+	os.WriteFile(filepath.Join(st.Dir, linkFile), []byte(sock+"\n"), 0o600)
+	if _, err := Deliver(st.Dir); err == nil {
+		t.Fatal("delivered through no radio")
+	}
+	if Socket(st.Dir) != "" {
+		t.Error("the link to a radio that has ended stayed")
+	}
 }
