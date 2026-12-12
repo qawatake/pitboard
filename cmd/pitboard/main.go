@@ -320,7 +320,7 @@ func noteLink(st *board.Store, out io.Writer) {
 	if sock == "" || radio.Socket(st.Dir) == sock {
 		return
 	}
-	fmt.Fprintf(out, "You run inside pitboard radio: run 'pitboard -s %s link' so that the person's sends reach this chat as their message.\n", st.Session)
+	fmt.Fprintf(out, "not linked to pitboard radio yet: pitboard -s %s link\n", st.Session)
 }
 
 // runWait is 'pitboard wait [--timeout DURATION]'.
