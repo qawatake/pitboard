@@ -197,3 +197,15 @@ func TestStaleLinkForgotten(t *testing.T) {
 		t.Error("the link to a radio that has ended stayed")
 	}
 }
+
+func TestRefusedLeavesUnsent(t *testing.T) {
+	st := newBoard(t)
+	s := newStation(func(string) error { return errNotTaken }, func() bool { return false }, nil)
+	s.handle("link "+st.Dir, peer{inside: true})
+	if r := s.handle("deliver "+canonical(st.Dir), peer{}); r != ReplyRefused {
+		t.Fatalf("deliver: %q", r)
+	}
+	if st.LastSend() != 0 {
+		t.Error("a send the AI did not take was recorded")
+	}
+}

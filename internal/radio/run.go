@@ -12,10 +12,12 @@ import (
 	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"sync"
 	"syscall"
 	"time"
+	"unicode"
 	"unsafe"
 )
 
@@ -100,8 +102,16 @@ func Run(argv []string, stderr io.Writer) (int, error) {
 		}
 	}()
 
+	var out io.Writer = os.Stdout
+	if p := os.Getenv("PITBOARD_RADIO_TRACE"); p != "" {
+		// For studying the AI's screen (dialogs): a copy of its output.
+		if f, err := os.OpenFile(p, os.O_WRONLY|os.O_CREATE|os.O_APPEND, 0o600); err == nil {
+			defer f.Close()
+			out = io.MultiWriter(os.Stdout, f)
+		}
+	}
 	done := make(chan struct{})
-	go func() { r.output(os.Stdout); close(done) }()
+	go func() { r.output(out); close(done) }()
 	go r.input(os.Stdin)
 
 	err = cmd.Wait()
@@ -132,6 +142,7 @@ type term struct {
 	pasteMode bool // the AI asked for bracketed paste
 	tail      []byte
 	timer     *time.Timer
+	echo      *bytes.Buffer // the AI's output since typeIn pasted, while it looks for its echo
 }
 
 func (t *term) busy() bool {
@@ -184,6 +195,9 @@ func (t *term) output(w io.Writer) {
 				s = s[len(s)-8:]
 			}
 			t.tail = append(t.tail[:0], s...)
+			if t.echo != nil && t.echo.Len() < 1<<20 {
+				t.echo.Write(buf[:n])
+			}
 			t.mu.Unlock()
 		}
 		if err != nil {
@@ -193,23 +207,93 @@ func (t *term) output(w io.Writer) {
 }
 
 // typeIn types msg into the AI's input box, pasted when the AI takes
-// pastes, then presses Enter.
+// pastes, then presses Enter, but only once the AI has shown the text back
+// (echoed it into its input box). A dialog or a menu does not show it, and
+// Enter there would confirm what is selected (Yes): then Enter is not
+// pressed, and errNotTaken says so.
 func (t *term) typeIn(msg string) error {
 	t.mu.Lock()
 	paste := t.pasteMode
+	t.echo = &bytes.Buffer{}
 	t.mu.Unlock()
+	defer func() {
+		t.mu.Lock()
+		t.echo = nil
+		t.mu.Unlock()
+	}()
 	t.wmu.Lock()
 	defer t.wmu.Unlock()
 	text := printable(msg)
+	marks := echoMarks(text)
 	if paste {
 		text = "\x1b[200~" + text + "\x1b[201~"
 	}
 	if _, err := t.master.Write([]byte(text)); err != nil {
 		return err
 	}
+	if !t.echoed(marks, echoWait) {
+		return errNotTaken
+	}
 	time.Sleep(pasteGap)
 	_, err := t.master.Write([]byte("\r"))
 	return err
+}
+
+// echoWait is how long typeIn waits for the AI to show what was pasted.
+var echoWait = 1500 * time.Millisecond
+
+// echoed waits up to d for every mark to appear in the AI's output since
+// the paste (escape sequences and spaces dropped: the AI draws its input
+// box with cursor moves and wraps long lines).
+func (t *term) echoed(marks []string, d time.Duration) bool {
+	end := time.Now().Add(d)
+	for {
+		t.mu.Lock()
+		seen := screenText(t.echo.Bytes())
+		t.mu.Unlock()
+		all := true
+		for _, m := range marks {
+			if !strings.Contains(seen, m) {
+				all = false
+				break
+			}
+		}
+		if all {
+			return true
+		}
+		if time.Now().After(end) {
+			return false
+		}
+		time.Sleep(30 * time.Millisecond)
+	}
+}
+
+// echoMarks are the pieces of text whose showing up says the AI took it:
+// its head ("[board]") and its last few characters, spaces dropped.
+func echoMarks(text string) []string {
+	r := []rune(strings.Join(strings.Fields(text), ""))
+	head, tail := r, r
+	if len(r) > 7 {
+		head = r[:7]
+	}
+	if len(r) > 8 {
+		tail = r[len(r)-8:]
+	}
+	return []string{string(head), string(tail)}
+}
+
+var escapes = regexp.MustCompile(`\x1b(\[[0-?]*[ -/]*[@-~]|\][^\x07\x1b]*(\x07|\x1b\\)|[PX^_][^\x1b]*\x1b\\|[()][0-9A-Za-z]|.)`)
+
+// screenText is out with escape sequences, control characters and spaces
+// dropped.
+func screenText(out []byte) string {
+	s := escapes.ReplaceAllString(string(out), "")
+	return strings.Map(func(r rune) rune {
+		if r <= ' ' || r == 0x7f || unicode.IsSpace(r) {
+			return -1
+		}
+		return r
+	}, s)
 }
 
 // printable is s without control characters: typed raw, they would act as

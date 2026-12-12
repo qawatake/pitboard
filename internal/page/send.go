@@ -124,6 +124,9 @@ func (b *Board) sendByRadio(progress func(string)) (msg string, ok bool) {
 		return "AI の入力欄に打ち込みました (radio)", true
 	case radio.ReplyNothing:
 		return "未送信のものはありません", true
+	case radio.ReplyRefused:
+		// Nothing recorded: what was to be sent stays unsent for s.
+		return MsgHeldBack + "\nAI が打ち込みを受け取りませんでした (ダイアログやメニューが開いているかもしれません)。Enter は押していません。閉じてから、もう一度 s", true
 	case radio.ReplyHeld:
 		return "AI の入力欄に打ちかけの文があります。空いたら radio が届けます", true
 	}

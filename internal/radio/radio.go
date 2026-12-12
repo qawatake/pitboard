@@ -43,6 +43,7 @@ const (
 	ReplyOK      = "ok"      // typed into the AI's chat (or only hide / unhide: recorded)
 	ReplyHeld    = "held"    // the person is typing to the AI; delivered once the input box is free
 	ReplyNothing = "nothing" // nothing to send
+	ReplyRefused = "refused" // the AI did not take the text (a dialog, a menu): not sent
 	ReplyError   = "error"   // the rest of the line says why
 )
 
@@ -255,6 +256,9 @@ func (s *station) deliver(dir string) string {
 	}
 	s.pending = false
 	if err := s.typeIn(board.TypedLine(st, typed)); err != nil {
+		if errors.Is(err, errNotTaken) {
+			return ReplyRefused
+		}
 		return ReplyError + " " + oneLine(err.Error())
 	}
 	if _, err := st.SendTyped(board.SendTime(), typed); err != nil {
@@ -262,6 +266,11 @@ func (s *station) deliver(dir string) string {
 	}
 	return ReplyOK
 }
+
+// errNotTaken: the text was pasted but the AI did not show it in its
+// input box (a dialog, a menu, or a mode that does not take text), so
+// Enter was not pressed.
+var errNotTaken = errors.New("the AI did not take the text")
 
 // MovedOn: the radio's AI has linked another board since (a /clear, a new
 // session in the same terminal).
