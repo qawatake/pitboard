@@ -86,9 +86,10 @@ Usage:
   pitboard -s SESSION open         list the thoughts still --doing or --hold (nothing if none)
   pitboard -s SESSION wait [--timeout DURATION]
                                    wait for the person's send, then print what 'changes' prints
-  pitboard radio -- COMMAND        run the AI (COMMAND, e.g. claude) inside pitboard, so that
-                                   sends on its board are typed into its chat (macOS)
-  pitboard -s SESSION link         inside pitboard radio: link this board to it
+  pitboard radio -- COMMAND        run the AI (COMMAND, e.g. claude, codex --no-daemon) inside
+                                   pitboard, so that sends on its board are typed into its chat (macOS)
+  pitboard -s SESSION link         inside pitboard radio: link this board to it (works in Codex's
+                                   sandbox: no need to run it outside)
   pitboard help [TOPIC]            one topic of this manual (the list is at the end)
   pitboard -h                      this help
   pitboard --skill                 print the Claude Code skill (SKILL.md)
@@ -555,6 +556,12 @@ const sendText = `pitboard help send: how a send reaches you
 For the person (setting it up): start the AI inside pitboard radio, e.g.
 
   pitboard radio -- claude
+  pitboard radio -- codex --no-daemon
+  pitboard radio -- codex resume --last --no-daemon   (back to the last one)
+
+Codex needs --no-daemon: without it, Codex runs its commands in a shared
+background server that neither has $PITBOARD_RADIO nor runs under the
+radio, so the AI cannot link its board.
 
 The AI runs as it does on its own (the same screen, keys and ctrl+c), and
 what you send on its board (s), from the terminal viewer or the browser
@@ -570,11 +577,14 @@ events.jsonl). 'changes' delivers only what comes before the latest send;
 what the person does after it waits for the next send. How you are woken:
 
 1. Inside pitboard radio ($PITBOARD_RADIO is set): run 'pitboard link'
-   once, and nothing else. The radio types what was sent into your chat as
-   a message of one line. It starts with "{typedHead}", followed by what
-   'changes' would print, its lines (and the lines of a thought) joined by
-   " / ", except that an answer reads 'answer to "QUESTION": OPTION TEXT'
-   (no option key):
+   once, and nothing else. In Codex, run it as any command, in the
+   sandbox: where the sandbox stops it from reaching the radio's socket,
+   it leaves its request in a file beside the socket and the radio
+   answers there (nothing to approve). The radio types what was sent
+   into your chat as a message of one line. It starts with "{typedHead}",
+   followed by what 'changes' would print, its lines (and the lines of a
+   thought) joined by " / ", except that an answer reads
+   'answer to "QUESTION": OPTION TEXT' (no option key):
 
      {typedHead} answer to "Push?": ok / thought 12 on impl (Build it): looks good
 
