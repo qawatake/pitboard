@@ -18,7 +18,7 @@ import (
 // reading or writing all of report.md.
 
 const (
-	usageSet = "usage: pitboard set ID [TEXT] [NAME=VALUE ...] [--add LINE ...] [--in SECTION [--top] | --before ID | --after ID] [-q]"
+	usageSet = "usage: pitboard set ID|SECTION [TEXT] [NAME=VALUE ...] [--clear] [--add LINE ...] [--in SECTION [--top] | --before ID | --after ID] [-q]"
 	usageNew = "usage: pitboard new ID TITLE [NAME=VALUE ...] [--add LINE ...] (--in SECTION [--top] | --before ID | --after ID) [-q]"
 	usageAsk = "usage: pitboard ask ID QUESTION a=OPTION b=OPTION ... (--in SECTION [--top] | --before ID | --after ID)"
 	usageRm  = "usage: pitboard rm ID..."
@@ -79,6 +79,8 @@ func readEditArgs(args []string, options bool) (editArgs, error) {
 			a.edit.Quiet = true
 		case "top":
 			a.edit.Place.Top = true
+		case "clear":
+			a.edit.Clear = true
 		case "add", "a":
 			var s string
 			s, err = get()

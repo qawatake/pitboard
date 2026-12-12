@@ -35,7 +35,10 @@ type Edit struct {
 	HasTitle bool
 	// Add is lines to add to the row's contents (a "- " line, a
 	// paragraph); a line may hold several, split at newlines.
-	Add   []string
+	Add []string
+	// Clear takes out the contents' lines of text before Add (an Item's
+	// lines after its title; a Section's or Fold's text, not its rows).
+	Clear bool
 	Place Place
 	// Quiet leaves the row unmarked: no look="y" for a new or retitled
 	// row, no <Look> around added lines (for progress lines).
@@ -258,7 +261,7 @@ func SetRow(src, id string, e Edit) (string, error) {
 		return "", err
 	}
 	counts := foldCounts(d.nodes)
-	n, err := d.row(id)
+	n, err := d.target(id)
 	if err != nil {
 		return "", err
 	}
@@ -268,39 +271,126 @@ func SetRow(src, id string, e Edit) (string, error) {
 	if !ok {
 		return "", fmt.Errorf("line %d: cannot read the <%s> tag", n.line, name)
 	}
+	newState, newStatus := false, false
 	for _, a := range e.Attrs {
 		t.set(a.Name, a.Value)
+		newState = newState || a.Name == "state"
+		newStatus = newStatus || a.Name == "status"
+	}
+	if newState && !newStatus {
+		// A status says what the state does not; a new state makes it stale.
+		t.set("status", "")
 	}
 	if e.HasTitle {
 		if err := oneLine(e.Title); err != nil {
 			return "", err
 		}
 		switch name {
-		case "Fold":
+		case "Fold", "Section":
 			t.set("title", e.Title)
 		default:
 			if err := d.setTitle(n, &t, e.Title); err != nil {
 				return "", err
 			}
 		}
-		if !e.Quiet && name != "Ask" && name != "Notice" && !t.has("look") {
+		if !e.Quiet && name != "Ask" && name != "Notice" && name != "Section" && !t.has("look") {
 			t.set("look", "y")
 		}
 	}
 	d.lines[start] = t.String()
-	if len(e.Add) > 0 {
+	if e.Clear || len(e.Add) > 0 {
 		if name == "Ask" || name == "Door" {
-			return "", fmt.Errorf("--add: a %s holds no lines of text (put them in an Item)", name)
+			return "", fmt.Errorf("a %s holds no lines of text (put them in an Item)", name)
 		}
+	}
+	if e.Clear {
+		d.clear(n, name)
+		if d, err = load(d.src()); err != nil {
+			return "", err
+		}
+		if n, err = d.target(id); err != nil {
+			return "", err
+		}
+	}
+	if len(e.Add) > 0 {
 		d.addLines(n, name, e.Add, !e.Quiet)
 	}
 	out := d.src()
 	if !e.Place.empty() {
+		if name == "Section" {
+			return "", errors.New("a Section stays where it is (it is at the top level)")
+		}
 		if out, err = moveRow(out, id, e.Place); err != nil {
 			return "", err
 		}
 	}
 	return finish(src, recount(out, counts))
+}
+
+// target is the row with id, or else a Section or Fold (as Container
+// finds it).
+func (d *doc) target(id string) (*Node, error) {
+	n, err := d.row(id)
+	if err == nil {
+		return n, nil
+	}
+	c, cerr := Container(d.nodes, id)
+	if cerr != nil {
+		return nil, err
+	}
+	if c.end == 0 || c.end == c.line {
+		return nil, fmt.Errorf("%q has no closing line of its own", c.Text)
+	}
+	return c, nil
+}
+
+// clear takes out n's lines of text: an Item's contents after its title,
+// or the text of a Section or Fold (the rows in it stay).
+func (d *doc) clear(n *Node, name string) {
+	start, end := n.line-1, n.end-1
+	if start == end {
+		return
+	}
+	closing := "</" + name + ">"
+	if name == "Item" || name == "Notice" {
+		keep := start // the title's line
+		if t, _ := splitTag(d.lines[start]); strings.TrimSpace(t.rest) == "" {
+			for j := start + 1; j < end; j++ {
+				if !blank(d.lines[j]) {
+					keep = j
+					break
+				}
+			}
+		}
+		if strings.HasSuffix(strings.TrimSpace(d.lines[keep]), closing) {
+			return
+		}
+		d.lines = splice(d.lines, keep+1, end+1, []string{leading(d.lines[start]) + closing})
+		return
+	}
+	in := map[int]bool{}
+	for _, k := range n.Kids {
+		if partRow(k) && k.line > 0 && k.end > 0 {
+			for j := k.line - 1; j < k.end; j++ {
+				in[j] = true
+			}
+		}
+	}
+	// Between the tags: the rows, one blank line where text or blank
+	// lines were between them, none at the start or the end.
+	var mid []string
+	for j := start + 1; j < end; j++ {
+		switch {
+		case in[j]:
+			mid = append(mid, d.lines[j])
+		case len(mid) > 0 && !blank(mid[len(mid)-1]):
+			mid = append(mid, "")
+		}
+	}
+	for len(mid) > 0 && blank(mid[len(mid)-1]) {
+		mid = mid[:len(mid)-1]
+	}
+	d.lines = splice(d.lines, start+1, end, mid)
 }
 
 // setTitle puts title in place of n's first line of text.

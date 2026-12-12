@@ -319,11 +319,16 @@ problem, exit 1); otherwise it prints nothing (or the warnings of
   pitboard show ID                 that row as written (an Item with its contents)
   pitboard show SECTION            a Section or Fold as written
 
-  pitboard set ID [TITLE] [NAME=VALUE ...] [--add LINE ...] [PLACE] [-q]
+  pitboard set ID|SECTION [TITLE] [NAME=VALUE ...] [--clear] [--add LINE ...] [PLACE] [-q]
     NAME=VALUE    state status note wait look path url at title; an empty
-                  VALUE removes it (note=)
+                  VALUE removes it (note=). A new state without a status
+                  drops the old status
     TITLE         a word without NAME=: the row's new first line (for a
-                  Fold, its title); --title TEXT when it starts with NAME=
+                  Section or Fold, its title); --title TEXT when it starts
+                  with NAME=
+    --clear       take out its lines of text first (an Item's contents
+                  after its title; a Section's or Fold's text, not its
+                  rows): with --add, rewrite them
     --add LINE    a line added at the end of its contents ("- a point",
                   "  - nested"); give it again for more
   pitboard new ID TITLE [NAME=VALUE ...] [--add LINE ...] PLACE [-q]
@@ -338,7 +343,8 @@ problem, exit 1); otherwise it prints nothing (or the warnings of
                   it (any case; "decided" finds "Decided (3)"), or a
                   Fold's id. --top: before its first row instead
     --before ID / --after ID
-  set moves the row when given a PLACE; new and ask need one.
+  set moves the row when given a PLACE (not a Section); new and ask need
+  one.
 
 Marks (Writing report.md, Marks): set and new mark what is new to the
 person unless you give -q:
@@ -353,6 +359,7 @@ A Section or Fold whose title ends in the number of rows it holds
 
 Examples:
   pitboard set impl state=done --in decided --add "- merged in #12"
+  pitboard set Now --clear --add "- **You**: nothing (waiting for CI)" --add "- next: the docs" -q
   pitboard new a-cli "> When does the CLI come?" --in "For you" --add "Next, after the viewer"
   pitboard new tests "Write the e2e tests" status=queued --in "In progress" -q
   pitboard ask hook "Install the hook?" a="install it" b="look at it first" --in "For you" --top

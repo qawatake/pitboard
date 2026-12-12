@@ -300,3 +300,58 @@ func TestSpanOfCode(t *testing.T) {
 		t.Errorf("span %d-%d", s, e)
 	}
 }
+
+func TestSetStateDropsStatus(t *testing.T) {
+	got := mustEdit(t)(SetRow(editBase, "docs", Edit{Attrs: []Attr{{"state", "doing"}}}))
+	if !strings.Contains(got, `<Item id="docs" state="doing">Write the docs`) {
+		t.Errorf("got:\n%s", got)
+	}
+	got = mustEdit(t)(SetRow(editBase, "docs", Edit{Attrs: []Attr{{"state", "doing"}, {"status", "blocked"}}}))
+	if !strings.Contains(got, `<Item id="docs" status="blocked" state="doing">`) {
+		t.Errorf("got:\n%s", got)
+	}
+}
+
+func TestClearRewritesText(t *testing.T) {
+	src := lines(
+		`<Section title="Now (12-13)">`,
+		`- old one`,
+		`- old two`,
+		``,
+		`  <Item id="a">A</Item>`,
+		`  Some words`,
+		``,
+		`  <Item id="b">B</Item>`,
+		`</Section>`,
+		``,
+		`<Item id="x">X`,
+		`  - old`,
+		`  <Code>`,
+		`  code`,
+		`  </Code>`,
+		`</Item>`)
+	got := mustEdit(t)(SetRow(src, "now", Edit{Title: "Now (12-14)", HasTitle: true, Clear: true, Add: []string{"- new"}, Quiet: true}))
+	want := lines(
+		`<Section title="Now (12-14)">`,
+		`  <Item id="a">A</Item>`,
+		``,
+		`  <Item id="b">B</Item>`,
+		`  - new`,
+		`</Section>`,
+		``,
+		`<Item id="x">X`)
+	if !strings.HasPrefix(got, want) {
+		t.Errorf("section:\n%s", got)
+	}
+	got = mustEdit(t)(SetRow(src, "x", Edit{Clear: true, Add: []string{"- new"}}))
+	if !strings.HasSuffix(got, lines(`<Item id="x">X`, `  <Look>`, `  - new`, `  </Look>`, `</Item>`)) {
+		t.Errorf("item:\n%s", got)
+	}
+	got = mustEdit(t)(SetRow(src, "x", Edit{Clear: true}))
+	if !strings.HasSuffix(got, lines(`<Item id="x">X`, `</Item>`)) {
+		t.Errorf("item cleared:\n%s", got)
+	}
+	if _, err := SetRow(src, "now", Edit{Place: Place{After: "x"}}); err == nil {
+		t.Error("a Section moved")
+	}
+}
