@@ -39,6 +39,8 @@ func ShortSession(st *Store) string {
 //	seen          the last event number `pitboard changes` has delivered
 //	waiting       the pid of the process waiting for the person's send
 //	stophook      left by `pitboard hook stop`: the Stop hook is installed
+//	typed         the number of the latest send the viewer typed into the
+//	              AI's chat (delivered so; see SendTyped)
 type Store struct {
 	Base    string // the directory holding .pitboard/; Door paths are relative to it
 	Session string

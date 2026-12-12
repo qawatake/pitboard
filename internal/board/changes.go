@@ -187,6 +187,12 @@ const (
 // the same line is told once (the last), and hides and unhides are told on
 // one line each, at the end.
 func compact(evs []Event, nodes []*report.Node, image func(n int) string) []string {
+	return compactAs(evs, nodes, image, false)
+}
+
+// compactAs is compact; with chat, answers are told as the chat message
+// typed into the AI's terminal tells them (see describeAs).
+func compactAs(evs []Event, nodes []*report.Node, image func(n int) string, chat bool) []string {
 	lastReact := map[string]int{}
 	for _, e := range evs {
 		if e.Op == "react" {
@@ -205,7 +211,7 @@ func compact(evs []Event, nodes []*report.Node, image func(n int) string) []stri
 			unhides = append(unhides, hideTitle(e, true))
 			continue
 		}
-		line := describe(e, nodes)
+		line := describeAs(e, nodes, chat)
 		if line == "" {
 			continue
 		}
@@ -252,7 +258,14 @@ func CutTitle(s string, max int) string {
 
 // describe is how an event is told to the AI: with the title of the line as
 // the person saw it, and what it says now if that differs.
-func describe(e Event, nodes []*report.Node) string {
+func describe(e Event, nodes []*report.Node) string { return describeAs(e, nodes, false) }
+
+// describeAs is describe; with chat (the message typed into the AI's chat,
+// as the person's words), an answer is told by its question and the
+// option's text, without the option's key: the AI may have used the same
+// letters for something else in its own message ("push = a" reads as
+// option a of whatever it last listed).
+func describeAs(e Event, nodes []*report.Node, chat bool) string {
 	now := report.ByID(nodes, e.ID)
 	seen := e.Title
 	if seen == "" && now != nil {
@@ -274,6 +287,16 @@ func describe(e Event, nodes []*report.Node) string {
 			if ch := now.Choice(e.Value); ch != nil {
 				opt = report.PlainOf(ch.Text)
 			}
+		}
+		if chat {
+			q := seen
+			if q == "" {
+				q = e.ID
+			}
+			if opt == "" {
+				opt = e.Value
+			}
+			return fmt.Sprintf("answer to %q: %s", report.PlainOf(q), opt)
 		}
 		if ctx == seen {
 			return fmt.Sprintf("answer %s = %s (%s)", e.ID, e.Value, opt)
@@ -329,7 +352,7 @@ func describe(e Event, nodes []*report.Node) string {
 	case "undo":
 		t := e
 		t.Op = e.of
-		if s := describe(t, nodes); s != "" {
+		if s := describeAs(t, nodes, chat); s != "" {
 			return "retract " + s
 		}
 		return ""

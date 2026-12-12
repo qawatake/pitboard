@@ -196,7 +196,8 @@ func (s *Store) Await(ctx context.Context, timeout time.Duration, started func()
 	}
 }
 
-// Wait waits until the person sends, then prints what 'changes' prints. It
+// Wait waits until the person sends, then prints what 'changes' prints (or,
+// when the send was typed into the AI's chat instead, only DeliveredNote). It
 // ends quietly at timeout (0: never) or when ctx is done (a signal).
 //
 // Once the Stop hook has run for this session (see MarkStopHook) the hook
@@ -227,17 +228,25 @@ func (s *Store) Wait(ctx context.Context, timeout time.Duration, out io.Writer) 
 		fmt.Fprintln(out, StopHookNote)
 		return nil
 	}
+	since := lastSend(s.Events())
+	typed := false
 	end, other, err := s.Await(ctx, timeout, func() {
 		// Waiting goes on, but the AI hears now that the report needs fixing.
 		s.NoteReportProblems(errOut)
 	}, func() (bool, error) {
 		if !s.sentPending() {
-			return false, nil
+			// Sent, and typed into the AI's chat by the viewer. Ending lets
+			// the AI's turn end, so that the typed message is handed to it.
+			typed = s.TypedSince(since)
+			return typed, nil
 		}
 		return true, deliver()
 	})
 	if err != nil {
 		return err
+	}
+	if typed {
+		fmt.Fprintln(out, DeliveredNote)
 	}
 	switch end {
 	case WaitOther:
@@ -253,6 +262,11 @@ func (s *Store) Wait(ctx context.Context, timeout time.Duration, out io.Writer) 
 	}
 	return nil
 }
+
+// DeliveredNote is what 'wait' prints when the person's send was delivered
+// another way while it waited (typed into the AI's chat as the person's
+// message): there is nothing more for it to print.
+const DeliveredNote = "The person's send was delivered another way (typed into this chat); nothing more to read here."
 
 // StopHookNote is the line 'wait' ends its output with once the Stop hook
 // has run for the session.
