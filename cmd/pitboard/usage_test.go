@@ -59,7 +59,7 @@ func TestHelpTopicsHoldWhatMovedOut(t *testing.T) {
 			"written to make sense\n            without the options", "was removed but", "a line saying you are fixing it"},
 		"changes": {"retract thought N", "edit thought N", "unretract thought N", "→ now gone",
 			`"AI の番" from their send until you`, "fails 'pitboard check' or is missing", "doing 186 (12m):"},
-		"send":    {"pitboard radio -- claude", "pitboard link", "[board] answer to", "half-typed", "selection dialog", "already waiting (pid N)", "about 700 characters", "The person's send was delivered another way"},
+		"send":    {"pitboard radio -- claude", "pitboard link", "[board] answer to", "half-typed there is sent with it", "selection dialog", "already waiting (pid N)", "about 700 characters", "The person's send was delivered another way"},
 		"browser": {"serve --stop", "7482", "serve --forget", "with no key", "same machine are trusted"},
 	}
 	for name, ws := range want {

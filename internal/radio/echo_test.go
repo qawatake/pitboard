@@ -2,7 +2,12 @@
 
 package radio
 
-import "testing"
+import (
+	"io"
+	"os"
+	"testing"
+	"time"
+)
 
 func TestEchoMarks(t *testing.T) {
 	msg := "[board] answer to \"radio で届いた?\": 届いた"
@@ -31,4 +36,43 @@ func indexOf(s, sub string) int {
 		}
 	}
 	return -1
+}
+
+func TestTypeInAfterDraft(t *testing.T) {
+	r, w, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer r.Close()
+	tm := &term{master: w}
+	// The AI shows back what is pasted.
+	go func() {
+		for i := 0; i < 500; i++ {
+			tm.mu.Lock()
+			if tm.echo != nil {
+				tm.echo.WriteString("pine [board] x")
+				tm.mu.Unlock()
+				return
+			}
+			tm.mu.Unlock()
+			time.Sleep(time.Millisecond)
+		}
+	}()
+	tm.lead.feed([]byte("pine"))
+	if err := tm.typeIn("[board] x"); err != nil {
+		t.Fatal(err)
+	}
+	w.Close()
+	out, _ := io.ReadAll(r)
+	if string(out) != " [board] x\r" {
+		t.Fatalf("typed %q, want a space apart from the draft, then Enter", out)
+	}
+	// Our Enter emptied the box: a / typed next starts a command.
+	tm.lead.feed([]byte("/help "))
+	if !tm.lead.command() {
+		t.Fatal("/ after the radio's Enter not taken as the first character")
+	}
+	if err := tm.typeIn("[board] y"); err != errCommand {
+		t.Fatalf("typeIn with /help in the box: %v, want errCommand", err)
+	}
 }

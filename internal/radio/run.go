@@ -37,10 +37,6 @@ const Supported = true
 // paste.
 var pasteGap = 80 * time.Millisecond
 
-// settle is how long after the person empties the input box (Enter) a held
-// send waits: the AI takes the person's own message first.
-var settle = 700 * time.Millisecond
-
 // Run runs argv (the AI) in a pseudo-terminal and delivers what is sent on
 // the boards linked to it, until the AI ends. It gives the AI's exit code.
 func Run(argv []string, stderr io.Writer) (int, error) {
@@ -86,8 +82,7 @@ func Run(argv []string, stderr io.Writer) (int, error) {
 
 	r := &term{master: master}
 	child := cmd.Process.Pid
-	st := newStation(r.typeIn, r.busy, func(c net.Conn) peer { return peerOf(c, child, slaveName) })
-	r.retry = st.retry
+	st := newStation(r.typeIn, func(c net.Conn) peer { return peerOf(c, child, slaveName) })
 	go st.serve(ln)
 
 	sigs := make(chan os.Signal, 4)
@@ -134,42 +129,28 @@ func Run(argv []string, stderr io.Writer) (int, error) {
 // term is the AI's terminal as the radio holds it.
 type term struct {
 	master *os.File
-	retry  func()
 
 	wmu sync.Mutex // one writer at a time: the person's keys or the board's line
 
 	mu        sync.Mutex
-	draft     draft
+	lead      lead // how the line in the input box starts, from the person's keys
 	pasteMode bool // the AI asked for bracketed paste
 	tail      []byte
-	timer     *time.Timer
 	echo      *bytes.Buffer // the AI's output since typeIn pasted, while it looks for its echo
 }
 
-func (t *term) busy() bool {
-	t.mu.Lock()
-	defer t.mu.Unlock()
-	return t.draft.busy()
-}
-
-// input passes the person's keys to the AI, following their draft.
+// input passes the person's keys to the AI.
 func (t *term) input(r io.Reader) {
 	buf := make([]byte, 4096)
 	for {
 		n, err := r.Read(buf)
 		if n > 0 {
-			t.mu.Lock()
-			was := t.draft.busy()
-			t.draft.feed(buf[:n])
-			freed := was && !t.draft.busy()
-			if freed {
-				if t.timer != nil {
-					t.timer.Stop()
-				}
-				t.timer = time.AfterFunc(settle, t.retry)
-			}
-			t.mu.Unlock()
+			// Followed while holding the writer: keys that wait for a
+			// paste to end go in after its Enter, and count after it.
 			t.wmu.Lock()
+			t.mu.Lock()
+			t.lead.feed(buf[:n])
+			t.mu.Unlock()
 			t.master.Write(buf[:n])
 			t.wmu.Unlock()
 		}
@@ -211,7 +192,8 @@ func (t *term) output(w io.Writer) {
 // pastes, then presses Enter, but only once the AI has shown the text back
 // (echoed it into its input box). A dialog or a menu does not show it, and
 // Enter there would confirm what is selected (Yes): then Enter is not
-// pressed, and errNotTaken says so.
+// pressed, and errNotTaken says so. With the box starting with "!" or
+// "/", nothing is typed: errCommand.
 func (t *term) typeIn(msg string) error {
 	t.mu.Lock()
 	paste := t.pasteMode
@@ -222,14 +204,19 @@ func (t *term) typeIn(msg string) error {
 		t.echo = nil
 		t.mu.Unlock()
 	}()
+	// Holding the writer: the person's keys cannot land inside the paste.
 	t.wmu.Lock()
 	defer t.wmu.Unlock()
-	// Checked again while holding the writer: the person's keys cannot
-	// land between this check and the paste.
-	if t.busy() {
-		return errBusy
+	t.mu.Lock()
+	command, typed := t.lead.command(), t.lead.n > 0
+	t.mu.Unlock()
+	if command {
+		return errCommand
 	}
 	text := printable(msg)
+	if typed {
+		text = " " + text // apart from the draft the person left in the box
+	}
 	marks := echoMarks(text)
 	if paste {
 		text = "\x1b[200~" + text + "\x1b[201~"
@@ -241,8 +228,15 @@ func (t *term) typeIn(msg string) error {
 		return errNotTaken
 	}
 	time.Sleep(pasteGap)
-	_, err := t.master.Write([]byte("\r"))
-	return err
+	if _, err := t.master.Write([]byte("\r")); err != nil {
+		return err
+	}
+	// Our Enter sent what was in the box, the person's draft too: it is
+	// empty now.
+	t.mu.Lock()
+	t.lead.n = 0
+	t.mu.Unlock()
+	return nil
 }
 
 // echoWait is how long typeIn waits for the AI to show what was pasted.

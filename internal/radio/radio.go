@@ -41,9 +41,10 @@ const linkFile = "radio"
 // Replies to a deliver request, the first word of the line.
 const (
 	ReplyOK      = "ok"      // typed into the AI's chat (or only hide / unhide: recorded)
-	ReplyHeld    = "held"    // the person is typing to the AI; delivered once the input box is free
+	ReplyHeld    = "held"    // from an older radio: the person was typing to the AI; delivered once the input box was free
 	ReplyNothing = "nothing" // nothing to send
 	ReplyRefused = "refused" // the AI did not take the text (a dialog, a menu): not sent
+	ReplyCommand = "command" // the input box starts with ! (shell) or / (a command): not sent
 	ReplyError   = "error"   // the rest of the line says why
 	// ReplyTypedUnrecorded: typed into the AI's chat, but the send could
 	// not be recorded. It must not be delivered another way.
@@ -148,14 +149,11 @@ func request(sock, line string) (string, error) {
 type station struct {
 	// typeIn types one line into the AI's input box and presses Enter.
 	typeIn func(msg string) error
-	// busy says whether the person has a draft in the AI's input box.
-	busy func() bool
 	// who says where a request comes from (see peer).
 	who func(c net.Conn) peer
 
-	mu      sync.Mutex
-	board   string // the board linked: the latest link wins
-	pending bool   // held: deliver once the input box is free
+	mu    sync.Mutex
+	board string // the board linked: the latest link wins
 }
 
 // peer is where a request on the socket comes from, as the process tree
@@ -173,8 +171,8 @@ type peer struct {
 	unknown bool
 }
 
-func newStation(typeIn func(string) error, busy func() bool, who func(net.Conn) peer) *station {
-	return &station{typeIn: typeIn, busy: busy, who: who}
+func newStation(typeIn func(string) error, who func(net.Conn) peer) *station {
+	return &station{typeIn: typeIn, who: who}
 }
 
 // serve answers requests on ln until it is closed.
@@ -212,7 +210,7 @@ func (s *station) handle(line string, from peer) string {
 		}
 		s.mu.Lock()
 		if s.board != dir {
-			s.board, s.pending = dir, false
+			s.board = dir
 		}
 		s.mu.Unlock()
 		return ReplyOK
@@ -240,8 +238,8 @@ func storeOf(dir string) *board.Store {
 }
 
 // deliver types what was sent on the board in dir into the AI's chat and
-// records it as sent and delivered; or, while the person has a draft in
-// the input box, holds it until the box is free (retry).
+// records it as sent and delivered. It types at once, whatever is in the
+// input box: a draft the person left there goes with it, joined to it.
 func (s *station) deliver(dir string) string {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -251,7 +249,6 @@ func (s *station) deliver(dir string) string {
 	st := storeOf(dir)
 	typed := st.Preview()
 	if len(typed.Events) == 0 {
-		s.pending = false
 		// What is unsent may cancel out (an answer and its undo): mark it
 		// sent, or the board would count it unsent for good.
 		if evs := st.Events(); len(evs) > 0 && evs[len(evs)-1].Op != "send" {
@@ -261,24 +258,17 @@ func (s *station) deliver(dir string) string {
 	}
 	if !typed.NeedsAI || len(typed.Lines) == 0 {
 		// Only hide / unhide: nothing to wake the AI for.
-		s.pending = false
 		if _, err := st.Append(board.Event{Op: "send", T: board.SendTime()}); err != nil {
 			return ReplyError + " " + oneLine(err.Error())
 		}
 		return ReplyOK
 	}
-	if s.busy() {
-		s.pending = true
-		return ReplyHeld
-	}
-	s.pending = false
 	if err := s.typeIn(board.TypedLine(st, typed)); err != nil {
 		if errors.Is(err, errNotTaken) {
 			return ReplyRefused
 		}
-		if errors.Is(err, errBusy) {
-			s.pending = true
-			return ReplyHeld
+		if errors.Is(err, errCommand) {
+			return ReplyCommand
 		}
 		return ReplyError + " " + oneLine(err.Error())
 	}
@@ -293,21 +283,13 @@ func (s *station) deliver(dir string) string {
 // Enter was not pressed.
 var errNotTaken = errors.New("the AI did not take the text")
 
-// errBusy: the person started typing to the AI just before the paste.
-var errBusy = errors.New("the person is typing")
+// errCommand: the person's line in the input box starts with "!"
+// (Claude Code runs it as a shell command) or "/" (a command): the
+// board's line would join it, so nothing was typed.
+var errCommand = errors.New("the input box starts with ! or /")
 
 // MovedOn: the radio's AI has linked another board since (a /clear, a new
 // session in the same terminal).
 const MovedOn = "the AI in this radio has moved on to another board"
-
-// retry delivers what was held, now that the input box may be free.
-func (s *station) retry() {
-	s.mu.Lock()
-	dir, pending := s.board, s.pending
-	s.mu.Unlock()
-	if pending {
-		s.deliver(dir)
-	}
-}
 
 func oneLine(s string) string { return strings.ReplaceAll(s, "\n", " ") }
