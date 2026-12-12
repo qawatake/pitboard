@@ -133,6 +133,7 @@ type term struct {
 	wmu sync.Mutex // one writer at a time: the person's keys or the board's line
 
 	mu        sync.Mutex
+	lead      lead // how the line in the input box starts, from the person's keys
 	pasteMode bool // the AI asked for bracketed paste
 	tail      []byte
 	echo      *bytes.Buffer // the AI's output since typeIn pasted, while it looks for its echo
@@ -144,6 +145,9 @@ func (t *term) input(r io.Reader) {
 	for {
 		n, err := r.Read(buf)
 		if n > 0 {
+			t.mu.Lock()
+			t.lead.feed(buf[:n])
+			t.mu.Unlock()
 			t.wmu.Lock()
 			t.master.Write(buf[:n])
 			t.wmu.Unlock()
@@ -186,7 +190,8 @@ func (t *term) output(w io.Writer) {
 // pastes, then presses Enter, but only once the AI has shown the text back
 // (echoed it into its input box). A dialog or a menu does not show it, and
 // Enter there would confirm what is selected (Yes): then Enter is not
-// pressed, and errNotTaken says so.
+// pressed, and errNotTaken says so. With the box starting with "!" or
+// "/", nothing is typed: errCommand.
 func (t *term) typeIn(msg string) error {
 	t.mu.Lock()
 	paste := t.pasteMode
@@ -200,7 +205,16 @@ func (t *term) typeIn(msg string) error {
 	// Holding the writer: the person's keys cannot land inside the paste.
 	t.wmu.Lock()
 	defer t.wmu.Unlock()
+	t.mu.Lock()
+	command, typed := t.lead.command(), t.lead.n > 0
+	t.mu.Unlock()
+	if command {
+		return errCommand
+	}
 	text := printable(msg)
+	if typed {
+		text = " " + text // apart from the draft the person left in the box
+	}
 	marks := echoMarks(text)
 	if paste {
 		text = "\x1b[200~" + text + "\x1b[201~"
@@ -212,8 +226,15 @@ func (t *term) typeIn(msg string) error {
 		return errNotTaken
 	}
 	time.Sleep(pasteGap)
-	_, err := t.master.Write([]byte("\r"))
-	return err
+	if _, err := t.master.Write([]byte("\r")); err != nil {
+		return err
+	}
+	// Our Enter sent what was in the box, the person's draft too: it is
+	// empty now.
+	t.mu.Lock()
+	t.lead.n = 0
+	t.mu.Unlock()
+	return nil
 }
 
 // echoWait is how long typeIn waits for the AI to show what was pasted.

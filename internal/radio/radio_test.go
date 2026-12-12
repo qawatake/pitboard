@@ -149,6 +149,18 @@ func TestRefusedLeavesUnsent(t *testing.T) {
 	}
 }
 
+func TestCommandLeftUnsent(t *testing.T) {
+	st := newBoard(t)
+	s := newStation(func(string) error { return errCommand }, nil)
+	s.handle("link "+st.Dir, peer{inside: true})
+	if r := s.handle("deliver "+canonical(st.Dir), peer{}); r != ReplyCommand {
+		t.Fatalf("deliver: %q", r)
+	}
+	if st.LastSend() != 0 {
+		t.Error("a send not typed was recorded")
+	}
+}
+
 func TestUnknownSenderCannotDeliver(t *testing.T) {
 	st := newBoard(t)
 	typed := 0

@@ -44,6 +44,7 @@ const (
 	ReplyHeld    = "held"    // from an older radio: the person was typing to the AI; delivered once the input box was free
 	ReplyNothing = "nothing" // nothing to send
 	ReplyRefused = "refused" // the AI did not take the text (a dialog, a menu): not sent
+	ReplyCommand = "command" // the input box starts with ! (shell) or / (a command): not sent
 	ReplyError   = "error"   // the rest of the line says why
 	// ReplyTypedUnrecorded: typed into the AI's chat, but the send could
 	// not be recorded. It must not be delivered another way.
@@ -266,6 +267,9 @@ func (s *station) deliver(dir string) string {
 		if errors.Is(err, errNotTaken) {
 			return ReplyRefused
 		}
+		if errors.Is(err, errCommand) {
+			return ReplyCommand
+		}
 		return ReplyError + " " + oneLine(err.Error())
 	}
 	if _, err := st.SendTyped(board.SendTime(), typed); err != nil {
@@ -278,6 +282,11 @@ func (s *station) deliver(dir string) string {
 // input box (a dialog, a menu, or a mode that does not take text), so
 // Enter was not pressed.
 var errNotTaken = errors.New("the AI did not take the text")
+
+// errCommand: the person's line in the input box starts with "!"
+// (Claude Code runs it as a shell command) or "/" (a command): the
+// board's line would join it, so nothing was typed.
+var errCommand = errors.New("the input box starts with ! or /")
 
 // MovedOn: the radio's AI has linked another board since (a /clear, a new
 // session in the same terminal).
