@@ -1,0 +1,263 @@
+//go:build darwin
+
+package radio
+
+import (
+	"bytes"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"os"
+	"os/exec"
+	"os/signal"
+	"path/filepath"
+	"strings"
+	"sync"
+	"syscall"
+	"time"
+	"unsafe"
+)
+
+const (
+	tiocptygrant = 0x20007454
+	tiocptyunlk  = 0x20007452
+	tiocptygname = 0x40807453
+	tiocswinsz   = 0x80087467
+	tiocgwinsz   = 0x40087468
+)
+
+// Supported says whether this system can run a radio.
+const Supported = true
+
+// pasteGap is how long the line sits in the input box before Enter: an AI
+// reading a paste and Enter in one read may take the Enter as part of the
+// paste.
+var pasteGap = 80 * time.Millisecond
+
+// settle is how long after the person empties the input box (Enter) a held
+// send waits: the AI takes the person's own message first.
+var settle = 700 * time.Millisecond
+
+// Run runs argv (the AI) in a pseudo-terminal and delivers what is sent on
+// the boards linked to it, until the AI ends. It gives the AI's exit code.
+func Run(argv []string, stderr io.Writer) (int, error) {
+	if len(argv) == 0 {
+		return 2, errors.New("usage: pitboard radio -- COMMAND [ARGS...] (e.g. pitboard radio -- claude)")
+	}
+	dir, err := SocketDir()
+	if err != nil {
+		return 1, err
+	}
+	sock := filepath.Join(dir, fmt.Sprintf("%d.sock", os.Getpid()))
+	os.Remove(sock)
+	ln, err := net.Listen("unix", sock)
+	if err != nil {
+		return 1, err
+	}
+	defer os.Remove(sock)
+	defer ln.Close()
+
+	master, slave, err := openPty()
+	if err != nil {
+		return 1, fmt.Errorf("radio: cannot open a pseudo-terminal: %w", err)
+	}
+	defer master.Close()
+	copySize(os.Stdin, master)
+
+	cmd := exec.Command(argv[0], argv[1:]...)
+	cmd.Stdin, cmd.Stdout, cmd.Stderr = slave, slave, slave
+	cmd.Env = append(os.Environ(), Env+"="+sock)
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true, Setctty: true}
+	if err := cmd.Start(); err != nil {
+		slave.Close()
+		return 127, err
+	}
+	slave.Close()
+
+	if saved, err := stty("-g"); err == nil {
+		if _, err := stty("raw", "-echo"); err == nil {
+			defer stty(saved)
+		}
+	}
+
+	r := &term{master: master}
+	st := newStation(r.typeIn, r.busy)
+	r.retry = st.retry
+	go st.serve(ln)
+
+	sigs := make(chan os.Signal, 4)
+	signal.Notify(sigs, syscall.SIGWINCH, syscall.SIGTERM, syscall.SIGHUP)
+	defer signal.Stop(sigs)
+	go func() {
+		for s := range sigs {
+			if s == syscall.SIGWINCH {
+				copySize(os.Stdin, master)
+				continue
+			}
+			cmd.Process.Signal(s)
+		}
+	}()
+
+	done := make(chan struct{})
+	go func() { r.output(os.Stdout); close(done) }()
+	go r.input(os.Stdin)
+
+	err = cmd.Wait()
+	// The AI's last output may still be on its way through.
+	select {
+	case <-done:
+	case <-time.After(200 * time.Millisecond):
+	}
+	var ex *exec.ExitError
+	if errors.As(err, &ex) {
+		return ex.ExitCode(), nil
+	}
+	if err != nil {
+		return 1, err
+	}
+	return 0, nil
+}
+
+// term is the AI's terminal as the radio holds it.
+type term struct {
+	master *os.File
+	retry  func()
+
+	wmu sync.Mutex // one writer at a time: the person's keys or the board's line
+
+	mu        sync.Mutex
+	draft     draft
+	pasteMode bool // the AI asked for bracketed paste
+	tail      []byte
+	timer     *time.Timer
+}
+
+func (t *term) busy() bool {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.draft.busy()
+}
+
+// input passes the person's keys to the AI, following their draft.
+func (t *term) input(r io.Reader) {
+	buf := make([]byte, 4096)
+	for {
+		n, err := r.Read(buf)
+		if n > 0 {
+			t.mu.Lock()
+			was := t.draft.busy()
+			t.draft.feed(buf[:n])
+			freed := was && !t.draft.busy()
+			if freed {
+				if t.timer != nil {
+					t.timer.Stop()
+				}
+				t.timer = time.AfterFunc(settle, t.retry)
+			}
+			t.mu.Unlock()
+			t.wmu.Lock()
+			t.master.Write(buf[:n])
+			t.wmu.Unlock()
+		}
+		if err != nil {
+			return
+		}
+	}
+}
+
+// output passes the AI's screen to the person, noting whether it asked for
+// bracketed paste.
+func (t *term) output(w io.Writer) {
+	buf := make([]byte, 32*1024)
+	for {
+		n, err := t.master.Read(buf)
+		if n > 0 {
+			w.Write(buf[:n])
+			t.mu.Lock()
+			s := append(t.tail, buf[:n]...)
+			if i, j := bytes.LastIndex(s, []byte("\x1b[?2004h")), bytes.LastIndex(s, []byte("\x1b[?2004l")); i >= 0 || j >= 0 {
+				t.pasteMode = i > j
+			}
+			if len(s) > 8 {
+				s = s[len(s)-8:]
+			}
+			t.tail = append(t.tail[:0], s...)
+			t.mu.Unlock()
+		}
+		if err != nil {
+			return
+		}
+	}
+}
+
+// typeIn types msg into the AI's input box, pasted when the AI takes
+// pastes, then presses Enter.
+func (t *term) typeIn(msg string) error {
+	t.mu.Lock()
+	paste := t.pasteMode
+	t.mu.Unlock()
+	t.wmu.Lock()
+	defer t.wmu.Unlock()
+	text := msg
+	if paste {
+		text = "\x1b[200~" + strings.ReplaceAll(msg, "\x1b", "") + "\x1b[201~"
+	}
+	if _, err := t.master.Write([]byte(text)); err != nil {
+		return err
+	}
+	time.Sleep(pasteGap)
+	_, err := t.master.Write([]byte("\r"))
+	return err
+}
+
+func stty(args ...string) (string, error) {
+	c := exec.Command("stty", args...)
+	c.Stdin = os.Stdin
+	out, err := c.Output()
+	return strings.TrimSpace(string(out)), err
+}
+
+func ioctl(fd, req, arg uintptr) error {
+	if _, _, e := syscall.Syscall(syscall.SYS_IOCTL, fd, req, arg); e != 0 {
+		return e
+	}
+	return nil
+}
+
+// copySize gives to the size of from (a terminal).
+func copySize(from, to *os.File) {
+	var ws struct{ rows, cols, x, y uint16 }
+	if ioctl(from.Fd(), tiocgwinsz, uintptr(unsafe.Pointer(&ws))) == nil {
+		ioctl(to.Fd(), tiocswinsz, uintptr(unsafe.Pointer(&ws)))
+	}
+}
+
+// openPty opens a pseudo-terminal pair with the standard library only.
+func openPty() (master, slave *os.File, err error) {
+	m, err := os.OpenFile("/dev/ptmx", os.O_RDWR|syscall.O_NOCTTY, 0)
+	if err != nil {
+		return nil, nil, err
+	}
+	fd := m.Fd()
+	if err := ioctl(fd, tiocptygrant, 0); err != nil {
+		m.Close()
+		return nil, nil, err
+	}
+	if err := ioctl(fd, tiocptyunlk, 0); err != nil {
+		m.Close()
+		return nil, nil, err
+	}
+	buf := make([]byte, 128)
+	if err := ioctl(fd, tiocptygname, uintptr(unsafe.Pointer(&buf[0]))); err != nil {
+		m.Close()
+		return nil, nil, err
+	}
+	name := string(buf[:bytes.IndexByte(buf, 0)])
+	s, err := os.OpenFile(name, os.O_RDWR|syscall.O_NOCTTY, 0)
+	if err != nil {
+		m.Close()
+		return nil, nil, err
+	}
+	return m, s, nil
+}

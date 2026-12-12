@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/qawatake/pitboard/internal/board"
+	"github.com/qawatake/pitboard/internal/radio"
 )
 
 // Send sends what the person has not sent: marks it all as sent (the AI
@@ -35,6 +36,9 @@ func (b *Board) Send(progress func(msg string)) (string, error) {
 	n := b.Unsent
 	if n == 0 {
 		return "未送信のものはありません", nil
+	}
+	if msg, ok := b.sendByRadio(progress); ok {
+		return msg, nil
 	}
 	target := sendTarget()
 	if target.Command == "" {
@@ -94,6 +98,38 @@ func (b *Board) Send(progress func(msg string)) (string, error) {
 	}
 	return "送りました。ただ AI を起こせなかったので、チャットで一言伝えてください。\n" + err.Error(), nil
 }
+
+// sendByRadio hands the send to the radio the board is linked to (see
+// package radio), from the terminal viewer and the browser alike. ok:
+// the radio took it; otherwise sending goes on as without a radio.
+func (b *Board) sendByRadio(progress func(string)) (msg string, ok bool) {
+	if radioOff() || radio.Socket(b.Store.Dir) == "" {
+		return "", false
+	}
+	if progress != nil {
+		progress("送っています…")
+	}
+	reply, err := radio.Deliver(b.Store.Dir)
+	b.Load()
+	if err != nil {
+		return "", false
+	}
+	word, _, _ := strings.Cut(reply, " ")
+	switch word {
+	case radio.ReplyOK:
+		return "AI に届けました (radio)", true
+	case radio.ReplyNothing:
+		return "未送信のものはありません", true
+	case radio.ReplyHeld:
+		return "AI の入力欄に打ちかけの文があります。空いたら radio が届けます", true
+	}
+	// An error (the board is not linked to it any more): as without one.
+	return "", false
+}
+
+// radioOff: tests never reach a real radio (a board in a test is linked
+// to none, but a leftover link file must not type into a real AI).
+var radioOff = func() bool { return testing.Testing() }
 
 // errNotNow is an adapter's refusal to type now that the person can lift
 // (a draft left in the input box, a dialog open): what is the case, fix

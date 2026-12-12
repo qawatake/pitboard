@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/qawatake/pitboard/internal/board"
+	"github.com/qawatake/pitboard/internal/radio"
 	"github.com/qawatake/pitboard/internal/report"
 	"github.com/qawatake/pitboard/internal/viewer"
 )
@@ -154,6 +155,21 @@ func run(args []string, out io.Writer) error {
 		defer stop()
 		return hook(ctx, args[1], hookStdin, out, hookStderr)
 	}
+	if len(args) > 0 && args[0] == "radio" {
+		// Everything after "--" (or after radio) is the AI's command line.
+		argv := args[1:]
+		if len(argv) > 0 && argv[0] == "--" {
+			argv = argv[1:]
+		}
+		code, err := radio.Run(argv, os.Stderr)
+		if err != nil {
+			return err
+		}
+		if code != 0 {
+			return exitError(code)
+		}
+		return nil
+	}
 	if len(args) > 0 {
 		if s, n, ok := sflag(args[1:]); ok {
 			session = s
@@ -208,6 +224,10 @@ func run(args []string, out io.Writer) error {
 	if _, err := os.Stat(st.Dir); err != nil && cmd != "path" {
 		return fmt.Errorf("no session %q yet (pitboard -s %s path creates it)", st.Session, st.Session)
 	}
+
+	// Run inside 'pitboard radio', the AI links its board to the radio:
+	// what the person sends on it is then typed into this AI's chat.
+	defer linkRadio(st)
 
 	switch cmd {
 	case "path":
@@ -274,6 +294,20 @@ func run(args []string, out io.Writer) error {
 		return fmt.Errorf("unknown command %q (see pitboard -h)", cmd)
 	}
 	return nil
+}
+
+// linkRadio links the board of st to the radio named in $PITBOARD_RADIO,
+// when the board exists. Failing changes nothing: sends go by the hooks
+// or 'wait' as before.
+func linkRadio(st *board.Store) {
+	sock := os.Getenv(radio.Env)
+	if sock == "" {
+		return
+	}
+	if fi, err := os.Stat(st.Dir); err != nil || !fi.IsDir() {
+		return
+	}
+	radio.Link(sock, st.Dir)
 }
 
 // runWait is 'pitboard wait [--timeout DURATION]'.
