@@ -25,7 +25,6 @@ type Typed struct {
 	Lines    []string // what 'changes' would print, answers told as in a chat (see describeAs)
 	Events   []int    // the numbers of the events it tells
 	NeedsAI  bool     // any of it asks something of the AI (see NeedsAI)
-	Thoughts bool     // it carries a thought (written, edited, taken back…): the AI settles those
 }
 
 // Preview is what 'changes' would deliver if the person sent now. Nothing
@@ -33,14 +32,7 @@ type Typed struct {
 func (s *Store) Preview() Typed {
 	evs := s.Events()
 	d := deliverable(evs, s.Seen(), noCut)
-	t := Typed{Lines: compactAs(d, s.nodes(), s.imagePath, true), Events: numbers(d), NeedsAI: NeedsAI(d)}
-	for _, e := range d {
-		switch e.Op {
-		case "thought", "edit", "retract", "unretract":
-			t.Thoughts = true
-		}
-	}
-	return t
+	return Typed{Lines: compactAs(d, s.nodes(), s.imagePath, true), Events: numbers(d), NeedsAI: NeedsAI(d)}
 }
 
 // numbers is the numbers of evs.
@@ -137,20 +129,35 @@ func NeedsAI(evs []Event) bool {
 
 // DeliveryMessage is how what 'changes' printed (lines) is told to the AI
 // outside 'changes' (by a hook, or typed into its chat): head, the lines,
-// the pointer to their meaning if needed, and (settle) how to settle.
-func DeliveryMessage(st *Store, head string, lines []string, settle bool) string {
+// the pointer to their meaning if needed, and how to settle.
+func DeliveryMessage(st *Store, head string, lines []string) string {
 	if h := ChangesHelp(lines); h != "" {
 		lines = append(slices.Clip(lines), h)
 	}
-	msg := head + "\n" + strings.Join(lines, "\n")
-	if settle {
-		msg += "\n" + fmt.Sprintf("Settle each thought with \"pitboard -s %s settle N [--doing|--hold|--done] TEXT\" (several: --STATE N TEXT --STATE N TEXT ...) once you know what to do with it.", ShortSession(st))
-	}
-	return msg
+	return head + "\n" + strings.Join(lines, "\n") + "\n" + fmt.Sprintf("Settle each thought with \"pitboard -s %s settle N [--doing|--hold|--done] TEXT\" (several: --STATE N TEXT --STATE N TEXT ...) once you know what to do with it.", ShortSession(st))
 }
 
-// TypedHead is the first line of what is typed into the AI's chat.
-const TypedHead = "pitboard (from the board):"
+// TypedHead starts what is typed into the AI's chat: it comes from the
+// board.
+const TypedHead = "[board]"
+
+// TypedLine is what is typed into the AI's chat for lines (Typed.Lines):
+// TypedHead, then the lines on one line, joined by " / ", as are the lines
+// of a thought. Only the person's words and what they answer: a message of
+// several lines reaches the AI as pasted text, which it does not take as
+// the person's own words as surely. (How to settle, the AI knows from the
+// hooks and -h.)
+func TypedLine(lines []string) string {
+	var parts []string
+	for _, l := range lines {
+		for _, p := range strings.Split(l, "\n") {
+			if p = strings.Join(strings.Fields(p), " "); p != "" {
+				parts = append(parts, p)
+			}
+		}
+	}
+	return TypedHead + " " + strings.Join(parts, " / ")
+}
 
 // SendTime is the time a send records, to the nanosecond: whose turn it is
 // compares it with when the report was last written.

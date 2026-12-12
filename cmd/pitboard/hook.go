@@ -152,7 +152,7 @@ func stopHook(ctx context.Context, st *board.Store, stderr io.Writer) error {
 // hookMessage is what a hook tells the AI: the lines of `changes`, how to
 // settle, and the problem note if there is one.
 func hookMessage(st *board.Store, lines []string) string {
-	msg := board.DeliveryMessage(st, "pitboard (the person acted on the board):", lines, true)
+	msg := board.DeliveryMessage(st, "pitboard (the person acted on the board):", lines)
 	if n := st.ProblemNote(); n != "" {
 		msg += "\n" + n
 	}

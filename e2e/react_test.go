@@ -708,8 +708,7 @@ func TestSend(t *testing.T) {
 		v.Keys("s")
 		v.WaitFor("送りました")
 		got := pollFile(t, out, "the typed line", func(s string) bool { return s != "" })
-		if got != "abcdef12345|pitboard (from the board):\nthought 1: hi\n"+
-			`Settle each thought with "pitboard -s abcdef12 settle N [--doing|--hold|--done] TEXT" (several: --STATE N TEXT --STATE N TEXT ...) once you know what to do with it.` {
+		if got != "abcdef12345|[board] thought 1: hi" {
 			t.Errorf("PITBOARD_SEND got %q", got)
 		}
 	})

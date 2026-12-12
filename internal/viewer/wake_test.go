@@ -87,11 +87,11 @@ func TestSendThroughHerdr(t *testing.T) {
 		t.Fatalf("msg %q", a.msg)
 	}
 	b, _ := os.ReadFile(prompted)
-	want := "w1:p2\n" + page.TypedMessage(st, board.Typed{Lines: []string{"thought 1: a", "hide (1): x"}, Thoughts: true}) + "\n"
+	want := "w1:p2\n" + page.TypedMessage(board.Typed{Lines: []string{"thought 1: a", "hide (1): x"}}) + "\n"
 	if string(b) != want {
 		t.Errorf("prompted %q, want %q", b, want)
 	}
-	if !strings.HasPrefix(want, "w1:p2\npitboard (from the board):\nthought 1: a\nhide (1): x\nSettle each thought with \"pitboard -s s1 settle N") {
+	if want != "w1:p2\n[board] thought 1: a / hide (1): x\n" {
 		t.Errorf("message: %q", want)
 	}
 	// What was typed has been delivered: changes does not give it again.
@@ -162,7 +162,7 @@ func TestSendCommand(t *testing.T) {
 		t.Fatalf("enter then s must write and send: %+v", st.Events())
 	}
 	b, _ := os.ReadFile(out)
-	if string(b) != "s1|"+page.TypedMessage(st, board.Typed{Lines: []string{"thought 1: 思いつき"}, Thoughts: true}) {
+	if string(b) != "s1|"+"[board] thought 1: 思いつき" {
 		t.Errorf("PITBOARD_SEND got %q", b)
 	}
 	if a.msg != "送りました" {

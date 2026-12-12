@@ -12,7 +12,7 @@ func TestSendTyped(t *testing.T) {
 	st := testStore(t)
 	st.Append(Event{Op: "thought", Text: "a"})
 	typed := st.Preview()
-	if !typed.NeedsAI || !typed.Thoughts || !slices.Equal(typed.Lines, []string{"thought 1: a"}) || !slices.Equal(typed.Events, []int{1}) {
+	if !typed.NeedsAI || !slices.Equal(typed.Lines, []string{"thought 1: a"}) || !slices.Equal(typed.Events, []int{1}) {
 		t.Fatalf("preview %+v", typed)
 	}
 	if ok, err := st.SendTyped(SendTime(), typed); !ok || err != nil {
@@ -34,7 +34,7 @@ func TestSendTyped(t *testing.T) {
 	}
 	// Only hides do not need the AI.
 	st.Append(Event{Op: "hide", Key: "-|x", Title: "x"})
-	if typed := st.Preview(); typed.NeedsAI || typed.Thoughts {
+	if typed := st.Preview(); typed.NeedsAI {
 		t.Errorf("a hide: %+v", typed)
 	}
 }
@@ -63,11 +63,14 @@ func TestSendTypedReportRewritten(t *testing.T) {
 	}
 }
 
-// An answer alone carries no thought: nothing to settle.
-func TestPreviewAnswerOnly(t *testing.T) {
-	st := testStore(t)
-	st.Append(Event{Op: "react", ID: "q", Value: "a"})
-	if typed := st.Preview(); !typed.NeedsAI || typed.Thoughts {
-		t.Errorf("answer: %+v", typed)
+// What is typed is one line: the lines, and the lines of a thought,
+// joined by " / ", after "[board]".
+func TestTypedLine(t *testing.T) {
+	got := TypedLine([]string{`answer to "Push?": ok`, "thought 12 on impl (Build it): looks good\n  but\n\n  later", "hide (1): x"})
+	if got != `[board] answer to "Push?": ok / thought 12 on impl (Build it): looks good / but / later / hide (1): x` {
+		t.Errorf("%q", got)
+	}
+	if strings.ContainsAny(got, "\n\r") {
+		t.Error("more than one line")
 	}
 }

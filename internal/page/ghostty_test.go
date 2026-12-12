@@ -174,7 +174,7 @@ func TestSendTypesTheContent(t *testing.T) {
 	if msg != "送りました" || len(f.typed) != 1 {
 		t.Fatalf("msg %q, typed %q", msg, f.typed)
 	}
-	if typed := f.typed[0][1]; !strings.HasPrefix(typed, "pitboard (from the board):\nthought ") || !strings.Contains(typed, "まだ？") || !strings.Contains(typed, "settle N") {
+	if typed := f.typed[0][1]; typed != "[board] thought 1 on impl (実装する): まだ？" {
 		t.Errorf("typed %q", typed)
 	}
 	// Delivered: changes has nothing more.
@@ -382,8 +382,8 @@ func TestGhosttyOsascriptErrors(t *testing.T) {
 	}
 }
 
-// A send of answers only is typed without the settle line (nothing to settle).
-func TestTypedAnswerHasNoSettleLine(t *testing.T) {
+// What is typed has no settle line: only the person's words and what they answer.
+func TestTypedHasNoSettleLine(t *testing.T) {
 	f := &fakeGhostty{tab: "found\nT2\t/dev/ttys002\n", fg: claudeFg}
 	UseSendTarget(t, f.target())
 	b := open(t, src)
@@ -391,7 +391,7 @@ func TestTypedAnswerHasNoSettleLine(t *testing.T) {
 	if msg, err := b.Send(nil); err != nil || msg != "送りました" || len(f.typed) != 1 {
 		t.Fatalf("msg %q %v, typed %q", msg, err, f.typed)
 	}
-	if typed := f.typed[0][1]; strings.Contains(typed, "Settle") || !strings.HasPrefix(typed, "pitboard (from the board):\n") {
+	if typed := f.typed[0][1]; typed != `[board] answer to "q": a` {
 		t.Errorf("typed %q", typed)
 	}
 }
@@ -423,7 +423,7 @@ func TestTypedAnswerWithoutKey(t *testing.T) {
 	if _, err := b.Send(nil); err != nil || len(f.typed) != 1 {
 		t.Fatalf("%v, typed %q", err, f.typed)
 	}
-	if typed := f.typed[0][1]; typed != "pitboard (from the board):\nanswer to \"force push してよい？\": ok、force push して" {
+	if typed := f.typed[0][1]; typed != "[board] answer to \"force push してよい？\": ok、force push して" {
 		t.Errorf("typed %q", typed)
 	}
 }

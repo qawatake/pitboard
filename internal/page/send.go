@@ -65,7 +65,7 @@ func (b *Board) Send(progress func(msg string)) (string, error) {
 	if AdapterName(target.Command) == "ghostty" && b.Browser {
 		err = errGhosttyBrowser
 	} else {
-		err = deliver(target, b.Store.Session, TypedMessage(b.Store, typed))
+		err = deliver(target, b.Store.Session, TypedMessage(typed))
 	}
 	if err == nil {
 		_, rerr := b.Store.SendTyped(board.SendTime(), typed)
@@ -108,12 +108,9 @@ var SendTimeout = 5 * time.Second
 // text says how to fix it, to the person.
 var errNoTarget = errors.New(`viewer を動かすシェルで PITBOARD_SEND を ghostty / herdr / コマンドのどれかに設定して viewer を開き直すか、AI に pitboard wait を動かしてもらってください (pitboard help send の最初)`)
 
-// TypedMessage is what is typed into the AI's chat: what 'changes' would
-// print under a first line saying it comes from the board, and how to
-// settle only when it carries a thought (an answer needs no settling).
-func TypedMessage(st *board.Store, typed board.Typed) string {
-	return board.DeliveryMessage(st, board.TypedHead, typed.Lines, typed.Thoughts)
-}
+// TypedMessage is what is typed into the AI's chat: one line (see
+// board.TypedLine).
+func TypedMessage(typed board.Typed) string { return board.TypedLine(typed.Lines) }
 
 // errGhosttyBrowser: the browser's board (pitboard serve) never types
 // through ghostty. The server is one for every session, so the pane next

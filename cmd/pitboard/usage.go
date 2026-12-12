@@ -286,8 +286,8 @@ Send:
   2. Before every stop, run 'pitboard -s ID wait' in the background (Bash
      with run_in_background); it ends with what was sent and wakes you.
      Stop once its output says the Stop hook waits instead.
-  3. A chat message starting with "pitboard (from the board):" is what
-     the person sent, typed in by the viewer: act on it as on 'changes'.
+  3. A chat message starting with "{typedHead}" is what the person sent,
+     typed in by the viewer: act on it as on 'changes'.
   Details: pitboard help send.
 `
 
@@ -587,15 +587,16 @@ How you are woken, in order:
      {stopHookNote}
 
 3. Typing into your chat, when the person has set $PITBOARD_SEND: the
-   viewer types what was sent into your terminal as a chat message, also
-   while a hook or 'wait' waits. It starts with:
+   viewer types what was sent into your terminal as a chat message of one
+   line, also while a hook or 'wait' waits. It starts with "{typedHead}",
+   followed by what 'changes' would print, its lines (and the lines of a
+   thought) joined by " / ", except that an answer reads
+   'answer to "QUESTION": OPTION TEXT' (no option key):
 
-     {typedHead}
+     {typedHead} answer to "Push?": ok / thought 12 on impl (Build it): looks good
 
-   followed by what 'changes' would print, except that an answer reads
-   'answer to "QUESTION": OPTION TEXT' (no option key), and, when it
-   carries a thought, how to settle. It is the person's own message: act
-   on it as you would on 'changes'. It counts as delivered: 'changes' and
+   It is the person's own message: act on it as you would on 'changes'
+   (settle its thoughts as usual). It counts as delivered: 'changes' and
    the hooks do not give it again, a waiting Stop hook ends quietly, and a
    waiting 'wait' ends printing only:
 
@@ -620,8 +621,8 @@ How each PITBOARD_SEND types:
            (found with 'herdr agent list'; the viewer need not run inside
            herdr).
   COMMAND  run with sh -c, given $PITBOARD_SESSION and $PITBOARD_MESSAGE
-           (several lines). An example for tmux, pasting it (so the lines
-           stay one message) then pressing Enter; work:0.1 is the AI's
+           (one line). An example for tmux, pasting it then pressing
+           Enter; work:0.1 is the AI's
            pane, as 'tmux display -p "#S:#I.#P"' prints it there.
            Exit 0 counts as typed, so delivered: the hook and 'wait' do
            not deliver it again. Exit non-zero when it could not type.
@@ -632,7 +633,9 @@ Each try is cut off after 5 seconds. Typing goes into your input box as
 it is: a draft the person left half-typed there is sent with it, and if a
 selection dialog is open, the text becomes its answer. If pasting works
 but Enter does not, the text stays in your input box and the send is also
-delivered the usual way (hook, 'wait' or 'changes').
+delivered the usual way (hook, 'wait' or 'changes'). The text is one line
+so that it reads as typed, but a very long send may still be shown by the
+AI's tool as pasted text.
 `
 
 const hooksText = `pitboard help hooks: the Claude Code hooks
