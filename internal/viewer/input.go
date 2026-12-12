@@ -82,6 +82,8 @@ func (a *app) handleInput(k key) {
 		a.pasteImage()
 	case "paste-start":
 		a.in.paste = e.pos
+	case "text":
+		e.Insert([]rune(k.s)...)
 	case "paste-end":
 		if start := a.in.paste; start >= 0 {
 			a.in.paste = -1

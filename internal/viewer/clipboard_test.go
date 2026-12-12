@@ -48,11 +48,10 @@ func TestPasteImage(t *testing.T) {
 	p := pngFile(t, dir, "shot 1.PNG", 10)
 	a.in = newInput("", "", "思いつきを書く")
 	paste := func(s string) {
-		a.handle(key{name: "paste-start"})
-		for _, r := range s {
-			a.handle(key{r: r})
+		ks, _ := decodeKeys([]byte("\x1b[200~"+s+"\x1b[201~"), new(bool))
+		for _, k := range ks {
+			a.handle(k)
 		}
-		a.handle(key{name: "paste-end"})
 	}
 	paste(strings.ReplaceAll(p, " ", `\ `))
 	if got := a.in.ed.String(); got != "[Image #2]" {
