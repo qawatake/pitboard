@@ -594,10 +594,10 @@ How you are woken, in order:
 
    followed by what 'changes' would print, except that an answer reads
    'answer to "QUESTION": OPTION TEXT' (no option key), and, when it
-   carries a thought, how to settle. It is the person's own message: act on it as
-   you would on 'changes'. It counts as delivered: 'changes' and the hooks
-   do not give it again, a waiting Stop hook ends quietly, and a waiting
-   'wait' ends printing only:
+   carries a thought, how to settle. It is the person's own message: act
+   on it as you would on 'changes'. It counts as delivered: 'changes' and
+   the hooks do not give it again, a waiting Stop hook ends quietly, and a
+   waiting 'wait' ends printing only:
 
      {deliveredNote}
 

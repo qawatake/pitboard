@@ -224,6 +224,7 @@ func TestSendUnsetTypesNothing(t *testing.T) {
 
 // herdr runs only when named, even when it is given.
 func TestSendHerdrOnlyWhenNamed(t *testing.T) {
+	generousTimeout(t)
 	_, herdr := fakeHerdrFile(t)
 	sendWith(t, SendTarget{Command: "ghostty", Herdr: herdr, Ghostty: Ghostty{Run: (&fakeGhostty{tab: "not found"}).run}})
 	if _, err := os.Stat(herdr + ".ran"); err == nil {
@@ -237,6 +238,15 @@ func TestSendHerdrOnlyWhenNamed(t *testing.T) {
 	if !strings.Contains(msg, "herdr が PATH にありません。herdr を入れるか、herdr が PATH にあるシェルで viewer を開き直すか、PITBOARD_SEND を変えてください") {
 		t.Errorf("msg %q", msg)
 	}
+}
+
+// generousTimeout lets sending take long (until t ends): a test running a
+// stand-in program must not fail because the machine is busy.
+func generousTimeout(t *testing.T) {
+	t.Helper()
+	prev := SendTimeout
+	SendTimeout = time.Minute
+	t.Cleanup(func() { SendTimeout = prev })
 }
 
 // fakeHerdrFile writes a herdr that leaves HERDR.ran and lists no agent.
@@ -344,6 +354,7 @@ func TestAdapterNameAnyCase(t *testing.T) {
 	if _, msg := sendWith(t, target); msg != "送りました" || len(f.typed) != 1 {
 		t.Errorf("Ghostty: %q, typed %q", msg, f.typed)
 	}
+	generousTimeout(t)
 	_, herdr := fakeHerdrFile(t)
 	sendWith(t, SendTarget{Command: "HERDR", Herdr: herdr})
 	if _, err := os.Stat(herdr + ".ran"); err != nil {
