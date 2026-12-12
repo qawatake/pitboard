@@ -11,19 +11,19 @@ package radio
 // It is a guess from the keys alone: a menu answered with a digit counts
 // as typing until the Enter that confirms it.
 type draft struct {
-	n     int   // characters typed since the input box was last emptied
-	state int   // where in an escape sequence the last byte left off
+	n     int    // characters typed since the input box was last emptied
+	state int    // where in an escape sequence the last byte left off
 	seq   []byte // the CSI parameters read so far
-	paste bool  // inside a bracketed paste
+	paste bool   // inside a bracketed paste
 }
 
 const (
-	dNormal = iota
-	dEsc        // after ESC
-	dCSI        // after ESC [
-	dString     // inside OSC / DCS / APC / PM / SOS, until BEL or ST
-	dStringEsc  // ESC inside a string (ST is ESC \)
-	dSS3        // after ESC O: one more byte
+	dNormal    = iota
+	dEsc       // after ESC
+	dCSI       // after ESC [
+	dString    // inside OSC / DCS / APC / PM / SOS, until BEL or ST
+	dStringEsc // ESC inside a string (ST is ESC \)
+	dSS3       // after ESC O: one more byte
 )
 
 func (d *draft) busy() bool { return d.n > 0 }

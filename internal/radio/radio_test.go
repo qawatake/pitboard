@@ -21,14 +21,14 @@ func TestDraft(t *testing.T) {
 		{"ab\x7f\x7f", false},
 		{"ab\x03", false},
 		{"ab\x15", false},
-		{"\x1b[A\x1b[B", false},                    // arrows
-		{"\x1bOA", false},                          // arrow, application mode
+		{"\x1b[A\x1b[B", false}, // arrows
+		{"\x1bOA", false},       // arrow, application mode
 		{"\x1b]11;rgb:0000/0000/0000\x1b\\", false}, // a terminal's answer (OSC)
 		{"\x1b]11;rgb:0000/0000/0000\x07", false},
-		{"\x1b[?1u", false},           // kitty flags answer
+		{"\x1b[?1u", false},                      // kitty flags answer
 		{"\x1b[200~hello\rworld\x1b[201~", true}, // a paste with a newline
-		{"x\x1b[99;5u", false},        // ctrl+c, kitty protocol
-		{"x\x1b[13u", false},          // enter, kitty protocol
+		{"x\x1b[99;5u", false},                   // ctrl+c, kitty protocol
+		{"x\x1b[13u", false},                     // enter, kitty protocol
 		{"あ", true},
 		{"あ\x7f", false},
 	} {
