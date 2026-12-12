@@ -6,11 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"os"
 	"os/exec"
-	"path/filepath"
 	"runtime"
-	"strconv"
 	"time"
 
 	"github.com/qawatake/pitboard/internal/board"
@@ -24,7 +21,7 @@ const clipTimeout = 3 * time.Second
 var clipboardImage = func(ctx context.Context) ([]byte, error) {
 	switch runtime.GOOS {
 	case "darwin":
-		return macClipboard(ctx)
+		return macClipboard(ctx, "")
 	default:
 		for _, c := range [][]string{
 			{"wl-paste", "--type", "image/png"},
@@ -43,45 +40,43 @@ var clipboardImage = func(ctx context.Context) ([]byte, error) {
 	}
 }
 
-// macClipboard writes the clipboard's PNG (or TIFF, turned into PNG with
-// sips) to a temporary file through osascript.
-func macClipboard(ctx context.Context) ([]byte, error) {
-	dir, err := os.MkdirTemp("", "pitboard-clip-")
-	if err != nil {
+// macClipboard gets the image on the pasteboard named name ("" for the
+// general one, which is the clipboard) as PNG, through JXA: osascript asks
+// NSPasteboard for the PNG data itself and writes it to stdout. This is
+// fast (about 0.07 s), unlike AppleScript's `the clipboard as «class
+// PNGf»`, which packs the data into an Apple event (about 1.5 s for a
+// 600 KB screenshot). Other images (TIFF, JPEG, a copied image file) are
+// turned into PNG through NSImage.
+func macClipboard(ctx context.Context, name string) ([]byte, error) {
+	args := []string{"-l", "JavaScript", "-e", macClipScript}
+	if name != "" {
+		args = append(args, name)
+	}
+	b, err := limitedOutput(ctx, exec.CommandContext(ctx, "osascript", args...))
+	switch {
+	case errors.Is(err, board.ErrTooLarge):
 		return nil, err
-	}
-	defer os.RemoveAll(dir)
-	png, tiff := filepath.Join(dir, "clip.png"), filepath.Join(dir, "clip.tiff")
-	save := func(class, path string) error {
-		script := []string{
-			"set d to (the clipboard as «class " + class + "»)",
-			"set f to open for access (POSIX file " + strconv.Quote(path) + ") with write permission",
-			"write d to f",
-			"close access f",
-		}
-		var args []string
-		for _, l := range script {
-			args = append(args, "-e", l)
-		}
-		return exec.CommandContext(ctx, "osascript", args...).Run()
-	}
-	if err := save("PNGf", png); err != nil {
-		if err := save("TIFF", tiff); err != nil {
-			return nil, board.ErrNoImage
-		}
-		if err := exec.CommandContext(ctx, "sips", "-s", "format", "png", tiff, "--out", png).Run(); err != nil {
-			return nil, board.ErrNoImage
-		}
-	}
-	fi, err := os.Stat(png)
-	if err != nil || fi.Size() == 0 {
+	case err != nil || len(b) == 0:
 		return nil, board.ErrNoImage
 	}
-	if fi.Size() > board.ImageMax {
-		return nil, board.ErrTooLarge
-	}
-	return os.ReadFile(png)
+	return b, nil
 }
+
+// macClipScript writes the pasteboard's image as PNG to stdout, or nothing.
+const macClipScript = `ObjC.import('AppKit');
+function run(argv) {
+  const pb = argv.length > 0 ? $.NSPasteboard.pasteboardWithName(argv[0]) : $.NSPasteboard.generalPasteboard;
+  let d = pb.dataForType($.NSPasteboardTypePNG);
+  if (d.isNil()) {
+    const img = $.NSImage.alloc.initWithPasteboard(pb);
+    if (img.isNil()) return;
+    const rep = $.NSBitmapImageRep.imageRepWithData(img.TIFFRepresentation);
+    if (rep.isNil()) return;
+    d = rep.representationUsingTypeProperties($.NSBitmapImageFileTypePNG, $({}));
+    if (d.isNil()) return;
+  }
+  $.NSFileHandle.fileHandleWithStandardOutput.writeData(d);
+}`
 
 // limitedOutput runs c and returns its output, up to board.ImageMax.
 func limitedOutput(ctx context.Context, c *exec.Cmd) ([]byte, error) {
