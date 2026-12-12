@@ -295,13 +295,14 @@ func showOutline(st *board.Store, out io.Writer) error {
 				fmt.Fprintf(out, "%s%s%s notice: %s\n", pad, mark, n.ID, title)
 			case report.KindTodo, report.KindDoing, report.KindDone:
 				var tags []string
-				switch {
-				case n.Status != "":
-					tags = append(tags, n.Status)
-				case n.Kind == report.KindDoing:
+				switch n.Kind {
+				case report.KindDoing:
 					tags = append(tags, "doing")
-				case n.Kind == report.KindDone:
+				case report.KindDone:
 					tags = append(tags, "done")
+				}
+				if n.Status != "" {
+					tags = append(tags, n.Status)
 				}
 				if n.Wait != "" {
 					tags = append(tags, "wait=you")
