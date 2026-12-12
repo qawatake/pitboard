@@ -111,6 +111,9 @@ func (d *doc) src() string { return strings.Join(d.lines, "\n") }
 
 // row is the part with id.
 func (d *doc) row(id string) (*Node, error) {
+	if id == "" {
+		return nil, errors.New("no id given")
+	}
 	var found *Node
 	WalkAll(d.nodes, func(n *Node) {
 		if found == nil && n.ID == id && partRow(n) {
@@ -132,6 +135,9 @@ var reCount = regexp.MustCompile(`^(.*\S)\s*\((\d+)\)$`)
 // start of its title (case is ignored; a count like "(3)" at the end of
 // a title need not be given).
 func Container(nodes []*Node, where string) (*Node, error) {
+	if strings.TrimSpace(where) == "" {
+		return nil, errors.New("no Section or Fold given")
+	}
 	var all []*Node
 	WalkAll(nodes, func(n *Node) {
 		if n.Kind == KindSection || n.Kind == KindDetails {
@@ -313,7 +319,10 @@ func SetRow(src, id string, e Edit) (string, error) {
 		}
 	}
 	if len(e.Add) > 0 {
-		d.addLines(n, name, e.Add, !e.Quiet)
+		// A Notice is always in view: it takes no marks.
+		if err := d.addLines(n, name, e.Add, !e.Quiet && name != "Notice"); err != nil {
+			return "", err
+		}
 	}
 	out := d.src()
 	if !e.Place.empty() {
@@ -404,9 +413,9 @@ func (d *doc) setTitle(n *Node, t *tag, title string) error {
 		}
 		return nil
 	}
-	for j := n.line; j < n.end-1; j++ {
+	for j := n.line; j < n.end; j++ {
 		l := d.lines[j]
-		if blank(l) {
+		if blank(l) || strings.TrimSpace(l) == closing {
 			continue
 		}
 		tail := ""
@@ -421,7 +430,7 @@ func (d *doc) setTitle(n *Node, t *tag, title string) error {
 }
 
 // addLines adds lines to the end of n's contents, in a <Look> when look.
-func (d *doc) addLines(n *Node, name string, add []string, look bool) {
+func (d *doc) addLines(n *Node, name string, add []string, look bool) error {
 	start, end := n.line-1, n.end-1
 	indent := leading(d.lines[start])
 	inner := indent + "  "
@@ -456,10 +465,14 @@ func (d *doc) addLines(n *Node, name string, add []string, look bool) {
 	default:
 		// The closing tag ends a line of text (or the tag's own line).
 		i := strings.LastIndex(last, closing)
+		if i < 0 {
+			return fmt.Errorf("line %d: no %s to add lines before; fix it first (pitboard check)", end+1, closing)
+		}
 		repl = append([]string{strings.TrimRight(last[:i], " \t")}, block...)
 		repl = append(repl, indent+closing)
 	}
 	d.lines = splice(d.lines, at, at+1, repl)
+	return nil
 }
 
 func splice(lines []string, from, to int, repl []string) []string {

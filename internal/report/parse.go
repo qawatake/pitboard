@@ -137,6 +137,9 @@ type reportParser struct {
 	// against the ids once the whole report is read.
 	jumps    []lineJump
 	warnings []Problem
+	// last is the physical line the line being read ends on (a mark
+	// across lines is read as one line).
+	last int
 }
 
 type lineJump struct {
@@ -221,6 +224,7 @@ func parseReportUnsafe(src string) ([]*Node, []Problem, []Problem) {
 	p := &reportParser{ids: map[string]int{}, root: frame{base: -1}}
 	lines := strings.Split(strings.ReplaceAll(src, "\r\n", "\n"), "\n")
 	for _, line := range markLines(lines) {
+		p.last = line.number + strings.Count(line.text, "\n")
 		p.line(line.number, line.text)
 	}
 	for len(p.stack) > 0 {
@@ -603,7 +607,7 @@ func (p *reportParser) close(no int, name string) {
 			l.EndLine = no
 		}
 		if n := p.stack[i].n; n != nil {
-			n.end = no
+			n.end = max(no, p.last)
 		}
 		p.pop()
 		return

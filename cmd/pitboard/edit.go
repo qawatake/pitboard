@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"syscall"
 
 	"github.com/qawatake/pitboard/internal/board"
 	"github.com/qawatake/pitboard/internal/page"
@@ -106,6 +107,14 @@ func readEditArgs(args []string, options bool) (editArgs, error) {
 
 // runRow is show, set, new, ask and rm.
 func runRow(st *board.Store, cmd string, args []string, out io.Writer) error {
+	if cmd != "show" {
+		// Two edits at once would each write over the other's.
+		unlock, err := lockReport(st)
+		if err != nil {
+			return err
+		}
+		defer unlock()
+	}
 	path := st.ReportPath()
 	b, err := os.ReadFile(path)
 	if err != nil {
@@ -196,6 +205,23 @@ func runRow(st *board.Store, cmd string, args []string, out io.Writer) error {
 	}
 	st.NoteProblems(out)
 	return nil
+}
+
+// lockReport holds the lock the row commands take while they read and
+// write report.md.
+func lockReport(st *board.Store) (func(), error) {
+	f, err := os.OpenFile(filepath.Join(st.Dir, ".report.lock"), os.O_CREATE|os.O_RDWR, 0o644)
+	if err != nil {
+		return nil, err
+	}
+	if err := syscall.Flock(int(f.Fd()), syscall.LOCK_EX); err != nil {
+		f.Close()
+		return nil, err
+	}
+	return func() {
+		syscall.Flock(int(f.Fd()), syscall.LOCK_UN)
+		f.Close()
+	}, nil
 }
 
 // writeReport replaces the report at once, so a viewer never reads half.

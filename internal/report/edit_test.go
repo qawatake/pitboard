@@ -355,3 +355,39 @@ func TestClearRewritesText(t *testing.T) {
 		t.Error("a Section moved")
 	}
 }
+
+// Found in review: each of these broke an edit or panicked.
+func TestEditEdgeCases(t *testing.T) {
+	// A mark across lines ends the row on its last line.
+	src := lines(`<Section title="S">`, `</Section>`, `<Item id="x">T`, `  - <warn>a`, `  b</warn></Item>`, `<Item id="y">Y</Item>`)
+	if _, probs, _ := Parse(src); len(probs) == 0 {
+		// Only when the format reads it; then the span must be whole.
+		got := mustEdit(t)(SetRow(src, "x", Edit{Place: Place{In: "S"}}))
+		if !strings.HasPrefix(got, lines(`<Section title="S">`, `  <Item id="x">T`, `    - <warn>a`, `    b</warn></Item>`, `</Section>`, `<Item id="y">`)) {
+			t.Errorf("mark across lines:\n%s", got)
+		}
+		mustEdit(t)(SetRow(src, "x", Edit{Add: []string{"- more"}}))
+	}
+	// A lower-case closing tag is an error, not a panic.
+	if _, err := SetRow(lines(`<Item id="a">T`, `  - p`, `</item>`), "a", Edit{Add: []string{"- more"}}); err == nil {
+		t.Error("lower-case closing tag: no error")
+	}
+	// A Notice takes lines without a Look.
+	got := mustEdit(t)(SetRow(lines(`<Notice id="n">Paused</Notice>`), "n", Edit{Add: []string{"Deploy is paused"}}))
+	if got != lines(`<Notice id="n">Paused`, `  Deploy is paused`, `</Notice>`) {
+		t.Errorf("notice:\n%s", got)
+	}
+	// A title on the closing line is replaced, not kept as text.
+	got = mustEdit(t)(SetRow(lines(`<Item id="x">`, `  Old</Item>`), "x", Edit{Title: "New", HasTitle: true, Quiet: true}))
+	if got != lines(`<Item id="x">`, `  New</Item>`) {
+		t.Errorf("title on the closing line:\n%s", got)
+	}
+	// No id is no row (not the first Fold without one).
+	fold := lines(`<Fold title="F">`, `  <Item id="a">A</Item>`, `</Fold>`)
+	if _, err := RemoveRows(fold, []string{""}); err == nil {
+		t.Error(`rm "" removed something`)
+	}
+	if _, err := NewItem(fold, "b", "B", Edit{Place: Place{In: " "}}); err == nil {
+		t.Error(`--in "" found a place`)
+	}
+}
