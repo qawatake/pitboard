@@ -69,11 +69,13 @@ func (b *Board) Send(progress func(msg string)) (string, error) {
 		err = deliver(target, b.Store.Session, TypedMessage(b.Store, typed))
 	}
 	var later errNotNow
-	if errors.As(err, &later) && b.Store.Waiter() == 0 {
-		// The person can lift it (a draft in the input box, an open
-		// dialog) and send again: nothing is recorded, so what was to be
-		// sent stays unsent and s sends it once they have. With a waiter,
-		// it is recorded below and the waiter delivers it.
+	if errors.As(err, &later) && later.stopped && b.Store.Waiter() == 0 {
+		// The person can lift it (a draft in the input box) and send
+		// again, and nothing else would deliver it now (the AI is not in a
+		// turn, so no hook fires, and no Stop hook or 'wait' waits):
+		// nothing is recorded, so what was to be sent stays unsent and s
+		// sends it once they have. Otherwise it is recorded below, and a
+		// waiter or the AI's next hook delivers it.
 		return MsgHeldBack + "\n" + later.what + "。" + later.fix + "、もう一度 s", nil
 	}
 	if err == nil {
@@ -95,9 +97,14 @@ func (b *Board) Send(progress func(msg string)) (string, error) {
 
 // errNotNow is an adapter's refusal to type now that the person can lift
 // (a draft left in the input box, a dialog open): what is the case, fix
-// how to lift it ("…してから"). With no waiter, sending leaves what was to
-// be sent unsent, so that they can send it again once they have.
-type errNotNow struct{ what, fix string }
+// how to lift it ("…してから"), stopped whether the AI is out of a turn
+// (no hook of its would deliver the send). Stopped and with no waiter,
+// sending leaves what was to be sent unsent, so that they can send it
+// again once they have.
+type errNotNow struct {
+	what, fix string
+	stopped   bool
+}
 
 func (e errNotNow) Error() string { return e.what }
 
@@ -184,17 +191,18 @@ func AdapterName(v string) string {
 	return v
 }
 
-// rexProgram is the rex CLI: on PATH, or in $REX_BIN_DIR (Rex sets it in
-// its terminals). Empty: not found.
+// rexProgram is the rex CLI: in $REX_BIN_DIR (Rex sets it in its
+// terminals), or on PATH. Empty: not found.
 func rexProgram() string {
-	if p, err := exec.LookPath("rex"); err == nil {
-		return p
-	}
+	// Rex's own first: another program named rex may come first on PATH.
 	if d := os.Getenv("REX_BIN_DIR"); d != "" {
 		p := filepath.Join(d, "rex")
 		if fi, err := os.Stat(p); err == nil && !fi.IsDir() {
 			return p
 		}
+	}
+	if p, err := exec.LookPath("rex"); err == nil {
+		return p
 	}
 	return ""
 }

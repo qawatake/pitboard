@@ -14,9 +14,10 @@ import (
 
 // fakeRex stands in for the rex CLI and ps: no test runs either. The viewer
 // is block V in window W1 of session S; blocks lists the other blocks (id,
-// window, flavor), fg says each block's process JSON, status the program
-// status JSON of every block, screen the HTML capture. typed collects what
-// was sent (block, text) and keys the keys pressed.
+// window, flavor), fg says each block's process JSON (missing: the call
+// fails), status the program status JSON of every block, screen the HTML
+// capture (the screen is its last 12 rows). typed collects what was sent
+// (block, text) and keys the keys pressed.
 type fakeRex struct {
 	mu     sync.Mutex
 	blocks [][3]string
@@ -32,7 +33,7 @@ type fakeRex struct {
 
 const rexClaudeFg = `{"foreground":{"pid":7,"name":"2.1.346","argv0":"claude","invoked_path":"/Users/u/.local/bin/claude"}}`
 const rexShellFg = `{"foreground":{"pid":8,"name":"zsh","argv0":"-zsh","invoked_path":"/bin/zsh"}}`
-const rexIdle = `{"records":[{"state":"idle","app":"claude-code"}]}`
+const rexIdle = `{"records":[{"state":"idle","app":"claude-code","owner":{"pid":7}}]}`
 
 func (f *fakeRex) run(ctx context.Context, name string, args ...string) (string, error) {
 	f.mu.Lock()
@@ -79,9 +80,11 @@ func (f *fakeRex) run(ctx context.Context, name string, args ...string) (string,
 			if fg, ok := f.fg[b]; ok {
 				return fg, nil
 			}
-			return "", errors.New("process of a block that is not a terminal: " + b)
+			return "", errors.New("no such block: " + b)
 		case "program_status":
 			return f.status, nil
+		case "size":
+			return `{"columns":59,"rows":12}`, nil
 		}
 	case args[0] == "capture":
 		return f.screen, nil
@@ -101,15 +104,34 @@ func (f *fakeRex) target() SendTarget {
 
 const term = "com.superlogical.terminal.shell"
 
-// rexScreen is an HTML capture of Claude Code with input as the input box
-// line after "❯ ".
-func rexScreen(input string) string {
-	rule := `<div style="display: inline;color: rgb(138, 138, 138);">&#9472;&#9472;&#9472;&#9472;&#9472;</div>`
-	return "<pre>\n&#10095;&#160;an earlier message\n\n" + rule + "\n&#10095;&#160;" + input + "\n" + rule + "\n  [max] ctx:89%\n</pre>\n"
+// Lines of Claude Code's screen in Rex's HTML capture, after a real one.
+const (
+	rexRule    = `<div style="display: inline;color: rgb(138, 138, 138);">&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;</div>`
+	rexEarlier = `<div style="display: inline;color: rgb(102, 102, 102);background-color: rgb(240, 240, 240);">&#10095; </div><div style="display: inline;background-color: rgb(240, 240, 240);">an earlier message</div>`
+	rexStatus  = `  <div style="display: inline;color: rgb(102, 102, 102);">[</div><div style="display: inline;color: var(--vt-palette-6);">max</div><div style="display: inline;color: rgb(102, 102, 102);">] ctx:89%</div>`
+	rexInsert  = `  <div style="display: inline;color: rgb(102, 102, 102);">-- INSERT --</div> <div style="display: inline;color: rgb(150, 108, 30);">&#9205;&#9205; auto mode on</div>`
+	rexNormal  = `  <div style="display: inline;color: rgb(150, 108, 30);">&#9205;&#9205; auto mode on</div>`
+)
+
+// rexScreen is an HTML capture of Claude Code: scrollback, then a screen
+// of 12 rows whose input box line is "❯ " and input, with the lines after
+// it (by default: the rule closing the box and the footer).
+func rexScreen(input string, after ...string) string {
+	if after == nil {
+		after = []string{rexRule, rexStatus, rexInsert}
+	}
+	screen := []string{rexEarlier, "", `<div style="display: inline;color: rgb(102, 102, 102);">&#10043; Cogitated for 2s</div>`, "", rexRule, "&#10095;&#160;" + input}
+	screen = append(screen, after...)
+	for len(screen) < 12 {
+		screen = append([]string{""}, screen...)
+	}
+	return `<div style="font-family: monospace; white-space: pre;">old scrollback` + "\n" + strings.Join(screen, "\n") + "</div>\n"
 }
 
 func TestRexSend(t *testing.T) {
 	placeholder := `<div style="display: inline;opacity: 0.5;">Try &quot;edit &lt;filepath&gt; to&#8230;&quot;</div>`
+	one := [][3]string{{"block:A", "window:W1", term}}
+	claude := map[string]string{"block:A": rexClaudeFg}
 	for _, c := range []struct {
 		name   string
 		blocks [][3]string
@@ -117,46 +139,43 @@ func TestRexSend(t *testing.T) {
 		status string
 		screen string
 		psCmd  string
+		vim    bool
 		want   string // empty: typed into block:A
 	}{
 		{"claude beside a shell", [][3]string{{"block:A", "window:W1", term}, {"block:B", "window:W1", term}},
-			map[string]string{"block:A": rexClaudeFg, "block:B": rexShellFg}, rexIdle, rexScreen(placeholder), "", ""},
-		{"empty input box", [][3]string{{"block:A", "window:W1", term}},
-			map[string]string{"block:A": rexClaudeFg}, rexIdle, rexScreen(""), "", ""},
-		{"claude working", [][3]string{{"block:A", "window:W1", term}},
-			map[string]string{"block:A": rexClaudeFg}, `{"records":[{"state":"working"}]}`, rexScreen(""), "", ""},
-		{"claude from npm", [][3]string{{"block:A", "window:W1", term}},
-			map[string]string{"block:A": `{"foreground":{"pid":9,"name":"node","argv0":"node"}}`}, rexIdle, rexScreen(""), "node /usr/lib/node_modules/.bin/claude\n", ""},
-		{"codex, no draft check", [][3]string{{"block:A", "window:W1", term}},
-			map[string]string{"block:A": `{"foreground":{"pid":9,"name":"codex","argv0":"codex"}}`}, `{"records":[]}`, "", "", ""},
+			map[string]string{"block:A": rexClaudeFg, "block:B": rexShellFg}, rexIdle, rexScreen(placeholder), "", false, ""},
+		{"empty input box", one, claude, rexIdle, rexScreen(""), "", false, ""},
+		{"claude working", one, claude, `{"records":[{"state":"working","owner":{"pid":7}}]}`, rexScreen(""), "", false, ""},
+		{"claude from npm", one, map[string]string{"block:A": `{"foreground":{"pid":9,"name":"node","argv0":"node"}}`},
+			`{"records":[]}`, rexScreen(""), "node /usr/lib/node_modules/.bin/claude\n", false, ""},
+		{"no argv0", one, map[string]string{"block:A": `{"foreground":{"pid":9,"name":"codex"}}`}, `{"records":[]}`, "", "", false, ""},
+		{"codex, no input box check", one, map[string]string{"block:A": `{"foreground":{"pid":9,"name":"codex","argv0":"codex"}}`}, `{"records":[]}`, "", "", false, ""},
 		{"other windows and blocks are not looked at", [][3]string{{"block:A", "window:W1", term}, {"block:X", "window:W2", term}, {"block:O", "window:W1", "com.superlogical.onboarding.onboarding"}},
-			map[string]string{"block:A": rexClaudeFg}, rexIdle, rexScreen(""), "", ""},
-		{"no other block", nil, nil, rexIdle, "", "", "同じ Rex の窓にほかの端末がありません"},
+			claude, rexIdle, rexScreen(""), "", false, ""},
+		{"a block that cannot be read is passed over", [][3]string{{"block:G", "window:W1", term}, {"block:A", "window:W1", term}},
+			claude, rexIdle, rexScreen(""), "", false, ""},
+		{"no other block", nil, nil, rexIdle, "", "", false, "同じ Rex の窓にほかの端末がありません"},
+		{"only a block that cannot be read", [][3]string{{"block:G", "window:W1", term}}, nil, rexIdle, "", "", false, "no such block: block:G"},
 		{"only a shell", [][3]string{{"block:B", "window:W1", term}},
-			map[string]string{"block:B": rexShellFg}, rexIdle, "", "", "AI がいません (動いているのは zsh)"},
+			map[string]string{"block:B": rexShellFg}, rexIdle, "", "", false, "AI がいません (動いているのは zsh)"},
 		{"two agents", [][3]string{{"block:A", "window:W1", term}, {"block:B", "window:W1", term}},
-			map[string]string{"block:A": rexClaudeFg, "block:B": rexClaudeFg}, rexIdle, "", "", "AI が 2 個あり"},
-		{"dialog open", [][3]string{{"block:A", "window:W1", term}},
-			map[string]string{"block:A": rexClaudeFg}, `{"records":[{"state":"blocked"}]}`, rexScreen(""), "", "ダイアログ"},
-		{"draft left", [][3]string{{"block:A", "window:W1", term}},
-			map[string]string{"block:A": rexClaudeFg}, rexIdle, rexScreen("half &amp; more"), "", "書きかけ (「half & more」)"},
-		{"multi-line draft", [][3]string{{"block:A", "window:W1", term}},
-			map[string]string{"block:A": rexClaudeFg}, rexIdle, rexScreen("\n  second line"), "", "書きかけ (「second line」)"},
-		{"vim normal mode", nil, nil, "", "", "", "vim の NORMAL"},
-		{"bash mode", [][3]string{{"block:A", "window:W1", term}},
-			map[string]string{"block:A": rexClaudeFg}, rexIdle, "<pre>\n&#10095;&#160;earlier\n&#9472;&#9472;&#9472;&#9472;\n! ls\n</pre>", "", "入力欄が見当たりません"},
-		{"an old blocked record", [][3]string{{"block:A", "window:W1", term}},
-			map[string]string{"block:A": rexClaudeFg}, `{"records":[{"state":"blocked","updated_at":"2026-12-12T10:00:00+09:00"},{"state":"idle","updated_at":"2026-12-12T11:00:00+09:00"}]}`, rexScreen(""), "", ""},
-		{"the latest record blocked", [][3]string{{"block:A", "window:W1", term}},
-			map[string]string{"block:A": rexClaudeFg}, `{"records":[{"state":"idle","updated_at":"2026-12-12T10:00:00+09:00"},{"state":"blocked","updated_at":"2026-12-12T11:00:00+09:00"}]}`, rexScreen(""), "", "ダイアログ"},
+			map[string]string{"block:A": rexClaudeFg, "block:B": rexClaudeFg}, rexIdle, "", "", false, "AI が 2 個あり"},
+		{"dialog open", one, claude, `{"records":[{"state":"blocked","owner":{"pid":7}}]}`, rexScreen(""), "", false, "ダイアログ"},
+		{"a blocked record of a program gone", one, claude, `{"records":[{"state":"blocked","owner":{"pid":3}},{"state":"idle","owner":{"pid":7}}]}`, rexScreen(""), "", false, ""},
+		{"draft left", one, claude, rexIdle, rexScreen("half &amp; more"), "", false, "書きかけ (「half & more」)"},
+		{"multi-line draft", one, claude, rexIdle, rexScreen("", "  second line", rexRule, rexStatus, rexInsert), "", false, "書きかけ (「second line」)"},
+		{"bash mode", one, claude, rexIdle, strings.Replace(rexScreen(""), "&#10095;&#160;", "! ", 1), "", false, "入力欄が見当たりません"},
+		{"a menu under the box", one, claude, rexIdle, rexScreen("", rexRule, "  › claude-opus-5-5", rexRule), "", false, "入力欄が見当たりません"},
+		{"an input box only in the scrollback", one, claude, rexIdle, rexRule + "\n&#10095;&#160;\n" + rexRule + "\n" + strings.Repeat("  › a menu line\n", 12), "", false, "入力欄が見当たりません"},
+		{"vim insert", one, claude, rexIdle, rexScreen(""), "", true, ""},
+		{"vim normal", one, claude, rexIdle, rexScreen("", rexRule, rexStatus, rexNormal), "", true, "vim の NORMAL"},
+		{"vim normal, INSERT in the scrollback", one, claude, rexIdle, rexInsert + "\n" + rexScreen("", rexRule, rexStatus, rexNormal), "", true, "vim の NORMAL"},
+		{"no vim", one, claude, rexIdle, rexScreen("", rexRule, rexStatus, rexNormal), "", false, ""},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			f := &fakeRex{blocks: c.blocks, fg: c.fg, status: c.status, screen: c.screen, psCmd: c.psCmd}
 			r := f.target().Rex
-			if c.name == "vim normal mode" {
-				f.blocks, f.fg, f.status, f.screen = [][3]string{{"block:A", "window:W1", term}}, map[string]string{"block:A": rexClaudeFg}, rexIdle, rexScreen("")
-				r.ClaudeVim = func() bool { return true }
-			}
+			r.ClaudeVim = func() bool { return c.vim }
 			err := r.send(context.Background(), "-hello")
 			if c.want == "" {
 				if err != nil || len(f.typed) != 1 || f.typed[0] != [2]string{"block:A", "-hello"} || len(f.keys) != 1 || f.keys[0] != [2]string{"block:A", "enter"} {
@@ -186,13 +205,27 @@ func TestRexSendEndsFlags(t *testing.T) {
 	}
 }
 
+// With too little time left after the checks, nothing is typed: the text
+// must not go in without its Enter.
+func TestRexSendNoTimeLeft(t *testing.T) {
+	prev := rexTypeTime
+	rexTypeTime = 1 << 62
+	t.Cleanup(func() { rexTypeTime = prev })
+	f := &fakeRex{blocks: [][3]string{{"block:A", "window:W1", term}}, fg: map[string]string{"block:A": rexClaudeFg}, status: rexIdle, screen: rexScreen("")}
+	ctx, cancel := context.WithTimeout(context.Background(), SendTimeout)
+	defer cancel()
+	if err := f.target().Rex.send(ctx, "hello"); err == nil || len(f.typed) != 0 {
+		t.Fatalf("err %v, typed %v", err, f.typed)
+	}
+}
+
 func TestRexSendSetup(t *testing.T) {
 	for _, c := range []struct {
 		name string
 		rex  Rex
 		want string
 	}{
-		{"no rex", Rex{Run: (&fakeRex{}).run, Block: "block:V"}, "PATH にありません"},
+		{"no rex", Rex{Run: (&fakeRex{}).run, Block: "block:V"}, "rex (Rex の CLI) が見つかりません"},
 		{"not in Rex", Rex{Run: (&fakeRex{}).run, Program: "/bin/rex"}, "Rex の中で動いていません"},
 		{"Rex unreachable", Rex{Run: (&fakeRex{down: true}).run, Program: "/bin/rex", Block: "block:V"}, "Remote Control が on"},
 	} {
@@ -205,32 +238,14 @@ func TestRexSendSetup(t *testing.T) {
 	}
 }
 
-func TestClaudeDraft(t *testing.T) {
-	for _, c := range []struct {
-		name, screen, want string
-		ok                 bool
-	}{
-		{"placeholder", rexScreen(`<div style="display: inline;opacity: 0.5;">Try it</div>`), "", true},
-		{"empty", rexScreen(""), "", true},
-		{"typed", rexScreen("hi&#160;there"), "hi there", true},
-		{"no input box", "<pre>\n&#10095;&#160;an earlier message\n</pre>\n", "", false},
-	} {
-		t.Run(c.name, func(t *testing.T) {
-			if got, ok := claudeDraft(c.screen); got != c.want || ok != c.ok {
-				t.Fatalf("got %q %v, want %q %v", got, ok, c.want, c.ok)
-			}
-		})
-	}
-}
-
 func TestAdapterNameRex(t *testing.T) {
 	if AdapterName(" Rex ") != "rex" {
 		t.Fatal(AdapterName(" Rex "))
 	}
 }
 
-// A draft or a dialog leaves the send unsent: the person clears it and
-// presses s again, which then types it.
+// A draft while the AI is out of a turn, with no waiter, leaves the send
+// unsent: the person clears it and presses s again, which then types it.
 func TestRexSendNotNowStaysUnsent(t *testing.T) {
 	f := &fakeRex{blocks: [][3]string{{"block:A", "window:W1", term}}, fg: map[string]string{"block:A": rexClaudeFg}, status: rexIdle, screen: rexScreen("draft")}
 	b, msg := sendWith(t, f.target())
@@ -246,6 +261,26 @@ func TestRexSendNotNowStaysUnsent(t *testing.T) {
 	}
 	if b.Unsent != 0 {
 		t.Fatal("still unsent after typing")
+	}
+}
+
+// While the AI works (its next hook may deliver) or waits in a dialog, the
+// send is recorded as when typing fails.
+func TestRexSendNotNowInATurnIsRecorded(t *testing.T) {
+	for _, c := range []struct{ name, status, screen string }{
+		{"working with a draft", `{"records":[{"state":"working","owner":{"pid":7}}]}`, rexScreen("draft")},
+		{"dialog", `{"records":[{"state":"blocked","owner":{"pid":7}}]}`, rexScreen("")},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			f := &fakeRex{blocks: [][3]string{{"block:A", "window:W1", term}}, fg: map[string]string{"block:A": rexClaudeFg}, status: c.status, screen: c.screen}
+			b, msg := sendWith(t, f.target())
+			if !strings.HasPrefix(msg, "送りました。ただ AI を起こせなかったので") || len(f.typed) != 0 {
+				t.Fatalf("msg %q, typed %v", msg, f.typed)
+			}
+			if b.Unsent != 0 {
+				t.Fatal("not recorded")
+			}
+		})
 	}
 }
 
@@ -268,15 +303,5 @@ func TestRexSendNotNowWithAWaiter(t *testing.T) {
 	}
 	if lines, _ := b.Store.Changes(); len(lines) != 1 {
 		t.Fatalf("not left for the waiter: %q", lines)
-	}
-}
-
-// In vim's INSERT mode it types.
-func TestRexSendVimInsert(t *testing.T) {
-	f := &fakeRex{blocks: [][3]string{{"block:A", "window:W1", term}}, fg: map[string]string{"block:A": rexClaudeFg}, status: rexIdle, screen: rexScreen("") + "  -- INSERT -- ⏵⏵ auto mode on\n"}
-	r := f.target().Rex
-	r.ClaudeVim = func() bool { return true }
-	if err := r.send(context.Background(), "hello"); err != nil || len(f.typed) != 1 {
-		t.Fatalf("err %v, typed %v", err, f.typed)
 	}
 }

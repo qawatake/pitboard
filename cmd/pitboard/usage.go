@@ -627,10 +627,12 @@ How each PITBOARD_SEND types:
            foreground program is claude or codex (also run by node),
            found from $REX_BLOCK on every send, with 'rex send' and then
            'rex send-key enter'. It does not type while the AI waits in a
-           dialog (Claude Code tells Rex it is blocked) nor, for Claude
-           Code, while its input box holds a draft, is not shown (bash
-           mode) or is in vim's NORMAL mode (with editorMode "vim"). Then, with no waiter, the send stays unsent for the
-           person to send again with s; with one, it delivers it. Codex's
+           dialog (Claude Code tells Rex it is blocked), nor, for Claude
+           Code, while its input box on the screen holds a draft, is not
+           there (bash mode, a menu) or is in vim's NORMAL mode (with
+           editorMode "vim"). Then the send is recorded as when typing
+           fails, except when the AI is out of a turn and nothing waits:
+           it stays unsent for the person to send again with s. Codex's
            input box is not checked. It never starts Rex
            (--autostart=false) nor changes the focus.
   herdr    'herdr agent prompt' to the agent whose session is SESSION
@@ -647,7 +649,8 @@ How each PITBOARD_SEND types:
 
 Each try is cut off after 5 seconds. Typing goes into your input box as
 it is (except with rex and Claude Code, above): a draft the person left
-half-typed there is sent with it, and if a selection dialog is open, the text becomes its answer. If pasting works
+half-typed there is sent with it, and if a selection dialog is open, the
+text becomes its answer. If pasting works
 but Enter does not, the text stays in your input box and the send is also
 delivered the usual way (hook, 'wait' or 'changes'). The text is one line
 because Claude Code shows a paste of 4 lines or more as pasted content,
