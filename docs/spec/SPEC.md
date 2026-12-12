@@ -132,21 +132,29 @@ AI のセッションの横のペインに置く報告の画面。
 
 - 報告の画面 (とコメントの画面) で `s`: まだ送っていない操作があれば、events.jsonl に `{"n":N,"t":"...","op":"send"}` を追記し、それから AI を起こす。
   無ければ `send` を追記せず、下の行に「未送信のものはありません」
-- 起こし方の順: (1) **待っているもの (Stop hook か `pitboard wait`) がいれば何もしない** (それが終わって AI が起きる)。知らせは「送りました」。(2) いなければ、端末への打ち込み (`PITBOARD_SEND` → herdr。下)。
-  (3) どれも無ければ「送りました。ただ AI が待っていないので、チャットで一言伝えてください。」+「AI に pitboard wait を動かしてもらうか、PITBOARD_SEND を設定してください (pitboard help send)」
+- 起こし方: (1) **`PITBOARD_SEND` があれば、送る中身を AI の端末に打ち込む** (待っているものがいても)。打ち込めたら、その中身は届いたもの (`seen` をその `send` まで進める) として、待っている Stop hook / `wait` は重ねて届けずに終わる。
+  (2) `PITBOARD_SEND` が無く、**待っているもの (Stop hook か `pitboard wait`) がいれば何もしない** (それが終わって AI が起きる)。知らせは「送りました」。
+  (3) どちらも無ければ何も打ち込まず「送りました。ただ AI が待っていないので、チャットで一言伝えてください。」+「AI に pitboard wait を動かしてもらうか、PITBOARD_SEND を設定してください (pitboard help send)」。
+  herdr が PATH にあっても、`PITBOARD_SEND=herdr` でなければ使わない
 - 待っているもの (Stop hook か `wait`) がいる (`.pitboard/<session>/waiting` の pid のプロセスが生きている) ときは、いちばん上の行の右端に薄く `AI 待機中` (`未送信` の左)。いないときは何も出さない。tick (0.5 秒) ごとに見直す
 - エディタの中では送らない (`enter` は書くだけ、`ctrl+s` は何もしない)。書き終えてから `s`
 - 案内の行 (いちばん下) に、未送信があるときだけ `s 送る` を `m 書く` の手前に出す (報告・コメントの画面で)。幅が狭くても `s 送る` `m 書く` `? キー` は最後まで残す
 - `changes` と hook が届けるのは、**いちばん新しい `send` より前の操作だけ**。それより後の操作は次の `send` まで届けない。`changes` は `seen` をその `send` まで進める
-- 打ち込む文: `pitboard: N sent. Run: pitboard -s SESS changes` (N はその `send` で送る件数。SESS はセッション id の、その `.pitboard/` の中で一意になる最短の先頭 (最低 8 字。id が短ければ全部)。
-  内容は打ち込まない。AI が `changes` で読む)。AI の会話に残るので短くする。意味は `-h` に書く
-- 起こし方: `$PITBOARD_SEND` があれば `sh -c` で実行 (`PITBOARD_SESSION` と `PITBOARD_MESSAGE` を渡す)。無ければ、`herdr` が PATH にあるとき (viewer が herdr の外でも)、
-  `herdr agent list` の JSON (`result.agents[]`) から `agent_session.value` がセッション id と一致する agent を探し、`herdr agent prompt <pane_id> <文>` (シェルを通さない)
+- 打ち込む文: 1 行目 `pitboard (from the board):`、続けて `changes` がその `send` で出す行 (答え・コメント・隠す…)、最後に settle の仕方 (hook が出すのと同じ)。AI には人の発言として届く (hook の出力はツールの出力なので、AI の権限確認は人の承認とみなさない)。
+  打ち込みは `send` を記録する前に行い、打ち込めたら `send` の記録と `seen` の更新を 1 つの lock の中で行う (その間に人が何かしていたら `seen` は進めず、いつもどおり届ける)。hide / unhide だけの送信は打ち込まない (次に届くものと一緒に届く)
+- 打ち込み方 (`$PITBOARD_SEND` の値):
+  - `ghostty`: viewer の端末 (viewer のプロセスの制御端末の tty) を Ghostty の AppleScript で探し、同じタブのほかの端末がちょうど 1 つならそれに打ち込む (送るたびに探し直す。id は Ghostty を開き直すと変わる)。
+    打ち込む前に、その端末の tty の前面のプロセス (`ps -t <tty> -o stat=,comm=` で stat に `+` を含む行) に `claude` か `codex` がいることを確かめる。いなければ打ち込まない。
+    `input text` (貼り付け) のあと `send key "enter"`。文は `on run argv` の引数で渡す (エスケープしない)。`activate` `focus` `select tab` など前面を変えるものは使わない
+  - `herdr`: `herdr agent list` の JSON (`result.agents[]`) から `agent_session.value` がセッション id と一致する agent を探し、`herdr agent prompt <pane_id> <文>` (シェルを通さない。viewer が herdr の外でも)
+  - それ以外: `sh -c` で実行 (`PITBOARD_SESSION` と `PITBOARD_MESSAGE` を渡す)
+  - 知られている限界: 入力欄に人の書きかけがあれば一緒に送られる。選択のダイアログが開いていれば、その答えになる
 - 画面の知らせの言葉: 記録の失敗はどれも「記録できませんでした: …」、操作の中の失敗は「できませんでした: …」、外のエディタを空で閉じたら「空だったので書きませんでした」(外のエディタの説明の行は「この線より上を pitboard に置きます。空のまま閉じると何もしません。」)
-- 起こせなくても `send` の記録は残す (AI が次に `changes` を呼べば届く)。知らせは「送りました。ただ AI を起こせなかったので、チャットで一言伝えてください。」+ 理由。
+- 起こせなくても `send` の記録は残す (待っているものがいればそれが届ける。AI が次に `changes` を呼んでも届く)。知らせは、待っているものがいれば「送りました。打ち込めなかったので、待っている AI に届けます。」+ 理由、いなければ「送りました。ただ AI を起こせなかったので、チャットで一言伝えてください。」+ 理由。
   この知らせだけは、1 行に入らなければ 2 行使う (1 行目にこの文、2 行目に理由。それぞれ入らなければ `…` で切る)。理由:
-  - `herdr` も `PITBOARD_SEND` も無い: 上の (3)
-  - `herdr` はあるが、このセッションの agent がいない: 「herdr にこのセッション (<id の頭 8 字>) の AI がいません。AI を herdr の中で動かすか、PITBOARD_SEND を設定してください」
+  - `PITBOARD_SEND=herdr` で herdr が PATH に無い: 「PITBOARD_SEND は herdr ですが、herdr が PATH にありません」
+  - herdr にこのセッションの agent がいない: 「herdr にこのセッション (<id の頭 8 字>) の AI がいません。AI を herdr の中で動かしてください」
+  - ghostty: viewer の端末が見つからない・同じタブのほかの端末が 0 か 2 つ以上・前面が AI でない、のそれぞれに、何がそうで、どうすればよいかを添える
   - 実行に失敗: 「送れませんでした: <理由>」(stderr の先頭 1 行を添える)
 - 5 秒で打ち切る。起こしている間は下の行に「送っています…」。成功したら「送りました」(wait が待っていたときと同じ)。結果の表示は次にキーが押されるまで残す
 - 起こしている最中に押されたキーは捨てる (何も出ていない画面に対して押されたものなので)

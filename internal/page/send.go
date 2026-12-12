@@ -20,6 +20,12 @@ import (
 // show while waking takes time (it may take seconds). The message says how
 // it went; when it is in two parts (what happened, then why and how to fix
 // it) they are split by "\n".
+//
+// With $PITBOARD_SEND set (an adapter), what was sent is typed into the
+// AI's chat as the person's message, whether or not a Stop hook or 'wait'
+// waits, and counts as delivered once typed: the waiter then ends without
+// delivering it again. If typing fails, the send is recorded as usual and
+// the waiter (if any) delivers it.
 func (b *Board) Send(progress func(msg string)) (string, error) {
 	if !b.CanWrite() {
 		return "", errCannotWrite
@@ -29,72 +35,108 @@ func (b *Board) Send(progress func(msg string)) (string, error) {
 	if n == 0 {
 		return "未送信のものはありません", nil
 	}
-	// The mark comes first: what is above it is what the AI gets from
-	// 'changes', whether or not it can be woken now.
-	// Its time to the nanosecond: whose turn it is compares it with when
-	// the report was last written.
-	if _, err := b.Store.Append(board.Event{Op: "send", T: time.Now().Format(time.RFC3339Nano)}); err != nil {
-		return "", fmt.Errorf("送れませんでした: %w", err)
+	target := sendTarget()
+	if target.Command == "" {
+		if err := b.recordSend(); err != nil {
+			return "", err
+		}
+		// A Stop hook or 'pitboard wait' waiting for this send wakes the AI
+		// by ending.
+		if b.Store.Waiter() != 0 {
+			return "送りました", nil
+		}
+		return "送りました。ただ AI が待っていないので、チャットで一言伝えてください。\n" + errNoTarget.Error(), nil
 	}
-	b.Load()
-	// A Stop hook or 'pitboard wait' waiting for this send wakes the AI by ending: no
-	// terminal is typed into.
-	if b.Store.Waiter() != 0 {
+	lines, needsAI := b.Store.Preview()
+	if !needsAI || len(lines) == 0 {
+		// Only hide / unhide: nothing to wake the AI for. They go with the
+		// next delivery, as the Stop hook leaves them.
+		if err := b.recordSend(); err != nil {
+			return "", err
+		}
 		return "送りました", nil
 	}
 	if progress != nil {
 		progress("送っています…")
 	}
-	err := deliver(b.Store.Session, WakeMessage(b.Store, n))
-	if errors.Is(err, errNoTarget) {
-		return "送りました。ただ AI が待っていないので、チャットで一言伝えてください。\n" + err.Error(), nil
+	// Typed first, recorded after: until the send is recorded, no waiter
+	// delivers it, so it reaches the AI once.
+	err := deliver(target, b.Store.Session, TypedMessage(b.Store, lines))
+	if err == nil {
+		_, rerr := b.Store.SendTyped(board.SendTime(), lines)
+		b.Load()
+		if rerr != nil {
+			return "", fmt.Errorf("打ち込みましたが、送ったことを記録できませんでした: %w", rerr)
+		}
+		return "送りました", nil
 	}
-	if err != nil {
-		return "送りました。ただ AI を起こせなかったので、チャットで一言伝えてください。\n" + err.Error(), nil
+	if rerr := b.recordSend(); rerr != nil {
+		return "", rerr
 	}
-	return "送りました", nil
+	if b.Store.Waiter() != 0 {
+		return "送りました。打ち込めなかったので、待っている AI に届けます。\n" + err.Error(), nil
+	}
+	return "送りました。ただ AI を起こせなかったので、チャットで一言伝えてください。\n" + err.Error(), nil
 }
 
-// Sending wakes the AI from the board. When nothing waits for the send (no
-// Stop hook, no 'pitboard wait'), what the person wrote waits until they
-// type something in the chat. Sending types one line into the AI's terminal
-// saying there is something to read; the AI reads it with 'changes', so what
-// has been delivered is still kept in one place (seen).
+// recordSend appends the send mark: what is above it is what the AI gets
+// from 'changes', whether or not it can be woken now.
+func (b *Board) recordSend() error {
+	if _, err := b.Store.Append(board.Event{Op: "send", T: board.SendTime()}); err != nil {
+		return fmt.Errorf("送れませんでした: %w", err)
+	}
+	b.Load()
+	return nil
+}
+
+// Sending wakes the AI from the board. A Stop hook or 'pitboard wait'
+// delivers what was sent as its output. With an adapter named in
+// $PITBOARD_SEND, the viewer also types what was sent into the AI's
+// terminal, so that it arrives as the person's own chat message (the AI's
+// permission checks count only those as the person's approval).
 
 // SendTimeout is how long sending may take before it is cut off (tests
 // shorten it).
 var SendTimeout = 5 * time.Second
 
-// errNoTarget means there is no way to wake the AI: no $PITBOARD_SEND and
-// no herdr. Its text says how to fix it.
+// errNoTarget means there is no way to wake the AI: no $PITBOARD_SEND. Its
+// text says how to fix it.
 var errNoTarget = errors.New(`AI に pitboard wait を動かしてもらうか、PITBOARD_SEND を設定してください (pitboard help send)`)
 
-// wakeMessage is the line typed into the AI's terminal. It stays in the
-// AI's conversation, so it is short; -h says what it means.
-func WakeMessage(st *board.Store, n int) string {
-	return fmt.Sprintf("pitboard: %d sent. Run: pitboard -s %s changes", n, board.ShortSession(st))
+// TypedMessage is what is typed into the AI's chat: what 'changes' printed
+// (lines) under a first line saying it comes from the board.
+func TypedMessage(st *board.Store, lines []string) string {
+	return board.DeliveryMessage(st, board.TypedHead, lines)
 }
 
-// SendTarget is how sending wakes the AI: Command is run with sh -c, with
-// $PITBOARD_SESSION and $PITBOARD_MESSAGE set (as $PITBOARD_SEND is), or
-// else Herdr is the herdr program to run. Both empty: no way to wake it.
+// SendTarget is how sending types into the AI's terminal: Command is
+// $PITBOARD_SEND. "ghostty" and "herdr" name the built-in adapters (Ghostty
+// and Herdr say how they reach the program); anything else is run with sh
+// -c, with $PITBOARD_SESSION and $PITBOARD_MESSAGE set. Empty: nothing is
+// typed.
 type SendTarget struct {
 	Command string
-	Herdr   string
+	Herdr   string  // the herdr program ("herdr"); empty: not on PATH
+	Ghostty Ghostty // how "ghostty" reaches Ghostty
 }
 
-// sendTarget gives where sending goes: $PITBOARD_SEND, and herdr when it is
-// on PATH. Inside a test binary it gives nothing, whatever the environment
-// says: the person running the tests may have exported a command that types
-// into a real AI's terminal, or have herdr with real agents. Tests that send
-// give their own target with UseSendTarget.
+// sendTarget gives where sending goes: $PITBOARD_SEND. Inside a test
+// binary it gives nothing, whatever the environment says: the person
+// running the tests may have exported a command or an adapter that types
+// into a real AI's terminal. Tests that send give their own target (with
+// stand-ins for the programs) with UseSendTarget.
 var sendTarget = func() SendTarget {
 	if testing.Testing() {
 		return SendTarget{}
 	}
-	t := SendTarget{Command: os.Getenv("PITBOARD_SEND")}
-	if p, err := exec.LookPath("herdr"); err == nil {
-		t.Herdr = p
+	t := SendTarget{Command: strings.TrimSpace(os.Getenv("PITBOARD_SEND"))}
+	switch t.Command {
+	case "herdr":
+		if p, err := exec.LookPath("herdr"); err == nil {
+			t.Herdr = p
+		}
+	case "ghostty":
+		t.Ghostty = Ghostty{Run: runOutput, PID: os.Getpid()}
 	}
 	return t
 }
@@ -108,34 +150,47 @@ func UseSendTarget(t testing.TB, target SendTarget) {
 	t.Cleanup(func() { sendTarget = prev })
 }
 
-// deliver types msg into the terminal of the AI of session: through
-// $PITBOARD_SEND if set, or else through herdr when it is on PATH (the
-// viewer itself need not run inside herdr; the AI's agent is looked up by
-// its session). The error's text says why it failed and how to fix it.
-func deliver(session, msg string) error {
+// deliver types msg into the terminal of the AI of session through target.
+// The error's text says why it failed and how to fix it.
+func deliver(target SendTarget, session, msg string) error {
 	ctx, cancel := context.WithTimeout(context.Background(), SendTimeout)
 	defer cancel()
-	target := sendTarget()
-	if sh := target.Command; sh != "" {
-		c := exec.CommandContext(ctx, "sh", "-c", sh)
-		c.Env = append(os.Environ(), "PITBOARD_SESSION="+session, "PITBOARD_MESSAGE="+msg)
-		if err := runQuiet(ctx, c, "PITBOARD_SEND"); err != nil {
+	switch target.Command {
+	case "":
+		return errNoTarget
+	case "ghostty":
+		return target.Ghostty.send(ctx, msg)
+	case "herdr":
+		herdr := target.Herdr
+		if herdr == "" {
+			return errors.New("PITBOARD_SEND は herdr ですが、herdr が PATH にありません")
+		}
+		pane, err := herdrPane(ctx, herdr, session)
+		if err != nil {
+			return err
+		}
+		if err := runQuiet(ctx, exec.CommandContext(ctx, herdr, "agent", "prompt", pane, msg), "herdr agent prompt"); err != nil {
 			return fmt.Errorf("送れませんでした: %w", err)
 		}
 		return nil
 	}
-	herdr := target.Herdr
-	if herdr == "" {
-		return errNoTarget
-	}
-	pane, err := herdrPane(ctx, herdr, session)
-	if err != nil {
-		return err
-	}
-	if err := runQuiet(ctx, exec.CommandContext(ctx, herdr, "agent", "prompt", pane, msg), "herdr agent prompt"); err != nil {
+	c := exec.CommandContext(ctx, "sh", "-c", target.Command)
+	c.Env = append(os.Environ(), "PITBOARD_SESSION="+session, "PITBOARD_MESSAGE="+msg)
+	if err := runQuiet(ctx, c, "PITBOARD_SEND"); err != nil {
 		return fmt.Errorf("送れませんでした: %w", err)
 	}
 	return nil
+}
+
+// runOutput runs the program name and gives its output.
+func runOutput(ctx context.Context, name string, args ...string) (string, error) {
+	c := exec.CommandContext(ctx, name, args...)
+	var out bytes.Buffer
+	c.Stdout = &out
+	if err := runQuiet(ctx, c, name); err != nil {
+		return "", err
+	}
+	return out.String(), nil
 }
 
 // shortID is the head of a session id, as shown to the person.
@@ -173,7 +228,7 @@ func herdrPane(ctx context.Context, herdr, session string) (string, error) {
 			return a.PaneID, nil
 		}
 	}
-	return "", fmt.Errorf("herdr にこのセッション (%s) の AI がいません。AI を herdr の中で動かすか、PITBOARD_SEND を設定してください", shortID(session))
+	return "", fmt.Errorf("herdr にこのセッション (%s) の AI がいません。AI を herdr の中で動かしてください", shortID(session))
 }
 
 // runQuiet runs c without the terminal (no stdin; output is not shown) and

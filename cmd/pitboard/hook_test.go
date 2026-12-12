@@ -238,6 +238,38 @@ func TestStopHookWaitsForSend(t *testing.T) {
 	}
 }
 
+// A send the viewer typed into the AI's chat (recorded as delivered) ends
+// the stop hook quietly: the AI gets it as the person's message, once.
+func TestStopHookEndsQuietlyOnTypedSend(t *testing.T) {
+	st := testStore(t)
+	type res struct {
+		out string
+		err error
+	}
+	done := make(chan res, 1)
+	go func() {
+		out, err := hookOut(context.Background(), "stop", hookInput(st.Base, "s1", ""))
+		done <- res{out, err}
+	}()
+	waitFor(t, "the hook to wait", func() bool { return st.Waiter() == os.Getpid() })
+	st.Append(board.Event{Op: "thought", Text: "typed"})
+	lines, _ := st.Preview()
+	if ok, err := st.SendTyped(board.SendTime(), lines); !ok || err != nil {
+		t.Fatalf("send typed: %v %v", ok, err)
+	}
+	select {
+	case r := <-done:
+		if r.err != nil || r.out != "" {
+			t.Errorf("ended with %q %v", r.out, r.err)
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("the typed send did not end the hook")
+	}
+	if lines, _ := st.Changes(); len(lines) != 0 {
+		t.Errorf("delivered twice: %q", lines)
+	}
+}
+
 // A signal (Claude Code ends the hook at its timeout) ends it quietly, with
 // no waiting file left.
 func TestStopHookEndsQuietlyOnSignal(t *testing.T) {

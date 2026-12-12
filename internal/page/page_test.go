@@ -209,7 +209,8 @@ func TestCommentsAndSend(t *testing.T) {
 	if msg, _ := b.Send(nil); msg != "未送信のものはありません" {
 		t.Errorf("send again: %q", msg)
 	}
-	if c := b.Page(false).Comments[0]; c.Text != "まだですか" || c.Word.Text != "送信済" {
+	// Typed into the AI's chat, it counts as read.
+	if c := b.Page(false).Comments[0]; c.Text != "まだですか" || c.Word.Text != "既読" {
 		t.Errorf("sent comment %+v", c)
 	}
 	if msg, err := b.Retract(c.N); err != nil || msg != "取り消しました (u で戻す)" || len(b.Page(false).Comments) != 0 {

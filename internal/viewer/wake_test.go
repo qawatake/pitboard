@@ -15,17 +15,6 @@ import (
 	"github.com/qawatake/pitboard/internal/page"
 )
 
-func TestWakeMessageIsShort(t *testing.T) {
-	base := t.TempDir()
-	for _, s := range []string{"38d12f95-0b22-4d64-88fb-17ed69d428cb", "38d12f95-9999", "abc"} {
-		os.MkdirAll(board.Open(base, s).Dir, 0o755)
-	}
-	st := board.Open(base, "38d12f95-0b22-4d64-88fb-17ed69d428cb")
-	if got := page.WakeMessage(st, 4); got != "pitboard: 4 sent. Run: pitboard -s 38d12f95-0 changes" {
-		t.Errorf("%q", got)
-	}
-}
-
 // onHook puts the cursor on the Item "hook", pointed at by the person.
 func onHook(t *testing.T, a *app) {
 	t.Helper()
@@ -54,7 +43,7 @@ func noSendTarget(t *testing.T) {
 func fakeHerdr(t *testing.T, list string) string {
 	t.Helper()
 	prompted, herdr := fakeHerdrProgram(t, list)
-	page.UseSendTarget(t, page.SendTarget{Herdr: herdr})
+	page.UseSendTarget(t, page.SendTarget{Command: "herdr", Herdr: herdr})
 	return prompted
 }
 
@@ -98,18 +87,20 @@ func TestSendThroughHerdr(t *testing.T) {
 		t.Fatalf("msg %q", a.msg)
 	}
 	b, _ := os.ReadFile(prompted)
-	want := "w1:p2\n" + page.WakeMessage(st, 2) + "\n"
+	want := "w1:p2\n" + page.TypedMessage(st, []string{"thought 1: a", "hide (1): x"}) + "\n"
 	if string(b) != want {
 		t.Errorf("prompted %q, want %q", b, want)
 	}
-	if !strings.Contains(want, `pitboard: 2 sent. Run: pitboard -s s1 changes`) {
+	if !strings.HasPrefix(want, "w1:p2\npitboard (from the board):\nthought 1: a\nhide (1): x\nSettle each thought with \"pitboard -s s1 settle N") {
 		t.Errorf("message: %q", want)
 	}
-	if st.Seen() != 0 {
-		t.Error("sending must not mark anything as delivered")
+	// What was typed has been delivered: changes does not give it again.
+	evs := st.Events()
+	if evs[len(evs)-1].Op != "send" || st.Seen() != evs[len(evs)-1].N {
+		t.Errorf("s must record a send, delivered: seen %d, %+v", st.Seen(), evs[len(evs)-1])
 	}
-	if evs := st.Events(); evs[len(evs)-1].Op != "send" {
-		t.Errorf("s must record a send: %+v", evs[len(evs)-1])
+	if lines, _ := st.Changes(); len(lines) != 0 {
+		t.Errorf("delivered twice: %q", lines)
 	}
 }
 
@@ -119,7 +110,7 @@ func TestSendHerdrWithoutTheSession(t *testing.T) {
 	st.Append(board.Event{Op: "thought", Text: "a"})
 	a := testApp(t, st)
 	a.handle(key{r: 's'})
-	if !strings.Contains(a.msg, "送りました。ただ") || !strings.Contains(a.msg, "herdr にこのセッション (s1) の AI がいません。AI を herdr の中で動かすか、PITBOARD_SEND を設定してください") {
+	if !strings.Contains(a.msg, "送りました。ただ") || !strings.Contains(a.msg, "herdr にこのセッション (s1) の AI がいません。AI を herdr の中で動かしてください") {
 		t.Errorf("msg %q", a.msg)
 	}
 	if _, err := os.Stat(prompted); err == nil {
@@ -150,7 +141,7 @@ func TestSendNowhere(t *testing.T) {
 func TestSendCommand(t *testing.T) {
 	out := filepath.Join(t.TempDir(), "out")
 	prompted, herdr := fakeHerdrProgram(t, herdrList)
-	page.UseSendTarget(t, page.SendTarget{ // the command comes first, herdr unused
+	page.UseSendTarget(t, page.SendTarget{ // a command: herdr unused
 		Command: `printf '%s|%s' "$PITBOARD_SESSION" "$PITBOARD_MESSAGE" > ` + out,
 		Herdr:   herdr,
 	})
@@ -171,7 +162,7 @@ func TestSendCommand(t *testing.T) {
 		t.Fatalf("enter then s must write and send: %+v", st.Events())
 	}
 	b, _ := os.ReadFile(out)
-	if string(b) != "s1|"+page.WakeMessage(st, 1) {
+	if string(b) != "s1|"+page.TypedMessage(st, []string{"thought 1: 思いつき"}) {
 		t.Errorf("PITBOARD_SEND got %q", b)
 	}
 	if a.msg != "送りました" {

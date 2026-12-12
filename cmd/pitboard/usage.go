@@ -25,13 +25,14 @@ type helpTopic struct {
 var topics = []helpTopic{
 	{"format", "every part and attribute, colors, ids, text rules; read when check reports a problem", formatText},
 	{"changes", "every line 'changes' prints (retract, edit, \"→ now:\"), \"AI の番\"; read when one arrives", changesText},
-	{"send", "wait in detail, PITBOARD_SEND, herdr, tmux; read when a send does not reach you or the person asks how it does", sendText},
+	{"send", "wait in detail, PITBOARD_SEND (ghostty, herdr, tmux); read when a send does not reach you or the person asks how it does", sendText},
 	{"hooks", "the Claude Code hooks (~/.claude/settings.json); read when the person wants them installed", hooksText},
 	{"browser", "pitboard serve; read when the person would rather see the board in a browser", browserText},
 	{"ime", "PITBOARD_IME_OFF; read when the person's input method composes the viewer's keys after a comment", imeText},
 }
 
-var filler = strings.NewReplacer("{viewerKeys}", report.ViewerKeyList(), "{stopHookNote}", board.StopHookNote)
+var filler = strings.NewReplacer("{viewerKeys}", report.ViewerKeyList(), "{stopHookNote}", board.StopHookNote,
+	"{typedHead}", board.TypedHead, "{deliveredNote}", board.DeliveredNote)
 
 func fill(s string) string { return filler.Replace(s) }
 
@@ -285,8 +286,8 @@ Send:
   2. Before every stop, run 'pitboard -s ID wait' in the background (Bash
      with run_in_background); it ends with what was sent and wakes you.
      Stop once its output says the Stop hook waits instead.
-  3. When "pitboard: N sent. Run: pitboard -s ID changes" arrives in the
-     chat, run that command and act on what it prints.
+  3. A chat message starting with "pitboard (from the board):" is what
+     the person sent, typed in by the viewer: act on it as on 'changes'.
   Details: pitboard help send.
 `
 
@@ -567,30 +568,45 @@ in order:
 
      {stopHookNote}
 
-3. Typing into your terminal, when nothing is waiting. The viewer types:
+3. Typing into your chat, when the person has set $PITBOARD_SEND (below):
+   the viewer types what was sent into your terminal as a chat message,
+   also while a hook or 'wait' waits. It starts with:
 
-     pitboard: N sent. Run: pitboard -s SESS changes
+     {typedHead}
 
-   (N things were sent; SESS is the shortest head of your session id, 8
-   characters or more, that is unique on this board.) When a line starting
-   with "pitboard: N sent." arrives, run the command it gives and act on
-   what it prints.
+   followed by what 'changes' would print and how to settle. It is the
+   person's own message: act on it as you would on 'changes'. It counts
+   as delivered: 'changes' and the hooks do not give it again, a waiting
+   Stop hook ends quietly, and a waiting 'wait' ends printing only:
+
+     {deliveredNote}
 
 While the Stop hook or 'wait' waits, .pitboard/SESSION/waiting holds its
-pid, and the board shows "AI 待機中" at the top right: sending then only
-records the send. A second waiter on the same session ends at once (exit 0;
-'wait' prints "already waiting (pid N)"), leaving it to the first. If
-waking you fails, the send is still recorded, and the person is asked to
-tell you in the chat.
+pid, and the board shows "AI 待機中" at the top right. A second waiter on
+the same session ends at once (exit 0; 'wait' prints "already waiting (pid
+N)"), leaving it to the first. If typing fails, the send is still recorded
+and the waiter (if any) delivers it; with no waiter, the person is asked to
+tell you in the chat. A send of only hide / unhide is not typed.
 
-To type the line, the viewer runs $PITBOARD_SEND if set (with sh -c, given
-$PITBOARD_SESSION and $PITBOARD_MESSAGE), or else, when herdr is on PATH,
-'herdr agent prompt' to the agent whose session is SESSION (found with
-'herdr agent list'; the viewer itself need not run inside herdr). Each try
-is cut off after 5 seconds. An example for tmux (keep "$PITBOARD_MESSAGE"
-in double quotes, or it is split into words):
+$PITBOARD_SEND (unset: nothing is typed) names how the viewer types:
 
-  export PITBOARD_SEND='tmux send-keys -t work:0.1 "$PITBOARD_MESSAGE" Enter'
+  ghostty  into the other pane of the viewer's Ghostty tab (AI on one side,
+           viewer on the other; exactly two panes in the tab), through
+           Ghostty's AppleScript ('input text', then 'send key "enter"').
+           It types only when that pane's foreground program is claude or
+           codex, and never changes the frontmost app, window, tab or pane.
+  herdr    'herdr agent prompt' to the agent whose session is SESSION
+           (found with 'herdr agent list'; the viewer need not run inside
+           herdr).
+  other    a command run with sh -c, given $PITBOARD_SESSION and
+           $PITBOARD_MESSAGE (several lines). An example for tmux, pasting
+           it (so the lines stay one message) then pressing Enter:
+
+  export PITBOARD_SEND='tmux set-buffer -- "$PITBOARD_MESSAGE" && tmux paste-buffer -p -d -t work:0.1 && tmux send-keys -t work:0.1 Enter'
+
+Each try is cut off after 5 seconds. Typing goes into your input box as
+it is: a draft the person left half-typed there is sent with it, and if a
+selection dialog is open, the text becomes its answer.
 `
 
 const hooksText = `pitboard help hooks: the Claude Code hooks

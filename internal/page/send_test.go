@@ -11,24 +11,27 @@ import (
 // Tests never send through the person's $PITBOARD_SEND or their herdr: a
 // test that gives no target sends nowhere, whatever the environment says.
 func TestSendIgnoresEnvironmentInTests(t *testing.T) {
-	t.Run("PITBOARD_SEND", func(t *testing.T) { sendIgnoringEnvironment(t, true) })
-	t.Run("herdr on PATH", func(t *testing.T) { sendIgnoringEnvironment(t, false) })
+	t.Run("PITBOARD_SEND command", func(t *testing.T) { sendIgnoringEnvironment(t, "command") })
+	t.Run("PITBOARD_SEND=herdr", func(t *testing.T) { sendIgnoringEnvironment(t, "herdr") })
+	t.Run("PITBOARD_SEND=ghostty", func(t *testing.T) { sendIgnoringEnvironment(t, "ghostty") })
+	t.Run("herdr on PATH", func(t *testing.T) { sendIgnoringEnvironment(t, "") })
 }
 
-// sendIgnoringEnvironment puts a herdr that leaves a mark first on PATH,
-// and (withCommand) a $PITBOARD_SEND that leaves one, then sends.
-func sendIgnoringEnvironment(t *testing.T, withCommand bool) {
+// sendIgnoringEnvironment puts a herdr, an osascript and a ps that leave
+// a mark first on PATH, sets $PITBOARD_SEND (a command that leaves one,
+// herdr, ghostty or nothing), then sends.
+func sendIgnoringEnvironment(t *testing.T, env string) {
 	dir := t.TempDir()
 	sent := filepath.Join(dir, "sent")
 	prompted := filepath.Join(dir, "prompted")
-	if withCommand {
-		t.Setenv("PITBOARD_SEND", "touch "+sent)
-	} else {
-		t.Setenv("PITBOARD_SEND", "")
+	if env == "command" {
+		env = "touch " + sent
 	}
-	herdr := filepath.Join(dir, "herdr")
-	if err := os.WriteFile(herdr, []byte("#!/bin/sh\ntouch "+prompted+"\necho '{}'\n"), 0o755); err != nil {
-		t.Fatal(err)
+	t.Setenv("PITBOARD_SEND", env)
+	for _, name := range []string{"herdr", "osascript", "ps"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte("#!/bin/sh\ntouch "+prompted+"\necho '{}'\n"), 0o755); err != nil {
+			t.Fatal(err)
+		}
 	}
 	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
 	b := open(t, src)
@@ -45,6 +48,6 @@ func sendIgnoringEnvironment(t *testing.T, withCommand bool) {
 		t.Error("$PITBOARD_SEND ran inside a test")
 	}
 	if _, err := os.Stat(prompted); err == nil {
-		t.Error("herdr on PATH ran inside a test")
+		t.Error("herdr, osascript or ps ran inside a test")
 	}
 }

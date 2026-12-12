@@ -59,7 +59,7 @@ func TestHelpTopicsHoldWhatMovedOut(t *testing.T) {
 			"written to make sense\n            without the options", "was removed but", "a line saying you are fixing it"},
 		"changes": {"retract thought N", "edit thought N", "unretract thought N", "→ now gone",
 			`"AI の番" from their send until you`, "fails 'pitboard check' or is missing", "doing 186 (12m):"},
-		"send":    {"PITBOARD_SEND", "herdr agent prompt", "tmux send-keys", "The Stop hook now waits"},
+		"send":    {"PITBOARD_SEND", "herdr agent prompt", "tmux paste-buffer", "The Stop hook now waits", "pitboard (from the board):", "send key \"enter\"", "half-typed", "selection dialog"},
 		"hooks":   {"pitboard hook post-tool", `"asyncRewake": true, "timeout": 86400`},
 		"browser": {"serve --stop", "7482", "serve --forget", "with no key", "same machine are trusted"},
 	}

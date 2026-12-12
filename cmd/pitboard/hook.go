@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"strings"
 
 	"github.com/qawatake/pitboard/internal/board"
 )
@@ -107,8 +106,9 @@ func sessionStartHook(id string) error {
 // does (the same waiting file). Hidden lines need nothing from the AI: a
 // send of only those does not wake it, and they go with the next delivery.
 //
-// It ends silently (exit 0) when another `wait` or hook waits on the session
-// already, on a signal (Claude Code ends it at the hook's timeout), and when
+// It ends silently (exit 0) when the viewer typed the send into the AI's
+// chat (the AI gets it as the person's message), when another `wait` or
+// hook waits on the session already, on a signal (Claude Code ends it at the hook's timeout), and when
 // the board cannot be read or written.
 //
 // Each run leaves the marker that tells `wait` it is not needed here.
@@ -120,22 +120,29 @@ func stopHook(ctx context.Context, st *board.Store, stderr io.Writer) error {
 		return nil
 	}
 	var msg string
+	since := st.LastSend()
 	end, _, err := st.Await(ctx, 0, nil, func() (bool, error) {
-		if !needsAI(st.Pending()) {
+		// Typed into the AI's chat by the viewer: the AI gets it as the
+		// person's message, so nothing is left to wake it with.
+		if st.TypedSince(since) {
+			return true, nil
+		}
+		if !board.NeedsAI(st.Pending()) {
 			return false, nil
 		}
 		lines, err := st.Changes()
 		if err != nil {
 			return false, err
 		}
-		// Delivered by someone else meanwhile (the post-tool hook, `changes`).
+		// Delivered by someone else meanwhile (typed, the post-tool hook,
+		// `changes`).
 		if len(lines) == 0 {
-			return false, nil
+			return st.TypedSince(since), nil
 		}
 		msg = hookMessage(st, lines)
 		return true, nil
 	})
-	if err != nil || end != board.WaitDone {
+	if err != nil || end != board.WaitDone || msg == "" {
 		return nil
 	}
 	fmt.Fprintln(stderr, msg)
@@ -145,11 +152,7 @@ func stopHook(ctx context.Context, st *board.Store, stderr io.Writer) error {
 // hookMessage is what a hook tells the AI: the lines of `changes`, how to
 // settle, and the problem note if there is one.
 func hookMessage(st *board.Store, lines []string) string {
-	if h := board.ChangesHelp(lines); h != "" {
-		lines = append(lines, h)
-	}
-	msg := "pitboard (the person acted on the board):\n" + strings.Join(lines, "\n") + "\n" +
-		fmt.Sprintf("Settle each thought with \"pitboard -s %s settle N [--doing|--hold|--done] TEXT\" (several: --STATE N TEXT --STATE N TEXT ...) once you know what to do with it.", board.ShortSession(st))
+	msg := board.DeliveryMessage(st, "pitboard (the person acted on the board):", lines)
 	if n := st.ProblemNote(); n != "" {
 		msg += "\n" + n
 	}
@@ -158,16 +161,3 @@ func hookMessage(st *board.Store, lines []string) string {
 
 // hookInputLimit is the most of a hook's input that is read (1 MiB).
 const hookInputLimit = 1 << 20
-
-// needsAI says whether any of evs asks something of the AI (hide and unhide
-// do not; settle is the AI's own).
-func needsAI(evs []board.Event) bool {
-	for _, e := range evs {
-		switch e.Op {
-		case "hide", "unhide", "settle":
-		default:
-			return true
-		}
-	}
-	return false
-}
