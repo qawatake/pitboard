@@ -3,16 +3,13 @@ package viewer
 import (
 	"bytes"
 	"context"
-	"fmt"
 	"os"
-	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
 	"github.com/qawatake/pitboard/internal/board"
-	"github.com/qawatake/pitboard/internal/page"
 )
 
 // onHook puts the cursor on the Item "hook", pointed at by the person.
@@ -30,101 +27,12 @@ func onHook(t *testing.T, a *app) {
 
 // ---- sending ----
 
-// noSendTarget leaves sending nowhere to go (as it is in every test that
-// does not give a target).
-func noSendTarget(t *testing.T) {
-	t.Helper()
-	page.UseSendTarget(t, page.SendTarget{})
-}
-
-// fakeHerdr makes a stand-in for herdr the program sending runs: 'agent
-// list' prints list, 'agent prompt' writes its arguments to the returned
-// file.
-func fakeHerdr(t *testing.T, list string) string {
-	t.Helper()
-	prompted, herdr := fakeHerdrProgram(t, list)
-	page.UseSendTarget(t, page.SendTarget{Command: "herdr", Herdr: herdr})
-	return prompted
-}
-
-// fakeHerdrProgram writes the stand-in for herdr and returns the file it
-// writes 'agent prompt' to, and the program.
-func fakeHerdrProgram(t *testing.T, list string) (prompted, herdr string) {
-	t.Helper()
-	dir := t.TempDir()
-	os.WriteFile(filepath.Join(dir, "list.json"), []byte(list), 0o644)
-	prompted = filepath.Join(dir, "prompted")
-	script := fmt.Sprintf(`#!/bin/sh
-if [ "$1 $2" = "agent list" ]; then cat %q; exit 0; fi
-if [ "$1 $2" = "agent prompt" ]; then printf '%%s\n%%s\n' "$3" "$4" > %q; exit 0; fi
-echo "unexpected: $*" >&2; exit 2
-`, filepath.Join(dir, "list.json"), prompted)
-	herdr = filepath.Join(dir, "herdr")
-	os.WriteFile(herdr, []byte(script), 0o755)
-	return prompted, herdr
-}
-
-const herdrList = `{"id":"cli:agent:list","result":{"agents":[
- {"agent":"claude","agent_session":{"agent":"claude","kind":"id","source":"herdr:claude","value":"other"},"pane_id":"w1:p1"},
- {"agent":"claude","agent_session":{"agent":"claude","kind":"id","source":"herdr:claude","value":"s1"},"pane_id":"w1:p2"}
-],"type":"agent_list"}}`
-
-func TestSendThroughHerdr(t *testing.T) {
-	prompted := fakeHerdr(t, herdrList)
-	st := testStore(t)
-	a := testApp(t, st)
-	a.handle(key{r: 's'})
-	if a.msg != "未送信のものはありません" {
-		t.Errorf("nothing to send: %q", a.msg)
-	}
-	if _, err := os.Stat(prompted); err == nil {
-		t.Fatal("sent with nothing to send")
-	}
-	st.Append(board.Event{Op: "thought", Text: "a"})
-	st.Append(board.Event{Op: "hide", Key: "-|x", Title: "x"})
-	a.handle(key{r: 's'})
-	if a.msg != "送りました" {
-		t.Fatalf("msg %q", a.msg)
-	}
-	b, _ := os.ReadFile(prompted)
-	want := "w1:p2\n" + page.TypedMessage(st, board.Typed{Lines: []string{"thought 1: a", "hide (1): x"}}) + "\n"
-	if string(b) != want {
-		t.Errorf("prompted %q, want %q", b, want)
-	}
-	if want != "w1:p2\n[board] thought 1: a / hide (1): x\n" {
-		t.Errorf("message: %q", want)
-	}
-	// What was typed has been delivered: changes does not give it again.
-	evs := st.Events()
-	if evs[len(evs)-1].Op != "send" || st.Seen() != evs[len(evs)-1].N {
-		t.Errorf("s must record a send, delivered: seen %d, %+v", st.Seen(), evs[len(evs)-1])
-	}
-	if lines, _ := st.Changes(); len(lines) != 0 {
-		t.Errorf("delivered twice: %q", lines)
-	}
-}
-
-func TestSendHerdrWithoutTheSession(t *testing.T) {
-	prompted := fakeHerdr(t, `{"result":{"agents":[{"agent_session":{"value":"other"},"pane_id":"w1:p1"}]}}`)
-	st := testStore(t)
-	st.Append(board.Event{Op: "thought", Text: "a"})
-	a := testApp(t, st)
-	a.handle(key{r: 's'})
-	if !strings.Contains(a.msg, "送りました。ただ") || !strings.Contains(a.msg, "herdr にこのセッション (s1) の AI がいません。AI を herdr の中で動かしてください") {
-		t.Errorf("msg %q", a.msg)
-	}
-	if _, err := os.Stat(prompted); err == nil {
-		t.Error("prompted another agent")
-	}
-}
-
 func TestSendNowhere(t *testing.T) {
-	noSendTarget(t)
 	st := testStore(t)
 	st.Append(board.Event{Op: "thought", Text: "a"})
 	a := testApp(t, st)
 	a.handle(key{r: 's'})
-	if a.msg != "送りました。ただ AI が待っていないので、チャットで一言伝えてください。\n"+`viewer を動かすシェルで PITBOARD_SEND を ghostty / rex / herdr / コマンドのどれかに設定して viewer を開き直すか、AI に pitboard wait を動かしてもらってください (pitboard help send の最初)` {
+	if a.msg != "送りました。ただ AI が待っていないので、チャットで一言伝えてください。\n"+`次からは AI を pitboard radio -- COMMAND で起動するか、AI に pitboard wait を動かしてもらってください (pitboard help send)` {
 		t.Errorf("msg %q", a.msg)
 	}
 	// The mark stays: the AI gets the thought from changes.
@@ -133,21 +41,15 @@ func TestSendNowhere(t *testing.T) {
 	}
 	// Wrapped, never cut: how to fix it can be read at any width.
 	a.t.w = 50
-	if b := plainLines(a.bottom()); strings.Contains(b, "…") || !strings.HasSuffix(b, "help send の最初)") {
+	if b := plainLines(a.bottom()); strings.Contains(b, "…") || !strings.HasSuffix(b, "help send)") {
 		t.Errorf("failure message lines: %q", b)
 	}
 }
 
-func TestSendCommand(t *testing.T) {
-	out := filepath.Join(t.TempDir(), "out")
-	prompted, herdr := fakeHerdrProgram(t, herdrList)
-	page.UseSendTarget(t, page.SendTarget{ // a command: herdr unused
-		Command: `printf '%s|%s' "$PITBOARD_SESSION" "$PITBOARD_MESSAGE" > ` + out,
-		Herdr:   herdr,
-	})
+// ctrl+s in the editor does nothing; enter writes, and s then sends.
+func TestSendKeys(t *testing.T) {
 	st := testStore(t)
 	a := testApp(t, st)
-	// ctrl+s in the editor does nothing; s sends once written.
 	a.handle(key{r: 'm'})
 	for _, r := range "思いつき" {
 		a.handle(key{r: r})
@@ -157,55 +59,16 @@ func TestSendCommand(t *testing.T) {
 		t.Fatalf("ctrl+s in the editor must do nothing: %+v", st.Events())
 	}
 	a.handle(key{name: "enter"})
+	if a.in != nil || len(st.Events()) != 1 {
+		t.Fatalf("enter must write without sending: %+v", st.Events())
+	}
 	a.handle(key{r: 's'})
-	if a.in != nil || len(st.Events()) != 2 || st.Events()[0].Text != "思いつき" || st.Events()[1].Op != "send" {
-		t.Fatalf("enter then s must write and send: %+v", st.Events())
-	}
-	b, _ := os.ReadFile(out)
-	if string(b) != "s1|"+"[board] thought 1: 思いつき" {
-		t.Errorf("PITBOARD_SEND got %q", b)
-	}
-	if a.msg != "送りました" {
-		t.Errorf("msg %q", a.msg)
-	}
-	if _, err := os.Stat(prompted); err == nil {
-		t.Error("herdr was used though a command was given")
-	}
-	// enter only writes.
-	os.Remove(out)
-	a.handle(key{r: 'm'})
-	a.handle(key{r: 'x'})
-	a.handle(key{name: "enter"})
-	if _, err := os.Stat(out); err == nil || len(st.Events()) != 3 {
-		t.Error("enter must write without sending")
-	}
-}
-
-func TestSendFailsAndTimesOut(t *testing.T) {
-	noSendTarget(t)
-	st := testStore(t)
-	st.Append(board.Event{Op: "thought", Text: "a"})
-	a := testApp(t, st)
-	page.UseSendTarget(t, page.SendTarget{Command: "echo first line >&2; echo second >&2; exit 3"})
-	a.handle(key{r: 's'})
-	if !strings.Contains(a.msg, "送れませんでした") || !strings.Contains(a.msg, "first line") || strings.Contains(a.msg, "second") {
-		t.Errorf("failure: %q", a.msg)
-	}
-	prev := page.SendTimeout
-	page.SendTimeout = 200 * time.Millisecond
-	t.Cleanup(func() { page.SendTimeout = prev })
-	page.UseSendTarget(t, page.SendTarget{Command: "sleep 5"})
-	st.Append(board.Event{Op: "thought", Text: "b"})
-	start := time.Now()
-	a.handle(key{r: 's'})
-	if d := time.Since(start); d > 2*time.Second || !strings.Contains(a.msg, "打ち切りました") {
-		t.Errorf("timeout after %v: %q", d, a.msg)
+	if len(st.Events()) != 2 || st.Events()[0].Text != "思いつき" || st.Events()[1].Op != "send" {
+		t.Fatalf("s must send: %+v", st.Events())
 	}
 }
 
 func TestSendRecordsOnlyWhenThereIsSomething(t *testing.T) {
-	noSendTarget(t)
-	page.UseSendTarget(t, page.SendTarget{Command: "true"})
 	st := testStore(t)
 	a := testApp(t, st)
 	a.handle(key{r: 's'})
@@ -273,8 +136,7 @@ func TestWaitWaitsForASend(t *testing.T) {
 		t.Fatal("wait ended before a send")
 	default:
 	}
-	// The viewer sees it and sends without typing into a terminal.
-	noSendTarget(t)
+	// The viewer sees it and sends; the wait delivers it.
 	a := testApp(t, st)
 	a.render()
 	if !strings.Contains(reEsc.ReplaceAllString(a.overlayRight("", a.sendMark()), ""), "AI 待機中") {

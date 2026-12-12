@@ -13,18 +13,17 @@ import (
 	"github.com/qawatake/pitboard/internal/report"
 )
 
-// A send can reach the AI as its own chat message: the viewer types what
-// 'changes' would print into the AI's terminal ($PITBOARD_SEND naming an
-// adapter). The AI then reads it as the person's words, not as a tool's
-// output. Preview gives what to type before the send is recorded, and
+// A send can reach the AI as its own chat message: pitboard radio types
+// what 'changes' would print into the AI's terminal. The AI then reads it
+// as the person's words, not as a tool's output. Preview gives what to type before the send is recorded, and
 // SendTyped records the send as delivered once it has been typed, so that
-// neither 'changes', a hook nor 'wait' delivers it again.
+// neither 'changes' nor 'wait' delivers it again.
 
 // Typed is what a send made now would deliver, ready to type.
 type Typed struct {
-	Lines    []string // what 'changes' would print, answers told as in a chat (see describeAs)
-	Events   []int    // the numbers of the events it tells
-	NeedsAI  bool     // any of it asks something of the AI (see NeedsAI)
+	Lines   []string // what 'changes' would print, answers told as in a chat (see describeAs)
+	Events  []int    // the numbers of the events it tells
+	NeedsAI bool     // any of it asks something of the AI (see NeedsAI)
 	// Unsettled is the thoughts delivered by an earlier send that the AI
 	// has not settled at all (no --doing, --hold or --done since): it seems
 	// to have forgotten them, and the typed line reminds it.
@@ -138,16 +137,6 @@ func NeedsAI(evs []Event) bool {
 	return false
 }
 
-// DeliveryMessage is how what 'changes' printed (lines) is told to the AI
-// outside 'changes' (by a hook, or typed into its chat): head, the lines,
-// the pointer to their meaning if needed, and how to settle.
-func DeliveryMessage(st *Store, head string, lines []string) string {
-	if h := ChangesHelp(lines); h != "" {
-		lines = append(slices.Clip(lines), h)
-	}
-	return head + "\n" + strings.Join(lines, "\n") + "\n" + fmt.Sprintf("Settle each thought with \"pitboard -s %s settle N [--doing|--hold|--done] TEXT\" (several: --STATE N TEXT --STATE N TEXT ...) once you know what to do with it.", ShortSession(st))
-}
-
 // TypedHead starts what is typed into the AI's chat: it comes from the
 // board.
 const TypedHead = "[board]"
@@ -156,7 +145,7 @@ const TypedHead = "[board]"
 // its lines on one line, joined by " / ", as are the lines of a thought.
 // Only the person's words and what they answer: a message of several lines
 // reaches the AI as pasted text, which it does not take as the person's own
-// words as surely. How to settle, the AI knows from the hooks and -h; only
+// words as surely. How to settle, the AI knows from -h; only
 // when it left thoughts of earlier sends unsettled does a short reminder
 // end the line.
 func TypedLine(st *Store, typed Typed) string {

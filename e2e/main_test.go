@@ -20,7 +20,7 @@ var bin string
 
 // toolDir holds the only external commands the binary may find on PATH:
 // stty (the viewer's raw mode and size), ps (the waiting file's liveness
-// check) and sh (PITBOARD_SEND). No herdr, no osascript, no clipboard tools.
+// check) and sh. No herdr, no osascript, no clipboard tools.
 var toolDir string
 
 func TestMain(m *testing.M) {

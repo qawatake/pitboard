@@ -12,7 +12,8 @@ import (
 // usage is pitboard -h: what every session needs, read in full. What is
 // needed only now and then is a topic of 'pitboard help TOPIC', listed at
 // its end. The keys an Option cannot use come from report.ViewerKeys and the
-// line 'wait' prints from board.StopHookNote, so they never disagree.
+// lines about typed sends from board.TypedHead and board.DeliveredNote, so
+// they never disagree.
 var usage = fill(usageText) + "\n" + topicList()
 
 // helpTopic is one part of the manual read only when it is needed.
@@ -25,13 +26,12 @@ type helpTopic struct {
 var topics = []helpTopic{
 	{"format", "every part and attribute, colors, ids, text rules; read when check reports a problem", formatText},
 	{"changes", "every line 'changes' prints (retract, edit, \"→ now:\"), \"AI の番\"; read when one arrives", changesText},
-	{"send", "wait in detail, PITBOARD_SEND (ghostty, rex, herdr, tmux); read when a send does not reach you or the person asks how it does", sendText},
-	{"hooks", "the Claude Code hooks (~/.claude/settings.json); read when the person wants them installed", hooksText},
+	{"send", "pitboard radio and wait in detail; read when a send does not reach you or the person asks how it does", sendText},
 	{"browser", "pitboard serve; read when the person would rather see the board in a browser", browserText},
 	{"ime", "PITBOARD_IME_OFF; read when the person's input method composes the viewer's keys after a comment", imeText},
 }
 
-var filler = strings.NewReplacer("{viewerKeys}", report.ViewerKeyList(), "{stopHookNote}", board.StopHookNote,
+var filler = strings.NewReplacer("{viewerKeys}", report.ViewerKeyList(),
 	"{typedHead}", board.TypedHead, "{deliveredNote}", board.DeliveredNote)
 
 func fill(s string) string { return filler.Replace(s) }
@@ -89,8 +89,6 @@ Usage:
   pitboard radio -- COMMAND        run the AI (COMMAND, e.g. claude) inside pitboard, so that
                                    sends on its board are typed into its chat (macOS)
   pitboard -s SESSION link         inside pitboard radio: link this board to it
-  pitboard hook session-start|post-tool|stop
-                                   for Claude Code hooks (pitboard help hooks)
   pitboard help [TOPIC]            one topic of this manual (the list is at the end)
   pitboard -h                      this help
   pitboard --skill                 print the Claude Code skill (SKILL.md)
@@ -102,9 +100,8 @@ events.jsonl, which you never edit). You read them with 'changes', rewrite
 the report yourself, and answer thoughts with 'settle'.
 
 Starting:
-  1. Your session id is the id your AI tool gives this session, as the
-     hooks see it. When $PITBOARD_SESSION is set (by a hook or by whoever
-     started you), it holds that id or its first 8 characters and stands
+  1. Your session id is the id your AI tool gives this session. When
+     $PITBOARD_SESSION is set (by whoever started you), it holds that id or its first 8 characters and stands
      for -s: leave -s out. Otherwise read the id from your tool (Claude
      Code: $CLAUDE_CODE_SESSION_ID; Codex: $CODEX_THREAD_ID) and give its
      first 8 characters with -s (ID below), e.g. -s 0a1b2c3d for
@@ -244,7 +241,7 @@ Manners:
     places. Run 'pitboard check' after every rewrite.
   - A report that fails check is not shown (the person sees the last one
     that passed); it is your turn until you fix it. Meanwhile 'changes',
-    'settle', 'wait' and the hooks end with "report.md has N problem(s).
+    'settle' and 'wait' end with "report.md has N problem(s).
     Run: pitboard -s ID check".
 
 Reading 'changes':
@@ -285,13 +282,13 @@ Thoughts:
 Send:
   The person answers at their own pace, then sends it all at once (s on the
   board). How it reaches you:
-  1. With the Claude Code hooks (pitboard help hooks), by itself. You
-     cannot tell whether they are installed, so:
-  2. Before every stop, run 'pitboard -s ID wait' in the background (Bash
-     with run_in_background); it ends with what was sent and wakes you.
-     Stop once its output says the Stop hook waits instead.
-  3. A chat message starting with "{typedHead}" is what the person sent,
-     typed in by the viewer: act on it as on 'changes'.
+  1. Inside pitboard radio ($PITBOARD_RADIO is set, and you ran 'pitboard
+     link'), by itself: the radio types it into your chat. A chat message
+     starting with "{typedHead}" is what the person sent: act on it as on
+     'changes'. Nothing to run before you stop.
+  2. Otherwise, before every stop, run 'pitboard -s ID wait' in the
+     background (Bash with run_in_background); it ends with what was sent
+     and wakes you.
   Details: pitboard help send.
 `
 
@@ -482,7 +479,7 @@ Hidden lines: the viewer hides a line by what it says: when you change its
 
 const changesText = `pitboard help changes: every line 'changes' prints
 
-'changes' (and 'wait' and the hooks) prints lines like:
+'changes' (and 'wait') prints lines like:
     answer unit = a (per session)
     answer hook = b (look at it first; question: Install the hook? → now: Install the hook now?)
     thought 7 on hook (Decide whether to install the hook): only post-tool
@@ -555,50 +552,29 @@ then for a thought 対応中 / 保留 / 対応済 (doing / hold / done).
 
 const sendText = `pitboard help send: how a send reaches you
 
-For the person (setting it up): to have what you send on the board arrive
-in the AI's chat as your own message, set PITBOARD_SEND in the shell that
-runs the viewer (pitboard view), not in the AI's, then open the viewer
-again. It is one of (case does not matter for the names):
+For the person (setting it up): start the AI inside pitboard radio, e.g.
 
-  ghostty  Ghostty with the AI and the viewer side by side in one tab
-           (two panes, nothing else in the tab). macOS asks once to let
-           the viewer's terminal control Ghostty (System Settings >
-           Privacy & Security > Automation): allow it.
-  rex      Rex with the AI and the viewer in one window (other blocks,
-           such as a shell, may sit beside them). Rex's Remote Control
-           (Settings > General) must be on.
-  herdr    the AI runs inside herdr.
-  COMMAND  anything else: a command run with sh -c (below; e.g. tmux).
+  pitboard radio -- claude
 
-  export PITBOARD_SEND=ghostty
-
-Unset, nothing is typed: the AI gets a send only through the hooks or
-'pitboard wait'. The browser board (pitboard serve) never types through
-ghostty or rex.
+The AI runs as it does on its own (the same screen, keys and ctrl+c), and
+what you send on its board (s), from the terminal viewer or the browser
+board alike, is typed into the AI's chat as your own message. The AI links
+its board to the radio itself (it runs 'pitboard link'). macOS only for
+now. An AI the radio cannot run can run 'pitboard wait' instead (below).
+With neither, a send is recorded and the board asks you to tell the AI in
+the chat.
 
 For you (the AI): nothing the person does on the board reaches you until
 they send it: s on the board marks everything so far as sent (a "send" in
-events.jsonl). 'changes' (and the hooks) deliver only what comes before
-the latest send; what the person does after it waits for the next send.
-How you are woken, in order:
+events.jsonl). 'changes' delivers only what comes before the latest send;
+what the person does after it waits for the next send. How you are woken:
 
-1. The hooks (pitboard help hooks), when installed: nothing for you to run.
-2. 'pitboard -s SESSION wait [--timeout DURATION]', when they are not.
-   Run it in the background before your first stop, and again before each
-   stop. If a send has not been delivered yet, it prints what 'changes'
-   prints and ends at once; otherwise it waits for the next send, then
-   prints and ends (exit 0). With --timeout (e.g. 30m; default: none) or on
-   SIGINT / SIGTERM it ends quietly. Once the Stop hook has run in this
-   session, 'wait' no longer waits, and its output ends with:
-
-     {stopHookNote}
-
-3. Typing into your chat, when the person has set $PITBOARD_SEND: the
-   viewer types what was sent into your terminal as a chat message of one
-   line, also while a hook or 'wait' waits. It starts with "{typedHead}",
-   followed by what 'changes' would print, its lines (and the lines of a
-   thought) joined by " / ", except that an answer reads
-   'answer to "QUESTION": OPTION TEXT' (no option key):
+1. Inside pitboard radio ($PITBOARD_RADIO is set): run 'pitboard link'
+   once, and nothing else. The radio types what was sent into your chat as
+   a message of one line. It starts with "{typedHead}", followed by what
+   'changes' would print, its lines (and the lines of a thought) joined by
+   " / ", except that an answer reads 'answer to "QUESTION": OPTION TEXT'
+   (no option key):
 
      {typedHead} answer to "Push?": ok / thought 12 on impl (Build it): looks good
 
@@ -606,88 +582,32 @@ How you are woken, in order:
    (settle its thoughts as usual). When thoughts sent before are still
    not settled at all, it ends with a reminder:
    " / (AI: settle thoughts 12 15 with pitboard -s ID settle)".
-   It counts as delivered: 'changes' and the hooks do not give it again,
-   a waiting Stop hook ends quietly, and a waiting 'wait' ends printing
-   only:
+   It counts as delivered: 'changes' does not give it again, and a
+   waiting 'wait' ends printing only:
 
      {deliveredNote}
 
-While the Stop hook or 'wait' waits, .pitboard/SESSION/waiting holds its
-pid, and the board shows "AI 待機中" at the top right. A second waiter on
-the same session ends at once (exit 0; 'wait' prints "already waiting (pid
-N)"), leaving it to the first. If typing fails, the send is still recorded
-and the waiter (if any) delivers it; with no waiter, the person is asked to
-tell you in the chat. A send of only hide / unhide is not typed.
+   The radio types only into a free input box: while the person has a
+   draft half-typed there, the send waits and is typed once the box is
+   empty again. It presses Enter only once the text shows in your input
+   box: with a selection dialog or a menu open, the text is not taken,
+   Enter is not pressed, and the send stays unsent for the person to send
+   again with s. The text is one line because Claude Code shows a paste of
+   4 lines or more as pasted content, which the AI may not take as the
+   person's own words. A send longer than about 700 characters reaches it
+   so too: keep approvals short.
+2. 'pitboard -s SESSION wait [--timeout DURATION]', outside a radio. Run
+   it in the background before your first stop, and again before each
+   stop. If a send has not been delivered yet, it prints what 'changes'
+   prints and ends at once; otherwise it waits for the next send, then
+   prints and ends (exit 0). With --timeout (e.g. 30m; default: none) or on
+   SIGINT / SIGTERM it ends quietly.
 
-How each PITBOARD_SEND types:
-
-  ghostty  into the other pane of the viewer's Ghostty tab, found by the
-           viewer's tty on every send, through Ghostty's AppleScript
-           ('input text', then 'send key "enter"'). It types only when
-           that pane's foreground program is claude or codex (also run by
-           node, as an npm install does), never launches Ghostty, and
-           never changes the frontmost app, window, tab or pane.
-  rex      into the one terminal block of the viewer's Rex window whose
-           foreground program is claude or codex (also run by node),
-           found from $REX_BLOCK on every send, with 'rex send' and then
-           'rex send-key enter'. It does not type while the AI waits in a
-           dialog (Claude Code tells Rex it is blocked), nor, for Claude
-           Code, while its input box on the screen holds a draft, is not
-           there (bash mode, a menu) or is in vim's NORMAL mode (with
-           editorMode "vim"). Then the send is recorded as when typing
-           fails, except when the AI is out of a turn and nothing waits:
-           it stays unsent for the person to send again with s. Codex's
-           input box is not checked. It never starts Rex
-           (--autostart=false) nor changes the focus.
-  herdr    'herdr agent prompt' to the agent whose session is SESSION
-           (found with 'herdr agent list'; the viewer need not run inside
-           herdr).
-  COMMAND  run with sh -c, given $PITBOARD_SESSION and $PITBOARD_MESSAGE
-           (one line). An example for tmux, pasting it then pressing
-           Enter; work:0.1 is the AI's
-           pane, as 'tmux display -p "#S:#I.#P"' prints it there.
-           Exit 0 counts as typed, so delivered: the hook and 'wait' do
-           not deliver it again. Exit non-zero when it could not type.
-
-  export PITBOARD_SEND='tmux set-buffer -- "$PITBOARD_MESSAGE" && tmux paste-buffer -p -d -t work:0.1 && tmux send-keys -t work:0.1 Enter'
-
-Each try is cut off after 5 seconds (rex: Enter gets 2 more). Typing
-goes into your input box as it is (except with rex and Claude Code,
-above): a draft the person left half-typed there is sent with it, and if
-a selection dialog is open, the text becomes its answer. If pasting
-works but Enter does not, the text stays in your input box and the send
-is also delivered the usual way (hook, 'wait' or 'changes'). The text is
-one line because Claude Code shows a paste of 4 lines or more as pasted
-content, which the AI may not take as the person's own words. A send longer than
-about 700 characters reaches it so too: keep approvals short.
-`
-
-const hooksText = `pitboard help hooks: the Claude Code hooks
-
-With the hooks, what the person sends reaches you by itself, with no
-command of yours: while you work (after your next tool call), and once you
-have stopped (the Stop hook waits for the send in the background and wakes
-you with it). In ~/.claude/settings.json:
-
-  "hooks": {
-    "SessionStart": [{ "hooks": [{ "type": "command", "command": "pitboard hook session-start" }] }],
-    "PostToolUse": [{ "hooks": [{ "type": "command", "command": "pitboard hook post-tool" }] }],
-    "Stop":        [{ "hooks": [{ "type": "command", "command": "pitboard hook stop", "asyncRewake": true, "timeout": 86400 }] }]
-  }
-
-- SessionStart sets $PITBOARD_SESSION to the first 8 characters of the
-  session id for your later commands (through $CLAUDE_ENV_FILE), at the
-  start and again on resume, /clear and compaction. So you leave -s out,
-  and 'pitboard path' makes the board where the other hooks find it.
-- The other hooks do nothing in a session without a board (no output, no
-  files), and stay silent when the board cannot be read or written.
-- They do nothing inside a subagent (its tool calls fire the same hooks):
-  what the person sends is delivered to the main AI only.
-- Claude Code ends the Stop hook after "timeout" seconds (the default is
-  far too short: give it). After that, any chat message or your next stop
-  starts the waiting again.
-- A send of only hide / unhide does not wake you through the Stop hook
-  (they go with the next delivery).
+While 'wait' waits, .pitboard/SESSION/waiting holds its pid, and the board
+shows "AI 待機中" at the top right. A second 'wait' on the same session
+ends at once (exit 0, printing "already waiting (pid N)"), leaving it to
+the first. The radio does not type a send of only hide / unhide (nothing
+to wake you for): it goes with the next delivery.
 `
 
 const browserText = `pitboard help browser: the board in a browser

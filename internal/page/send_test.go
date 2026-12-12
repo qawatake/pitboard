@@ -3,51 +3,41 @@ package page
 import (
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
-	"time"
 )
 
-// Tests never send through the person's $PITBOARD_SEND or their herdr: a
-// test that gives no target sends nowhere, whatever the environment says.
-func TestSendIgnoresEnvironmentInTests(t *testing.T) {
-	t.Run("PITBOARD_SEND command", func(t *testing.T) { sendIgnoringEnvironment(t, "command") })
-	t.Run("PITBOARD_SEND=herdr", func(t *testing.T) { sendIgnoringEnvironment(t, "herdr") })
-	t.Run("PITBOARD_SEND=ghostty", func(t *testing.T) { sendIgnoringEnvironment(t, "ghostty") })
-	t.Run("herdr on PATH", func(t *testing.T) { sendIgnoringEnvironment(t, "") })
-}
-
-// sendIgnoringEnvironment puts a herdr, an osascript and a ps that leave
-// a mark first on PATH, sets $PITBOARD_SEND (a command that leaves one,
-// herdr, ghostty or nothing), then sends.
-func sendIgnoringEnvironment(t *testing.T, env string) {
-	dir := t.TempDir()
-	sent := filepath.Join(dir, "sent")
-	prompted := filepath.Join(dir, "prompted")
-	if env == "command" {
-		env = "touch " + sent
-	}
-	t.Setenv("PITBOARD_SEND", env)
-	for _, name := range []string{"herdr", "osascript", "ps"} {
-		if err := os.WriteFile(filepath.Join(dir, name), []byte("#!/bin/sh\ntouch "+prompted+"\necho '{}'\n"), 0o755); err != nil {
-			t.Fatal(err)
-		}
-	}
-	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
+// Without a radio, a send is recorded. A 'wait' waiting for it delivers it
+// ("送りました"); with none waiting, the person is asked to tell the AI and
+// told how the next send can reach it by itself.
+func TestSendWithoutRadio(t *testing.T) {
 	b := open(t, src)
 	impl := find(b.Page(false).Things, "impl")
 	if _, err := b.Comment(impl.Target, "実装する", "まだ？"); err != nil {
 		t.Fatal(err)
 	}
 	msg, err := b.Send(nil)
-	if err != nil || !strings.HasPrefix(msg, "送りました。ただ AI が待っていないので") {
-		t.Errorf("send: %q %v", msg, err)
+	if err != nil || msg != "送りました。ただ AI が待っていないので、チャットで一言伝えてください。\n"+noWaiterHint {
+		t.Errorf("no waiter: %q %v", msg, err)
 	}
-	time.Sleep(200 * time.Millisecond)
-	if _, err := os.Stat(sent); err == nil {
-		t.Error("$PITBOARD_SEND ran inside a test")
+	for _, w := range []string{"pitboard radio -- COMMAND", "pitboard wait"} {
+		if !strings.Contains(noWaiterHint, w) {
+			t.Errorf("the hint lacks %q", w)
+		}
 	}
-	if _, err := os.Stat(prompted); err == nil {
-		t.Error("herdr, osascript or ps ran inside a test")
+
+	// This test's process stands for a waiting 'wait'.
+	if err := os.WriteFile(filepath.Join(b.Store.Dir, "waiting"), []byte(strconv.Itoa(os.Getpid())+"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := b.Comment(impl.Target, "実装する", "もう一つ"); err != nil {
+		t.Fatal(err)
+	}
+	if msg, err := b.Send(nil); err != nil || msg != "送りました" {
+		t.Errorf("waiter: %q %v", msg, err)
+	}
+	if lines, _ := b.Store.Changes(); len(lines) != 2 {
+		t.Errorf("not left for the waiter: %q", lines)
 	}
 }

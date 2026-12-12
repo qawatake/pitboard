@@ -65,7 +65,7 @@ printf '{"browser":{"browserName":"chromium","launchOptions":{"executablePath":"
 (cd "$root" && go build -o "$tmp/pitboard" ./cmd/pitboard)
 mkdir -p "$tmp/b" "$tmp/state"
 (cd "$root" && go test ./internal/web -run '^TestGalleryFixtures$' -count=1 -boards "$tmp/b" > "$tmp/fixtures.out" 2>&1) || { echo "web-gallery: the fixtures' boards:" >&2; cat "$tmp/fixtures.out" >&2; exit 2; }
-(cd "$tmp/b/dense" && TZ=Asia/Tokyo XDG_STATE_HOME="$tmp/state" PITBOARD_SEND=true exec "$tmp/pitboard" -s gallery1 serve --foreground --gallery --no-open --port 0 > "$tmp/serve.out" 2>&1) &
+(cd "$tmp/b/dense" && TZ=Asia/Tokyo XDG_STATE_HOME="$tmp/state" exec "$tmp/pitboard" -s gallery1 serve --foreground --gallery --no-open --port 0 > "$tmp/serve.out" 2>&1) &
 pid=$!
 url=""
 for _ in $(seq 50); do

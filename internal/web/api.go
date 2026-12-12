@@ -455,7 +455,6 @@ func (b *hosted) handleSend(w http.ResponseWriter, r *http.Request, body []byte)
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	t.fresh()
-	t.b.Browser = true
 	msg, err := t.b.Send(nil)
 	if err != nil {
 		writeJSON(w, Result{Message: err.Error()})

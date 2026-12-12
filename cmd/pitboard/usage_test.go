@@ -42,11 +42,11 @@ func TestHelpIsThinAndEndsWithTopics(t *testing.T) {
 		}
 		out.Reset()
 		err := run([]string{"help", tp.name}, &out)
-		if err != nil || !strings.HasPrefix(out.String(), "pitboard help "+tp.name+":") || strings.Contains(out.String(), "{stopHookNote}") {
+		if err != nil || !strings.HasPrefix(out.String(), "pitboard help "+tp.name+":") || strings.Contains(out.String(), "{typedHead}") || strings.Contains(out.String(), "{deliveredNote}") || strings.Contains(out.String(), "PITBOARD_SEND") || strings.Contains(out.String(), "pitboard hook") {
 			t.Errorf("help %s: %v %q", tp.name, err, out.String())
 		}
 	}
-	if err := run([]string{"help", "nope"}, &out); err == nil || !strings.Contains(err.Error(), "format changes send hooks browser") {
+	if err := run([]string{"help", "nope"}, &out); err == nil || !strings.Contains(err.Error(), "format changes send browser ime") {
 		t.Errorf("help nope: %v", err)
 	}
 }
@@ -59,8 +59,7 @@ func TestHelpTopicsHoldWhatMovedOut(t *testing.T) {
 			"written to make sense\n            without the options", "was removed but", "a line saying you are fixing it"},
 		"changes": {"retract thought N", "edit thought N", "unretract thought N", "→ now gone",
 			`"AI の番" from their send until you`, "fails 'pitboard check' or is missing", "doing 186 (12m):"},
-		"send":    {"PITBOARD_SEND", "herdr agent prompt", "tmux paste-buffer", "The Stop hook now waits", "[board] answer to", "send key \"enter\"", "half-typed", "selection dialog", "Exit non-zero when it could not type"},
-		"hooks":   {"pitboard hook post-tool", `"asyncRewake": true, "timeout": 86400`},
+		"send":    {"pitboard radio -- claude", "pitboard link", "[board] answer to", "half-typed", "selection dialog", "already waiting (pid N)", "about 700 characters", "The person's send was delivered another way"},
 		"browser": {"serve --stop", "7482", "serve --forget", "with no key", "same machine are trusted"},
 	}
 	for name, ws := range want {
@@ -74,7 +73,7 @@ func TestHelpTopicsHoldWhatMovedOut(t *testing.T) {
 			}
 		}
 	}
-	for _, w := range []string{"herdr agent prompt", "asyncRewake", "unretract thought N"} {
+	for _, w := range []string{"selection dialog", "unretract thought N"} {
 		if strings.Contains(usage, w) {
 			t.Errorf("-h still has %q (it belongs in a topic)", w)
 		}
@@ -89,7 +88,7 @@ func TestHelpKeepsWhatEverySessionNeeds(t *testing.T) {
     row's id (<Item id="x")`, "</Item>, </Fold>", `<Option key="a">, repeated in every Ask`,
 		"Run 'pitboard check' after every rewrite",
 		// The commands that end with the problem line (not path or open).
-		"Meanwhile 'changes',\n    'settle', 'wait' and the hooks end with \"report.md has N problem(s).",
+		"Meanwhile 'changes',\n    'settle' and 'wait' end with \"report.md has N problem(s).",
 		// Notices.
 		"not for ordinary questions",
 		// Settling.

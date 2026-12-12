@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"github.com/qawatake/pitboard/internal/board"
-	"github.com/qawatake/pitboard/internal/page"
 	"github.com/qawatake/pitboard/internal/report"
 )
 
@@ -56,7 +55,6 @@ func TestNoOldWords(t *testing.T) {
 }
 
 func TestUnsentMark(t *testing.T) {
-	noSendTarget(t)
 	st := testStore(t)
 	title := strings.Repeat("とても長い題", 12)
 	src := "<Title>" + title + "</Title>\n\n<Section title=\"s\">\n"
@@ -100,7 +98,6 @@ func TestUnsentMark(t *testing.T) {
 	}
 	a.in, a.view = nil, viewReport
 	// s clears it, and it is the AI's turn: no count of what was sent.
-	page.UseSendTarget(t, page.SendTarget{Command: "true"})
 	a.handle(key{r: 's'})
 	ls, _ = screen(t, a)
 	if strings.Contains(ls[0], "未送信") || strings.Contains(ls[0], "送信済") || !strings.HasSuffix(ls[0], "AI の番") {
@@ -180,7 +177,7 @@ func TestMessagesWrap(t *testing.T) {
 	st := testStore(t)
 	a := testApp(t, st)
 	a.t.w = 50
-	a.msg = "送れませんでした: PITBOARD_SEND: exit status 2: " + strings.Repeat("とても長いエラー ", 10)
+	a.msg = "送れませんでした: radio: exit status 2: " + strings.Repeat("とても長いエラー ", 10)
 	b := a.bottom()
 	if len(b) < 2 || strings.Contains(plainLines(b), "…") || !strings.HasSuffix(plainLines(b), "エラー") {
 		t.Errorf("message: %q", plainLines(b))

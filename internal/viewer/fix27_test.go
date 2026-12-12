@@ -12,7 +12,6 @@ import (
 // A terminal viewer started after a send, on a report rewritten to fail
 // check, says AI の番 as the screens open before do.
 func TestTurnFreshViewerOnBrokenReport(t *testing.T) {
-	page.UseSendTarget(t, page.SendTarget{Command: "true"})
 	st := testStore(t)
 	past := time.Now().Add(-time.Hour)
 	os.Chtimes(st.ReportPath(), past, past)
