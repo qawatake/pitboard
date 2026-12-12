@@ -45,6 +45,9 @@ const (
 	ReplyNothing = "nothing" // nothing to send
 	ReplyRefused = "refused" // the AI did not take the text (a dialog, a menu): not sent
 	ReplyError   = "error"   // the rest of the line says why
+	// ReplyTypedUnrecorded: typed into the AI's chat, but the send could
+	// not be recorded. It must not be delivered another way.
+	ReplyTypedUnrecorded = "typed-unrecorded"
 )
 
 // Timeout bounds one request on the socket.
@@ -64,6 +67,15 @@ func Socket(dir string) string {
 // $PITBOARD_RADIO): the radio then delivers what is sent on it. Called by
 // the pitboard commands the AI runs; failing, it changes nothing.
 func Link(sock, dir string) error {
+	// Checked before asking: a link that fails changes nothing.
+	if fi, err := os.Stat(dir); err != nil || !fi.IsDir() {
+		return fmt.Errorf("radio: no board at %s", dir)
+	}
+	old := Socket(dir)
+	if old != "" && old != sock && alive(old) {
+		// The board is another AI's, linked through its own radio.
+		return errors.New("radio: the board is linked to another radio")
+	}
 	reply, err := request(sock, "link "+dir)
 	if err != nil {
 		return err
@@ -71,11 +83,8 @@ func Link(sock, dir string) error {
 	if reply != ReplyOK {
 		return errors.New(reply)
 	}
-	if old := Socket(dir); old == sock {
+	if old == sock {
 		return nil
-	} else if old != "" && alive(old) {
-		// The board is another AI's, linked through its own radio.
-		return errors.New("radio: the board is linked to another radio")
 	}
 	return os.WriteFile(filepath.Join(dir, linkFile), []byte(sock+"\n"), 0o600)
 }
@@ -159,6 +168,9 @@ type peer struct {
 	// nested: inside, but under another agent the AI started (claude -p
 	// from its shell): its board is not this AI's.
 	nested bool
+	// unknown: the requester could not be traced. It may be the AI's, so
+	// it may not deliver.
+	unknown bool
 }
 
 func newStation(typeIn func(string) error, busy func() bool, who func(net.Conn) peer) *station {
@@ -205,7 +217,7 @@ func (s *station) handle(line string, from peer) string {
 		s.mu.Unlock()
 		return ReplyOK
 	case "deliver":
-		if from.inside {
+		if from.inside || from.unknown {
 			return ReplyError + " the AI cannot send to itself"
 		}
 		return s.deliver(dir)
@@ -240,6 +252,11 @@ func (s *station) deliver(dir string) string {
 	typed := st.Preview()
 	if len(typed.Events) == 0 {
 		s.pending = false
+		// What is unsent may cancel out (an answer and its undo): mark it
+		// sent, or the board would count it unsent for good.
+		if evs := st.Events(); len(evs) > 0 && evs[len(evs)-1].Op != "send" {
+			st.Append(board.Event{Op: "send", T: board.SendTime()})
+		}
 		return ReplyNothing
 	}
 	if !typed.NeedsAI || len(typed.Lines) == 0 {
@@ -259,10 +276,14 @@ func (s *station) deliver(dir string) string {
 		if errors.Is(err, errNotTaken) {
 			return ReplyRefused
 		}
+		if errors.Is(err, errBusy) {
+			s.pending = true
+			return ReplyHeld
+		}
 		return ReplyError + " " + oneLine(err.Error())
 	}
 	if _, err := st.SendTyped(board.SendTime(), typed); err != nil {
-		return ReplyError + " typed, but not recorded: " + oneLine(err.Error())
+		return ReplyTypedUnrecorded + " " + oneLine(err.Error())
 	}
 	return ReplyOK
 }
@@ -271,6 +292,9 @@ func (s *station) deliver(dir string) string {
 // input box (a dialog, a menu, or a mode that does not take text), so
 // Enter was not pressed.
 var errNotTaken = errors.New("the AI did not take the text")
+
+// errBusy: the person started typing to the AI just before the paste.
+var errBusy = errors.New("the person is typing")
 
 // MovedOn: the radio's AI has linked another board since (a /clear, a new
 // session in the same terminal).

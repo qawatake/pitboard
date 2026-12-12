@@ -136,6 +136,11 @@ func run(args []string, out io.Writer) error {
 			session, args = s, args[n:]
 		}
 	}
+	if len(args) > 0 && args[0] == "hook" {
+		// The Claude Code hooks are gone (pitboard radio and wait deliver
+		// now). Settings that still run them get nothing and no error.
+		return nil
+	}
 	if len(args) > 0 && args[0] == "radio" {
 		// Everything after "--" (or after radio) is the AI's command line.
 		argv := args[1:]

@@ -209,3 +209,81 @@ func TestRefusedLeavesUnsent(t *testing.T) {
 		t.Error("a send the AI did not take was recorded")
 	}
 }
+
+func TestDraftNewlines(t *testing.T) {
+	for _, tc := range []struct {
+		in   string
+		busy bool
+	}{
+		{"fix\n", true},   // ctrl+j: a new line, still a draft
+		{"fix\\\r", true}, // backslash, Enter: a new line
+		{"fix\\\rmore\r", false},
+		{"\x1b[200~a\\\x1b[201~\r", false}, // a pasted backslash does not hold the Enter
+	} {
+		var d draft
+		d.feed([]byte(tc.in))
+		if d.busy() != tc.busy {
+			t.Errorf("%q: busy %v, want %v", tc.in, d.busy(), tc.busy)
+		}
+	}
+}
+
+func TestUnknownSenderCannotDeliver(t *testing.T) {
+	st := newBoard(t)
+	typed := 0
+	s := newStation(func(string) error { typed++; return nil }, func() bool { return false }, nil)
+	s.handle("link "+st.Dir, peer{inside: true})
+	if r := s.handle("deliver "+canonical(st.Dir), peer{unknown: true}); !strings.HasPrefix(r, ReplyError) || typed != 0 {
+		t.Fatalf("unknown sender: %q, typed %d", r, typed)
+	}
+}
+
+func TestBusyAtPasteIsHeld(t *testing.T) {
+	st := newBoard(t)
+	s := newStation(func(string) error { return errBusy }, func() bool { return false }, nil)
+	s.handle("link "+st.Dir, peer{inside: true})
+	if r := s.handle("deliver "+canonical(st.Dir), peer{}); r != ReplyHeld || !s.pending {
+		t.Fatalf("busy at paste: %q pending %v", r, s.pending)
+	}
+	if st.LastSend() != 0 {
+		t.Error("recorded a send that was not typed")
+	}
+}
+
+func TestNothingLeftUnsentIsMarkedSent(t *testing.T) {
+	st := newBoard(t)
+	s := newStation(func(string) error { return nil }, func() bool { return false }, nil)
+	s.handle("link "+st.Dir, peer{inside: true})
+	s.handle("deliver "+canonical(st.Dir), peer{}) // sends the thought
+	// An answer and its undo: nothing to deliver, yet unsent.
+	a, _ := st.Append(board.Event{Op: "react", ID: "q", Value: "a"})
+	st.Append(board.Event{Op: "undo", Undo: a.N})
+	if r := s.handle("deliver "+canonical(st.Dir), peer{}); r != ReplyNothing {
+		t.Fatalf("deliver: %q", r)
+	}
+	evs := st.Events()
+	if evs[len(evs)-1].Op != "send" {
+		t.Error("the cancelled-out events stay unsent")
+	}
+}
+
+func TestFailedLinkChangesNothing(t *testing.T) {
+	a := newBoard(t)
+	s := newStation(func(string) error { return nil }, func() bool { return false }, func(net.Conn) peer { return peer{inside: true} })
+	sock := filepath.Join(shortTemp(t), "r.sock")
+	ln, err := net.Listen("unix", sock)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ln.Close()
+	go s.serve(ln)
+	if err := Link(sock, a.Dir); err != nil {
+		t.Fatal(err)
+	}
+	if err := Link(sock, filepath.Join(filepath.Dir(a.Dir), "missing")); err == nil {
+		t.Fatal("linked a board that does not exist")
+	}
+	if s.board != canonical(a.Dir) {
+		t.Errorf("a failed link moved the radio to %q", s.board)
+	}
+}

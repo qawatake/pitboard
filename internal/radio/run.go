@@ -64,6 +64,7 @@ func Run(argv []string, stderr io.Writer) (int, error) {
 	if err != nil {
 		return 1, fmt.Errorf("radio: cannot open a pseudo-terminal: %w", err)
 	}
+	slaveName := slave.Name()
 	defer master.Close()
 	copySize(os.Stdin, master)
 
@@ -85,7 +86,7 @@ func Run(argv []string, stderr io.Writer) (int, error) {
 
 	r := &term{master: master}
 	child := cmd.Process.Pid
-	st := newStation(r.typeIn, r.busy, func(c net.Conn) peer { return peerOf(c, child) })
+	st := newStation(r.typeIn, r.busy, func(c net.Conn) peer { return peerOf(c, child, slaveName) })
 	r.retry = st.retry
 	go st.serve(ln)
 
@@ -223,6 +224,11 @@ func (t *term) typeIn(msg string) error {
 	}()
 	t.wmu.Lock()
 	defer t.wmu.Unlock()
+	// Checked again while holding the writer: the person's keys cannot
+	// land between this check and the paste.
+	if t.busy() {
+		return errBusy
+	}
 	text := printable(msg)
 	marks := echoMarks(text)
 	if paste {
@@ -251,6 +257,9 @@ func (t *term) echoed(marks []string, d time.Duration) bool {
 		t.mu.Lock()
 		seen := screenText(t.echo.Bytes())
 		t.mu.Unlock()
+		if strings.Contains(seen, "[Pastedtext#") {
+			return true // a long paste shown folded (Claude Code)
+		}
 		all := true
 		for _, m := range marks {
 			if !strings.Contains(seen, m) {
@@ -358,27 +367,62 @@ func openPty() (master, slave *os.File, err error) {
 	return m, s, nil
 }
 
-// peerOf tells where the request on c comes from: whether its process
-// descends from child (the AI the radio started), and if so whether
-// another agent stands between them.
-func peerOf(c net.Conn, child int) peer {
+// peerOf tells where the request on c comes from. It walks the
+// requester's parents up to child (the AI the radio started). A requester
+// that has left that tree (double-forked, reparented to launchd) is still
+// taken for the AI's when it shares the AI's session or terminal. One that
+// cannot be traced (it has exited, ps fails) is unknown.
+func peerOf(c net.Conn, child int, tty string) peer {
 	pid := peerPID(c)
 	if pid <= 0 {
-		return peer{}
+		return peer{unknown: true}
 	}
-	var p peer
-	for i := 0; i < 64 && pid > 1; i++ {
+	start := pid
+	var agents int // agent-named processes between the requester and child
+	for i := 0; i < 64; i++ {
 		if pid == child {
-			p.inside = true
-			return p
+			_, prog := parentOf(child)
+			if agentNames[prog] {
+				agents++ // the AI itself is child
+			}
+			// The first agent above the requester is the AI (child itself,
+			// or one child runs: npx claude, a wrapper script); any other
+			// is an agent the AI started.
+			return peer{inside: true, nested: agents >= 2}
+		}
+		if pid <= 1 {
+			break
 		}
 		ppid, prog := parentOf(pid)
+		if ppid == 0 {
+			return peer{unknown: true}
+		}
 		if agentNames[prog] {
-			p.nested = true
+			agents++
 		}
 		pid = ppid
 	}
+	if sameSession(start, child) || (tty != "" && ttyOf(start) == tty) {
+		return peer{inside: true}
+	}
 	return peer{}
+}
+
+// sameSession says whether a and b are in the same session (setsid).
+func sameSession(a, b int) bool {
+	sa, err1 := syscall.Getsid(a)
+	sb, err2 := syscall.Getsid(b)
+	return err1 == nil && err2 == nil && sa == sb
+}
+
+// ttyOf is pid's controlling terminal as a path, or "".
+func ttyOf(pid int) string {
+	out, err := exec.Command("ps", "-o", "tty=", "-p", fmt.Sprint(pid)).Output()
+	t := strings.TrimSpace(string(out))
+	if err != nil || t == "" || strings.HasPrefix(t, "?") {
+		return ""
+	}
+	return "/dev/" + strings.TrimPrefix(t, "/dev/")
 }
 
 // agentNames are the programs taken for an agent between a process and

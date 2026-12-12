@@ -69,6 +69,9 @@ func (b *Board) sendByRadio(progress func(string)) (msg string, ok bool) {
 		return "AI の入力欄に打ち込みました (radio)", true
 	case radio.ReplyNothing:
 		return "未送信のものはありません", true
+	case radio.ReplyTypedUnrecorded:
+		// Typed already: delivering it another way would give it twice.
+		return "AI の入力欄に打ち込みましたが、送ったことを記録できませんでした", true
 	case radio.ReplyRefused:
 		// Nothing recorded: what was to be sent stays unsent for s.
 		return MsgHeldBack + "\nAI が打ち込みを受け取りませんでした (ダイアログやメニューが開いているかもしれません)。Enter は押していません。閉じてから、もう一度 s", true

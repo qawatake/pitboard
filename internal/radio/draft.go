@@ -11,11 +11,12 @@ package radio
 // It is a guess from the keys alone: a menu answered with a digit counts
 // as typing until the Enter that confirms it.
 type draft struct {
-	n     int    // characters typed since the input box was last emptied
-	state int    // where in an escape sequence the last byte left off
-	seq   []byte // the CSI parameters read so far
-	paste bool   // inside a bracketed paste
-	esc   bool   // the last key was a lone Esc
+	n      int    // characters typed since the input box was last emptied
+	state  int    // where in an escape sequence the last byte left off
+	seq    []byte // the CSI parameters read so far
+	paste  bool   // inside a bracketed paste
+	esc    bool   // the last key was a lone Esc
+	bslash bool   // the last character typed was a backslash
 }
 
 const (
@@ -89,12 +90,18 @@ func (d *draft) read(b []byte) {
 			d.state = dNormal
 			continue
 		}
+		prevBslash := d.bslash
+		d.bslash = c == '\\' && !d.paste
 		switch {
 		case c == 0x1b:
 			d.state = dEsc
 		case d.paste:
 			d.n++
-		case c == '\r' || c == '\n' || c == 0x03 || c == 0x15:
+		case c == '\n':
+			d.n++ // ctrl+j: a new line in the box, not a submit
+		case c == '\r' && prevBslash:
+			d.n++ // backslash, Enter: a new line (Claude Code)
+		case c == '\r' || c == 0x03 || c == 0x15:
 			d.n = 0
 		case c == 0x7f || c == 0x08:
 			if d.n > 0 {

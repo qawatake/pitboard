@@ -57,6 +57,8 @@ pitboard radio -- claude    # codex など、端末で動く AI ならどれで�
 
 `radio` で動かせない AI には、止まる前に `pitboard wait` を裏で動かしてもらう。`s` で `wait` が終わり、AI が起きる。どちらも無いと `s` で送っても届かない (画面にそう出る。チャットで一言伝えれば読む)。
 
+以前の Claude Code の hook (`pitboard hook ...`) は無くなった。`~/.claude/settings.json` に残っていても何もせずに終わるので、害はないが外してよい。
+
 ## 日本語でコメントを書くとき
 
 コメントを置いたあとも IME が日本語のままだと、続けて押す `s` などが変換に取られる。入力ソースを英数に切り替えるコマンドを `PITBOARD_IME_OFF` に置くと、端末の viewer はコメントのエディタが閉じるたびにそれを実行する (詳しくは `pitboard help ime`):
