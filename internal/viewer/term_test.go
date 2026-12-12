@@ -76,6 +76,21 @@ func TestPasteTextKey(t *testing.T) {
 	}
 }
 
+// A paste on the board does nothing but say where to paste.
+func TestPasteOutsideEditor(t *testing.T) {
+	st := testStore(t)
+	a := testApp(t, st)
+	pv := a.top()
+	a.render()
+	cur := pv.cur
+	for _, k := range []key{{name: "paste-start"}, {name: "text", s: "jjjj"}, {name: "paste-end"}} {
+		a.handle(k)
+	}
+	if pv.cur != cur || a.in != nil || !strings.Contains(a.msg, "書く欄を開いてから") {
+		t.Errorf("cur %q -> %q, editor %v, msg %q", cur, pv.cur, a.in != nil, a.msg)
+	}
+}
+
 // ---- keys that work with an input method on ----
 
 func TestKeysWithInputMethod(t *testing.T) {

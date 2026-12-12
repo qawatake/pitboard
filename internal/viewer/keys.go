@@ -47,6 +47,15 @@ func (a *app) handle(k key) (quit bool) {
 		a.handleJump(k)
 		return false
 	}
+	switch k.name {
+	case "paste-start", "text":
+		return false // a paste is text, not keys
+	case "paste-end":
+		if a.canWrite() {
+			a.msg = "貼るのは書く欄を開いてから（m または c）"
+		}
+		return false
+	}
 	if k.r == '?' {
 		a.help = true
 		return false
