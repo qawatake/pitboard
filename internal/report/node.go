@@ -48,6 +48,7 @@ type Node struct {
 	Body  []*Node // shown when an item is opened: paragraphs, list lines, code
 	Kids  []*Node // Section / Fold contents, Ask options
 	line  int     // 1-based line in the file where the part starts
+	end   int     // 1-based line where the part ends (its closing tag; line when on one line)
 	Depth int     // indentation level: Fold contents and Ask options are nested
 	Key   string  // cursor identity: the id, or "fold:<n>" for a Fold
 	// A list line (KindPlain): num is its number as written ("1.") when it is

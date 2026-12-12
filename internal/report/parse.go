@@ -249,6 +249,7 @@ func (p *reportParser) line(no int, raw string) {
 	// Inside Code everything up to </Code> is kept as it is.
 	if f := p.innermost(); f != nil && f.name == "Code" && f.n != nil {
 		if trim == "</Code>" {
+			f.n.end = no
 			p.pop()
 			return
 		}
@@ -496,6 +497,7 @@ func (p *reportParser) open(no int, raw, trim string) {
 	if name == "Code" {
 		if r := strings.TrimSpace(rest); r != "" {
 			if r == "</Code>" {
+				n.end = no
 				p.pop()
 			} else {
 				p.errLost(no, "put the code on the lines after <Code>")
@@ -599,6 +601,9 @@ func (p *reportParser) close(no int, name string) {
 		}
 		if l := p.stack[i].look; l != nil {
 			l.EndLine = no
+		}
+		if n := p.stack[i].n; n != nil {
+			n.end = no
 		}
 		p.pop()
 		return

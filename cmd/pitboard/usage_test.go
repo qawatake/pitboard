@@ -46,7 +46,7 @@ func TestHelpIsThinAndEndsWithTopics(t *testing.T) {
 			t.Errorf("help %s: %v %q", tp.name, err, out.String())
 		}
 	}
-	if err := run([]string{"help", "nope"}, &out); err == nil || !strings.Contains(err.Error(), "format changes send browser ime") {
+	if err := run([]string{"help", "nope"}, &out); err == nil || !strings.Contains(err.Error(), "format changes rows send browser ime") {
 		t.Errorf("help nope: %v", err)
 	}
 }
@@ -84,9 +84,9 @@ func TestHelpTopicsHoldWhatMovedOut(t *testing.T) {
 func TestHelpKeepsWhatEverySessionNeeds(t *testing.T) {
 	for _, w := range []string{
 		// Editing report.md safely: unique old_string, and what is not unique.
-		"old_string unique", `include the
-    row's id (<Item id="x")`, "</Item>, </Fold>", `<Option key="a">, repeated in every Ask`,
-		"Run 'pitboard check' after every rewrite",
+		"Change a row with set, new, ask or rm", `write
+    nothing that fails`, "-q: a progress line", `its old_string holding the
+    row's id (<Item id="x")`, "then run 'pitboard check'",
 		// The commands that end with the problem line (not path or open).
 		"Meanwhile 'changes',\n    'settle' and 'wait' end with \"report.md has N problem(s).",
 		// Notices.

@@ -253,6 +253,8 @@ func run(args []string, out io.Writer) error {
 		return err
 	case "wait":
 		return runWait(st, args, out)
+	case "show", "set", "new", "ask", "rm":
+		return runRow(st, cmd, args, out)
 	case "check":
 		b, err := os.ReadFile(st.ReportPath())
 		if err != nil {
