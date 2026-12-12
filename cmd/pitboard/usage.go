@@ -622,7 +622,9 @@ How each PITBOARD_SEND types:
   COMMAND  run with sh -c, given $PITBOARD_SESSION and $PITBOARD_MESSAGE
            (several lines). An example for tmux, pasting it (so the lines
            stay one message) then pressing Enter; work:0.1 is the AI's
-           pane, as 'tmux display -p "#S:#I.#P"' prints it there:
+           pane, as 'tmux display -p "#S:#I.#P"' prints it there.
+           Exit 0 counts as typed, so delivered: the hook and 'wait' do
+           not deliver it again. Exit non-zero when it could not type.
 
   export PITBOARD_SEND='tmux set-buffer -- "$PITBOARD_MESSAGE" && tmux paste-buffer -p -d -t work:0.1 && tmux send-keys -t work:0.1 Enter'
 

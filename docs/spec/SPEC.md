@@ -150,7 +150,7 @@ AI のセッションの横のペインに置く報告の画面。
     Ghostty が動いていなければ (どちらの AppleScript も `tell` の前に `application "Ghostty" is running` で確かめる) 打ち込まず、Ghostty を起動もしない。
     `input text` (貼り付け) のあと `send key "enter"`。文は `on run argv` の引数で渡す (エスケープしない)。`activate` `focus` `select tab` など前面を変えるものは使わない
   - `herdr`: `herdr agent list` の JSON (`result.agents[]`) から `agent_session.value` がセッション id と一致する agent を探し、`herdr agent prompt <pane_id> <文>` (シェルを通さない。viewer が herdr の外でも)
-  - それ以外: `sh -c` で実行 (`PITBOARD_SESSION` と `PITBOARD_MESSAGE` を渡す)
+  - それ以外: `sh -c` で実行 (`PITBOARD_SESSION` と `PITBOARD_MESSAGE` を渡す)。exit 0 は打ち込めた (届いた) とみなし、hook / `wait` は重ねて届けない。打ち込めなかったら 0 以外で終えること (help send に書く)
   - 知られている限界: 入力欄に人の書きかけがあれば一緒に送られる。選択のダイアログが開いていれば、その答えになる。貼り付けは成功して Enter が失敗したら、文は入力欄に残り、send はいつもどおりにも届く
 - 画面の知らせの言葉: 記録の失敗はどれも「記録できませんでした: …」、操作の中の失敗は「できませんでした: …」、外のエディタを空で閉じたら「空だったので書きませんでした」(外のエディタの説明の行は「この線より上を pitboard に置きます。空のまま閉じると何もしません。」)
 - 起こせなくても `send` の記録は残す (待っているものがいればそれが届ける。AI が次に `changes` を呼んでも届く)。知らせは、待っているものがいれば「送りました。打ち込めなかったので、待っている AI に届けます。」+ 理由、いなければ「送りました。ただ AI を起こせなかったので、チャットで一言伝えてください。」+ 理由。
