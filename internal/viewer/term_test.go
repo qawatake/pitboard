@@ -39,6 +39,20 @@ func TestPasteIsOneTextKey(t *testing.T) {
 	}
 }
 
+// A read that ends right after the ESC of paste-end leaves the ESC for the
+// next read: the paste still ends.
+func TestPasteEndSplitAfterESC(t *testing.T) {
+	pasting := false
+	ks, rest := decodeKeys([]byte("\x1b[200~ab\x1b"), &pasting)
+	if len(ks) != 2 || ks[1].s != "ab" || string(rest) != "\x1b" {
+		t.Fatalf("first read: %+v rest %q", ks, rest)
+	}
+	ks, rest = decodeKeys(append(rest, "[201~q"...), &pasting)
+	if len(ks) != 2 || ks[0].name != "paste-end" || ks[1].r != 'q' || pasting || len(rest) != 0 {
+		t.Errorf("second read: %+v rest %q pasting %v", ks, rest, pasting)
+	}
+}
+
 // A long paste goes into the editor whole, and into the search field
 // without its newlines.
 func TestPasteTextKey(t *testing.T) {

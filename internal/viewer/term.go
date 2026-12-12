@@ -342,6 +342,12 @@ func parseKey(b []byte, pasting *bool) (key, int) {
 				return key{}, 2
 			}
 		}
+		if len(b) == 1 && *pasting {
+			// Inside a paste a lone ESC is the start of paste-end cut by
+			// the read: wait for the rest, or "[201~" would be taken as
+			// text and the paste would never end.
+			return key{}, 0
+		}
 		if len(b) == 1 || (b[1] != '[' && b[1] != 'O') {
 			return key{name: "esc"}, 1
 		}
