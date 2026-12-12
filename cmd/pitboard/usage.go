@@ -637,8 +637,9 @@ it is: a draft the person left half-typed there is sent with it, and if a
 selection dialog is open, the text becomes its answer. If pasting works
 but Enter does not, the text stays in your input box and the send is also
 delivered the usual way (hook, 'wait' or 'changes'). The text is one line
-so that it reads as typed, but a very long send may still be shown by the
-AI's tool as pasted text.
+because Claude Code shows a paste of 4 lines or more as pasted content,
+which the AI may not take as the person's own words. A send longer than
+about 700 characters reaches it so too: keep approvals short.
 `
 
 const hooksText = `pitboard help hooks: the Claude Code hooks
