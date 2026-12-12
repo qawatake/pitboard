@@ -22,6 +22,7 @@ type fakeGhostty struct {
 	tab     string
 	fg      string
 	typeErr error
+	quit    bool // Ghostty quit between the lookup and the typing
 	calls   [][]string
 	typed   [][2]string
 }
@@ -41,6 +42,9 @@ func (f *fakeGhostty) run(ctx context.Context, name string, args ...string) (str
 	case name == "osascript" && slices.Contains(args, "input text (item 2 of argv) to terminal id target"):
 		if f.typeErr != nil {
 			return "", f.typeErr
+		}
+		if f.quit {
+			return "not running\n", nil
 		}
 		f.typed = append(f.typed, [2]string{args[len(args)-2], args[len(args)-1]})
 		return "", nil
@@ -94,6 +98,11 @@ func TestGhosttyTypesOnlyIntoAnAgent(t *testing.T) {
 		{"Ss+  -zsh\n", "動いているのは AI ではなく zsh です"},
 		{"Ss   -zsh\nS+   vim\n", "AI ではなく vim です"},
 		{"Ss   -zsh\nS    claude\n", "AI が動いていません"}, // claude not in the foreground does not count
+		// npm installs: a runtime running the agent's script.
+		{"Ss   -zsh\nS+   node /opt/homebrew/bin/claude --resume\n", ""},
+		{"Ss   -zsh\nS+   node /usr/local/lib/node_modules/@openai/codex/bin/codex.js\n", ""},
+		{"Ss   -zsh\nS+   node server.js\n", "AI ではなく node です"},
+		{"Ss   -zsh\nS+   vim claude\n", "AI ではなく vim です"}, // an editor on a file named claude
 		{"", "AI が動いていません"},
 	} {
 		f := &fakeGhostty{tab: "found\nT2\t/dev/ttys002\n", fg: c.fg}
@@ -108,7 +117,7 @@ func TestGhosttyTypesOnlyIntoAnAgent(t *testing.T) {
 	// The target's tty is asked about, without /dev/.
 	f := &fakeGhostty{tab: "found\nT2\t/dev/ttys002\n", fg: claudeFg}
 	f.target().Ghostty.send(context.Background(), "x")
-	if !slices.ContainsFunc(f.calls, func(c []string) bool { return slices.Equal(c, []string{"ps", "-t", "ttys002", "-o", "stat=,comm="}) }) {
+	if !slices.ContainsFunc(f.calls, func(c []string) bool { return slices.Equal(c, []string{"ps", "-t", "ttys002", "-o", "stat=,command="}) }) {
 		t.Errorf("calls %q", f.calls)
 	}
 }
@@ -225,7 +234,7 @@ func TestSendHerdrOnlyWhenNamed(t *testing.T) {
 		t.Error("herdr did not run when named")
 	}
 	_, msg := sendWith(t, SendTarget{Command: "herdr"})
-	if !strings.Contains(msg, "herdr が PATH にありません") {
+	if !strings.Contains(msg, "herdr が PATH にありません。herdr を入れるか、herdr が PATH にあるシェルで viewer を開き直すか、PITBOARD_SEND を変えてください") {
 		t.Errorf("msg %q", msg)
 	}
 }
@@ -372,6 +381,38 @@ func TestTypedAnswerHasNoSettleLine(t *testing.T) {
 		t.Fatalf("msg %q %v, typed %q", msg, err, f.typed)
 	}
 	if typed := f.typed[0][1]; strings.Contains(typed, "Settle") || !strings.HasPrefix(typed, "pitboard (from the board):\n") {
+		t.Errorf("typed %q", typed)
+	}
+}
+
+// Ghostty is never launched: both scripts ask whether it runs before any
+// tell, and one that quit between the lookup and the typing types nothing.
+func TestGhosttyNeverLaunched(t *testing.T) {
+	for _, script := range [][]string{ghosttyFind, ghosttyType} {
+		check := slices.Index(script, `if application "Ghostty" is not running then return "not running"`)
+		tell := slices.Index(script, `tell application "Ghostty"`)
+		if check < 0 || tell < 0 || check > tell {
+			t.Errorf("no running check before tell: %q", script)
+		}
+	}
+	f := &fakeGhostty{tab: "found\nT2\t/dev/ttys002\n", fg: claudeFg, quit: true}
+	_, msg := sendWith(t, f.target())
+	if !strings.Contains(msg, "Ghostty が動いていません") || len(f.typed) != 0 {
+		t.Errorf("msg %q, typed %q", msg, f.typed)
+	}
+}
+
+// An answer is typed by its question and the option's text, without the
+// key: "push = a" collided with letters the AI used in its own question.
+func TestTypedAnswerWithoutKey(t *testing.T) {
+	f := &fakeGhostty{tab: "found\nT2\t/dev/ttys002\n", fg: claudeFg}
+	UseSendTarget(t, f.target())
+	b := open(t, src)
+	b.Store.Append(board.Event{Op: "react", ID: "q", Value: "a", Option: "ok、force push して", Title: "force push してよい？"})
+	if _, err := b.Send(nil); err != nil || len(f.typed) != 1 {
+		t.Fatalf("%v, typed %q", err, f.typed)
+	}
+	if typed := f.typed[0][1]; typed != "pitboard (from the board):\nanswer to \"force push してよい？\": ok、force push して" {
 		t.Errorf("typed %q", typed)
 	}
 }

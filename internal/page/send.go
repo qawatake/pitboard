@@ -62,7 +62,7 @@ func (b *Board) Send(progress func(msg string)) (string, error) {
 	// Typed first, recorded after: until the send is recorded, no waiter
 	// delivers it, so it reaches the AI once.
 	var err error
-	if target.Command == "ghostty" && b.Browser {
+	if AdapterName(target.Command) == "ghostty" && b.Browser {
 		err = errGhosttyBrowser
 	} else {
 		err = deliver(target, b.Store.Session, TypedMessage(b.Store, typed))
@@ -184,7 +184,7 @@ func deliver(target SendTarget, session, msg string) error {
 	case "herdr":
 		herdr := target.Herdr
 		if herdr == "" {
-			return errors.New("PITBOARD_SEND は herdr ですが、herdr が PATH にありません")
+			return errors.New("PITBOARD_SEND は herdr ですが、herdr が PATH にありません。herdr を入れるか、herdr が PATH にあるシェルで viewer を開き直すか、PITBOARD_SEND を変えてください")
 		}
 		pane, err := herdrPane(ctx, herdr, session)
 		if err != nil {

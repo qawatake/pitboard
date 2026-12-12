@@ -27,6 +27,9 @@ type Ghostty struct {
 // ghosttyAgents are the foreground programs the adapter types into.
 var ghosttyAgents = map[string]bool{"claude": true, "codex": true}
 
+// ghosttyRuntimes run an agent installed as a script (npm and the like).
+var ghosttyRuntimes = map[string]bool{"node": true, "bun": true, "deno": true}
+
 // ghosttyFind lists the other terminals in the tab holding the terminal
 // whose tty is the first argument: "found", then one "ID<TAB>TTY" line each;
 // or "not running", or "not found". Text comes in through argv, so nothing
@@ -61,10 +64,13 @@ var ghosttyFind = []string{
 }
 
 // ghosttyType pastes the second argument into the terminal whose id is the
-// first, then presses Enter there (a paste alone does not submit).
+// first, then presses Enter there (a paste alone does not submit). Ghostty
+// may have quit since the lookup: it says "not running" then, before any
+// tell, which would launch Ghostty (and bring it to the front).
 var ghosttyType = []string{
 	`on run argv`,
 	`set target to item 1 of argv`,
+	`if application "Ghostty" is not running then return "not running"`,
 	`tell application "Ghostty"`,
 	`input text (item 2 of argv) to terminal id target`,
 	`send key "enter" to terminal id target`,
@@ -97,11 +103,18 @@ func (g Ghostty) send(ctx context.Context, msg string) error {
 	if err := g.checkAgent(ctx, tty); err != nil {
 		return err
 	}
-	if _, err := g.Run(ctx, "osascript", osascriptArgs(ghosttyType, id, msg)...); err != nil {
+	out, err := g.Run(ctx, "osascript", osascriptArgs(ghosttyType, id, msg)...)
+	if err != nil {
 		return osascriptError(err)
+	}
+	if strings.TrimSpace(out) == "not running" {
+		return errGhosttyNotRunning
 	}
 	return nil
 }
+
+// errGhosttyNotRunning: Ghostty is not running (it is never launched).
+var errGhosttyNotRunning = errors.New("ghostty: Ghostty が動いていません。viewer と AI を Ghostty の同じタブで動かしてください")
 
 // osascriptError is err from osascript, with what the person can do: most
 // often macOS has not let the terminal the viewer runs in control Ghostty
@@ -144,7 +157,7 @@ func (g Ghostty) target(ctx context.Context, own string) (id, tty string, err er
 	switch strings.TrimSpace(lines[0]) {
 	case "found":
 	case "not running":
-		return "", "", errors.New("ghostty: Ghostty が動いていません。viewer と AI を Ghostty の同じタブで動かしてください")
+		return "", "", errGhosttyNotRunning
 	default:
 		return "", "", fmt.Errorf("ghostty: この viewer の端末 (%s) が Ghostty に見つかりません。viewer を Ghostty の中で動かしてください", own)
 	}
@@ -165,27 +178,40 @@ func (g Ghostty) target(ctx context.Context, own string) (id, tty string, err er
 }
 
 // checkAgent says whether the foreground process of tty is an AI agent; if
-// not, the error names what is there.
+// not, the error names what is there. A process is an agent when its
+// command line starts with claude or codex, or with a script runtime
+// (ghosttyRuntimes) running one: Claude Code installed with npm runs as
+// "node .../claude", whose comm is node. ("vim claude" is not an agent.)
 func (g Ghostty) checkAgent(ctx context.Context, tty string) error {
-	out, err := g.Run(ctx, "ps", "-t", strings.TrimPrefix(tty, "/dev/"), "-o", "stat=,comm=")
+	out, err := g.Run(ctx, "ps", "-t", strings.TrimPrefix(tty, "/dev/"), "-o", "stat=,command=")
 	if err != nil {
 		return fmt.Errorf("送れませんでした: %w", err)
 	}
 	var fg []string
 	for _, l := range strings.Split(out, "\n") {
-		stat, comm, ok := strings.Cut(strings.TrimSpace(l), " ")
-		if !ok || !strings.Contains(stat, "+") {
+		f := strings.Fields(l)
+		if len(f) < 2 || !strings.Contains(f[0], "+") {
 			continue
 		}
-		// A login shell's name starts with "-"; comm may be a path.
-		name := filepath.Base(strings.TrimPrefix(strings.TrimSpace(comm), "-"))
-		if ghosttyAgents[name] {
+		prog := programName(f[1])
+		if ghosttyAgents[prog] || (ghosttyRuntimes[prog] && len(f) > 2 && ghosttyAgents[programName(f[2])]) {
 			return nil
 		}
-		fg = append(fg, name)
+		fg = append(fg, prog)
 	}
 	if len(fg) == 0 {
 		return fmt.Errorf("ghostty: 隣のペイン (%s) で AI が動いていません。打ち込みませんでした。AI (claude / codex) を動かしているペインの隣で viewer を開いてください", tty)
 	}
 	return fmt.Errorf("ghostty: 隣のペイン (%s) で動いているのは AI ではなく %s です。打ち込みませんでした。AI (claude / codex) を動かしているペインの隣で viewer を開いてください", tty, strings.Join(fg, ", "))
+}
+
+// programName is the name of the program a command-line word names: a
+// login shell's leading "-", the directories and a script's extension
+// (codex.js) dropped.
+func programName(w string) string {
+	n := filepath.Base(strings.TrimPrefix(w, "-"))
+	for _, ext := range []string{".js", ".mjs", ".cjs"} {
+		n = strings.TrimSuffix(n, ext)
+	}
+	return n
 }

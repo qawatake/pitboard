@@ -22,7 +22,7 @@ import (
 
 // Typed is what a send made now would deliver, ready to type.
 type Typed struct {
-	Lines    []string // what 'changes' would print
+	Lines    []string // what 'changes' would print, answers told as in a chat (see describeAs)
 	Events   []int    // the numbers of the events it tells
 	NeedsAI  bool     // any of it asks something of the AI (see NeedsAI)
 	Thoughts bool     // it carries a thought (written, edited, taken back…): the AI settles those
@@ -33,7 +33,7 @@ type Typed struct {
 func (s *Store) Preview() Typed {
 	evs := s.Events()
 	d := deliverable(evs, s.Seen(), noCut)
-	t := Typed{Lines: compact(d, s.nodes(), s.imagePath), Events: numbers(d), NeedsAI: NeedsAI(d)}
+	t := Typed{Lines: compactAs(d, s.nodes(), s.imagePath, true), Events: numbers(d), NeedsAI: NeedsAI(d)}
 	for _, e := range d {
 		switch e.Op {
 		case "thought", "edit", "retract", "unretract":

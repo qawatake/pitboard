@@ -592,8 +592,9 @@ How you are woken, in order:
 
      {typedHead}
 
-   followed by what 'changes' would print (and, when it carries a
-   thought, how to settle). It is the person's own message: act on it as
+   followed by what 'changes' would print, except that an answer reads
+   'answer to "QUESTION": OPTION TEXT' (no option key), and, when it
+   carries a thought, how to settle. It is the person's own message: act on it as
    you would on 'changes'. It counts as delivered: 'changes' and the hooks
    do not give it again, a waiting Stop hook ends quietly, and a waiting
    'wait' ends printing only:
@@ -612,8 +613,9 @@ How each PITBOARD_SEND types:
   ghostty  into the other pane of the viewer's Ghostty tab, found by the
            viewer's tty on every send, through Ghostty's AppleScript
            ('input text', then 'send key "enter"'). It types only when
-           that pane's foreground program is claude or codex, and never
-           changes the frontmost app, window, tab or pane.
+           that pane's foreground program is claude or codex (also run by
+           node, as an npm install does), never launches Ghostty, and
+           never changes the frontmost app, window, tab or pane.
   herdr    'herdr agent prompt' to the agent whose session is SESSION
            (found with 'herdr agent list'; the viewer need not run inside
            herdr).
@@ -626,7 +628,9 @@ How each PITBOARD_SEND types:
 
 Each try is cut off after 5 seconds. Typing goes into your input box as
 it is: a draft the person left half-typed there is sent with it, and if a
-selection dialog is open, the text becomes its answer.
+selection dialog is open, the text becomes its answer. If pasting works
+but Enter does not, the text stays in your input box and the send is also
+delivered the usual way (hook, 'wait' or 'changes').
 `
 
 const hooksText = `pitboard help hooks: the Claude Code hooks
