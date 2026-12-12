@@ -340,9 +340,9 @@ AI が「まずこれを見て」と伝える部品 (書き方と描き方は SP
 
 - エディタで `ctrl+v`: クリップボードに画像があれば `.pitboard/<session>/images/<N>.png` に保存し、カーソルの位置に `[Image #N]` を入れる。
   N はセッションの画像の通し番号 (1 から。`images/last` と、ある画像ファイルの大きいほうの次。消しても再利用しない)
-- 取り出しは外部コマンド (依存を増やさない): macOS は `osascript` でクリップボードの PNG (`«class PNGf»`) を書き出し、無ければ TIFF (`«class TIFF»`) を書き出して `sips` で PNG に。
+- 取り出しは外部コマンド (cgo も依存も増やさない): macOS は `osascript -l JavaScript` (JXA) で NSPasteboard から PNG のデータをそのまま標準出力に書き出し、PNG が無ければ NSImage が読めるもの (TIFF・JPEG・PDF・画像ファイルの file URL など。Keynote などで文字をコピーすると PDF も載るので、その絵になる) を PNG にして書き出す。AppleScript の `the clipboard as «class PNGf»` は Apple event に詰め直すので遅い (600 KB で約 1.5 秒。JXA は約 0.07 秒)。
   Linux は `wl-paste --type image/png`、無ければ `xclip -selection clipboard -t image/png -o`。
-  どれも無い・画像が無いときは「クリップボードに画像がありません」と出して何も入れない。3 秒で打ち切る。20 MiB を超える画像は保存せず「画像が大きすぎるので貼りませんでした (20 MiB まで)」
+  どの OS でも、PNG の先頭 8 バイトで始まらない出力は画像が無いものとする。どれも無い・画像が無いときは「クリップボードに画像がありません」と出して何も入れない。3 秒で打ち切る。20 MiB を超える画像は保存せず「画像が大きすぎるので貼りませんでした (20 MiB まで)」
 - 端末からの貼り付け (bracketed paste) が、ある画像ファイル (`.png` `.jpg` `.jpeg` `.gif` `.webp`、大文字も) の絶対パス 1 つだけ (前後の空白、`'…'` `"…"` の囲み、`\ ` などのエスケープ、`file://`、`~/` は許す) なら、
   `images/<N>.<拡張子>` にコピーして `[Image #N]` に置き換える (ファイルを端末へドラッグしたとき)。それ以外は文のまま
 - `[Image #N]` は文の中のただの文字。消せば、その画像は使われない (ファイルは残す)。画面では薄い色 (エディタ、コメントの画面、行の下)

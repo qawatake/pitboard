@@ -1,6 +1,7 @@
 package viewer
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"regexp"
@@ -222,7 +223,9 @@ func TestEditKey(t *testing.T) {
 func TestEditorShowsMessage(t *testing.T) {
 	st := testStore(t)
 	a := testApp(t, st)
-	t.Setenv("PATH", t.TempDir()) // no osascript, no clipboard tools
+	prev := clipboardImage
+	t.Cleanup(func() { clipboardImage = prev })
+	clipboardImage = func(context.Context) ([]byte, error) { return nil, board.ErrNoImage }
 	a.handle(key{r: 'm'})
 	a.handle(key{r: 'x'})
 	a.handle(key{name: "ctrl+v"})
