@@ -105,7 +105,7 @@ AI のセッションの横のペインに置く報告の画面。
 - 貼り付け (ブラケットペースト) の改行は CR・LF・CRLF のどれでも 1 つの改行にする。貼り付けの中の改行で送られることはない
 - 書いた時点の題といまの題が違えば、行の下とコメントの画面に「(書いたときは: …)」を添える
 - 行の下に出すコメントは、改行ごとに 1 行ずつ字下げして描く。画面に出す文字列には制御文字を混ぜない
-- コメントには状態がある: **未送信** (まだ送っていない。黄) → **送信済** (送ったが AI がまだ読んでいない。薄く) → **既読** (`changes` か hook か `wait` で届いた。薄く) → AI が `settle` で書いた状態: **対応中** (`--doing`) / **保留** (`--hold`) / **対応済** (`--done`) (いちばん新しい `settle` が有効)。送信済から後はどれも薄く。
+- コメントには状態がある: **未送信** (まだ送っていない。黄) → **送信済** (送ったが AI がまだ読んでいない。薄く) → **既読** (`changes` か `wait` で届いた、または radio が打ち込んだ。薄く) → AI が `settle` で書いた状態: **対応中** (`--doing`) / **保留** (`--hold`) / **対応済** (`--done`) (いちばん新しい `settle` が有効)。送信済から後はどれも薄く。
   AI が書いた対応の文は、コメントの画面では 1 行目、そのコメントを `enter` で開けば全部読める。
   画面ではコメントと呼ぶが、記録 (`op: "thought"`)、コマンド (`settle`)、AI 向けの英語の出力 (`thought N`) は変えない
 
@@ -130,52 +130,29 @@ AI のセッションの横のペインに置く報告の画面。
 
 人は pitboard の上でいろいろ返答して (問いへの答え、コメント、隠す)、**最後にまとめて送る**。送るまで AI には届かない。
 
-- 報告の画面 (とコメントの画面) で `s`: まだ送っていない操作があれば、events.jsonl に `{"n":N,"t":"...","op":"send"}` を追記し、それから AI を起こす。
+- 報告の画面 (とコメントの画面) で `s`: まだ送っていない操作があれば、events.jsonl に `{"n":N,"t":"...","op":"send"}` を追記し、AI を起こす (順番と、追記しないときは下の「起こし方」)。
   無ければ `send` を追記せず、下の行に「未送信のものはありません」
-- 起こし方: (1) **`PITBOARD_SEND` があれば、送る中身を AI の端末に打ち込む** (待っているものがいても)。打ち込めたら、その中身は届いたもの (`seen` をその `send` まで進める) として、待っている Stop hook / `wait` は重ねて届けずに終わる。
-  (2) `PITBOARD_SEND` が無く、**待っているもの (Stop hook か `pitboard wait`) がいれば何もしない** (それが終わって AI が起きる)。知らせは「送りました」。
-  (3) どちらも無ければ何も打ち込まず「送りました。ただ AI が待っていないので、チャットで一言伝えてください。」+「viewer を動かすシェルで PITBOARD_SEND を ghostty / rex / herdr / コマンドのどれかに設定して viewer を開き直すか、AI に pitboard wait を動かしてもらってください (pitboard help send の最初)」。
-  herdr が PATH にあっても、`PITBOARD_SEND=herdr` でなければ使わない。`ghostty` `rex` `herdr` の名前は大文字小文字を問わない (`Ghostty` も `ghostty`)。
-  ブラウザの board (`pitboard serve`) は `ghostty` `rex` で打ち込まない (サーバーは全セッションの board を持つので、隣のペインはどのセッションの AI でもない)。「ghostty: ブラウザの board (pitboard serve) からは打ち込みません。…」(rex なら頭が `rex:`) として (2) / (3) に回す
-- 待っているもの (Stop hook か `wait`) がいる (`.pitboard/<session>/waiting` の pid のプロセスが生きている) ときは、いちばん上の行の右端に薄く `AI 待機中` (`未送信` の左)。いないときは何も出さない。tick (0.5 秒) ごとに見直す
+- 起こし方: (1) **ボードが `pitboard radio` に結ばれていれば (`.pitboard/<session>/radio` にその socket の場所。AI が radio の中で `pitboard link` を動かすと書かれる)、radio に届けてもらう** (端末の viewer からもブラウザの board からも同じ)。socket が運ぶのは「このボードに送られたものがある」だけで、打ち込む文は radio がボードから自分で組み立てる。
+  radio は、入力欄が空いていれば文を貼り付け、AI が入力欄に出したのを見てから Enter を押し、`send` を記録して届いたもの (`seen` をその `send` まで進める) とする。待っている `wait` は重ねて届けずに終わる。知らせは radio の返事による:
+  - 打ち込んだ: 「AI の入力欄に打ち込みました (radio)」
+  - 人がその AI の入力欄に書きかけている: 「AI の入力欄に打ちかけの文があります。空いたら radio が届けます」(空いたら、そのとき溜まっている分をまとめて届ける。送り直しは要らない)
+  - AI が文を出さなかった (ダイアログ・メニュー): Enter は押さず、`send` も記録しない。「送っていません。」(人待ちの色) +「AI が打ち込みを受け取りませんでした (ダイアログやメニューが開いているかもしれません)。Enter は押していません。閉じてから、もう一度 s」
+  - 返事が無い: 「radio に渡しましたが、返事がありません。AI のチャットに届いたか確かめてください」(打ち込んだかもしれないので、ほかの道には回さない)
+  - radio が無い・終わっている・その AI が別のボードに移った・エラー: (2) / (3) に回す
+  (2) radio が無ければ `send` を記録し、**待っている `pitboard wait` がいれば何もしない** (それが終わって AI が起きる)。知らせは「送りました」。
+  (3) どちらも無ければ「送りました。ただ AI が待っていないので、チャットで一言伝えてください。」+「次からは AI を pitboard radio -- COMMAND で起動するか、AI に pitboard wait を動かしてもらってください (pitboard help send)」。この知らせは 1 行に入らなければ 2 行目に直し方を置き、入らなければ折り返す (切らない)
+- 待っているもの (`wait`) がいる (`.pitboard/<session>/waiting` の pid のプロセスが生きている) ときは、いちばん上の行の右端に薄く `AI 待機中` (`未送信` の左)。いないときは何も出さない。tick (0.5 秒) ごとに見直す
 - エディタの中では送らない (`enter` は書くだけ、`ctrl+s` は何もしない)。書き終えてから `s`
 - 案内の行 (いちばん下) に、未送信があるときだけ `s 送る` を `m 書く` の手前に出す (報告・コメントの画面で)。幅が狭くても `s 送る` `m 書く` `? キー` は最後まで残す
-- `changes` と hook が届けるのは、**いちばん新しい `send` より前の操作だけ**。それより後の操作は次の `send` まで届けない。`changes` は `seen` をその `send` まで進める
-- 打ち込む文: **1 行**。`[board] ` で始め、`changes` がその `send` で出す行 (答え・コメント・隠す…) を ` / ` でつなぐ。思いつきの中の改行も ` / ` にする。
-  答えは `answer to "<問いの題>": <選んだ選択肢の文>` と書き、選択肢のキーは出さない (AI が自分の文で同じ文字を別の意味に使っていることがあるため)。settle の仕方はふつうは書かない (AI は hook と `-h` で知っている)。前の send で届いた思いつきで、AI がまだ一度も settle していない (`--doing` `--hold` `--done` のどれも無い) ものがあるときだけ、AI が忘れているとみて、最後に ` / (AI: settle thoughts 12 15 with pitboard -s ID settle)` を足す (番号は古い順に最大 20、残りは `…`)。
+- `changes` と `wait` が届けるのは、**いちばん新しい `send` より前の操作だけ**。それより後の操作は次の `send` まで届けない。`changes` は `seen` をその `send` まで進める
+- radio が打ち込む文: **1 行**。`[board] ` で始め、`changes` がその `send` で出す行 (答え・コメント・隠す…) を ` / ` でつなぐ。思いつきの中の改行も ` / ` にする。
+  答えは `answer to "<問いの題>": <選んだ選択肢の文>` と書き、選択肢のキーは出さない (AI が自分の文で同じ文字を別の意味に使っていることがあるため)。settle の仕方はふつうは書かない (AI は `-h` で知っている)。前の send で届いた思いつきで、AI がまだ一度も settle していない (`--doing` `--hold` `--done` のどれも無い) ものがあるときだけ、AI が忘れているとみて、最後に ` / (AI: settle thoughts 12 15 with pitboard -s ID settle)` を足す (番号は古い順に最大 20、残りは `…`)。
   例: `[board] answer to "Push?": ok / thought 12 on impl (Build it): looks good`。
   Claude Code は 4 行以上の貼り付けを `<pasted_content>` で包み、AI は人の書いた文と確かには受け取らない (実測: 3 行までは普通の発言、4 行以上は包まれる) ので 1 行にする。
-  1 行でも約 700 字を超える送信は包まれる (実測: 711 字は普通、790 字以上は包まれる。境目は発言全体で約 800 字)。分けて打ち込みはしない。承認は短く書いてもらう (help send に書く)。AI には人の発言として届く (hook の出力はツールの出力なので、AI の権限確認は人の承認とみなさない)。
-  打ち込みは `send` を記録する前に行い、打ち込めたら `send` の記録と `seen` の更新を 1 つの lock の中で行う (その間に届ける操作の番号が変わっていたら `seen` は進めず、いつもどおり届ける。比べるのは操作の番号で、行の文ではない: 打ち込み中に AI が report.md の題を書き換えても二度は届けない)。hide / unhide だけの送信は打ち込まない (次に届くものと一緒に届く)
-- 打ち込み方 (`$PITBOARD_SEND` の値):
-  - `ghostty`: viewer の端末 (viewer のプロセスの制御端末の tty) を Ghostty の AppleScript で探し、同じタブのほかの端末がちょうど 1 つならそれに打ち込む (送るたびに探し直す。id は Ghostty を開き直すと変わる)。
-    打ち込む前に、その端末の tty の前面のプロセス (`ps -t <tty> -o stat=,command=` で stat に `+` を含む行) に AI がいることを確かめる。いなければ打ち込まない。
-    AI とは、コマンド行の 1 語目の名前 (ディレクトリと頭の `-` と `.js` などを除く) が `claude` か `codex`、または 1 語目が `node` `bun` `deno` で 2 語目がそれ (npm で入れた Claude Code は `node .../claude`)。
-    Ghostty が動いていなければ (どちらの AppleScript も `tell` の前に `application "Ghostty" is running` で確かめる) 打ち込まず、Ghostty を起動もしない。
-    `input text` (貼り付け) のあと `send key "enter"`。文は `on run argv` の引数で渡す (エスケープしない)。`activate` `focus` `select tab` など前面を変えるものは使わない
-  - `rex`: viewer の block (`$REX_BLOCK`、Rex が端末ごとに置く) を `rex block inspect --json` で引き、同じ session の `rex block ls --json` から同じ窓の端末の block (flavor が `com.superlogical.terminal.` で始まる) を並べる (送るたびに探し直す)。
-    それぞれの前面のプロセスを `rex block call -b <id> process` で見て、AI (argv0・起動したパス・名前のうち空でないもののどれかが `claude` か `codex`。`node` などなら `ps -o command=` の 2 語目) がちょうど 1 つの block に打ち込む。シェルなどほかの block が並んでいてもよい。読めない block (閉じかけなど) が 1 つでもあれば打ち込まない (それが 2 つ目の AI かもしれず、見つかった 1 つが違う AI でありうる)。
-    打ち込む前に、`rex block call -b <id> program_status` の records のうち、owner の pid が AI のプロセスのもののどれかが `blocked` なら打ち込まない (Claude Code は選択・許可のダイアログ中に blocked を Rex に知らせる。打ち込むとその答えになる。前に動いていたプログラムの record は見ない)。
-    AI が claude なら、`rex block call -b <id> size` の行数と `rex capture -b <id> --format=html` から、いまの画面 (capture の最後の行数ぶん。capture は scrollback から始まる) の入力欄を読む。入力欄は、横線の直下で `❯ ` で始まる最後の行から次の横線まで。その後ろは footer だけ (横線があればメニューなどが出ているとみて、入力欄なしとする)。薄い字 (opacity) の案内文「Try …」は書きかけではない。書きかけがあれば打ち込まない。入力欄が無ければ (bash の `!` のモード・メニューなど。打ち込むとコマンドやメニューの選択になる) 打ち込まない。
-    Claude Code の設定 `editorMode` が `vim` (`$CLAUDE_CONFIG_DIR` があればその `settings.json`・`.claude.json`、無ければ `~/.claude/settings.json`・`~/.claude.json` のうち、`editorMode` を持つ最初のもの) なら、入力欄の下の footer に `-- INSERT --` が無いとき (NORMAL モード) も打ち込まない (打ち込んだ文の `a` などがコマンドになり、頭が消える。実測)。codex の入力欄は見ない。
-    これらは人が直せば送れる。AI が turn の外 (AI の records があり、`working` も `blocked` も無い。records が無ければ分からないので記録する) で、待っているもの (Stop hook / `wait`) もいなければ、ほかに届けるものが無いので、`send` を記録せず未送信のまま残し、「送っていません。」(人待ちの色) +「<理由>。<直し方>してから、もう一度 s」を出す
-    (理由と直し方: 「AI の入力欄に書きかけ (「<頭 16 字>」) があります」「送るか消してから」/「AI の入力欄が見当たりません (! のモードやメニューなど)」「ふつうの入力欄に戻してから」/「AI の入力欄が vim の NORMAL モードです」「i で INSERT にしてから」)。
-    それ以外 (待っているものがいる・AI が作業中で次の hook が届けうる・ダイアログ中) は、ほかの打ち込めなかったときと同じく記録する (「送りました。打ち込めなかったので、待っている AI に届けます。」か「送りました。ただ AI を起こせなかったので、チャットで一言伝えてください。」+ 理由。ダイアログ中の理由は「AI がダイアログで答えを待っています」)。
-    `rex send -b <id> -- <文>` のあと `rex send-key -b <id> enter`。確かめで時間を使い、打ち切りまで 1 秒を切っていたら打ち込まない。Enter は文を入れた後なので、送る全体の打ち切りとは別に 2 秒の打ち切りで押す (文だけが入力欄に残らないように。そのため rex は最長で約 7 秒かかる)。rex が打ち切りまでに答えなければ「rex: Rex が 5s のうちに答えませんでした」。rex はいつも `--autostart=false` で呼び、Rex を起動しない。前面や focus は変えない。
-    rex は `$REX_BIN_DIR` (Rex が端末に置く) を先に、無ければ PATH から探す (PATH に別の rex がありうる)
-  - `herdr`: `herdr agent list` の JSON (`result.agents[]`) から `agent_session.value` がセッション id と一致する agent を探し、`herdr agent prompt <pane_id> <文>` (シェルを通さない。viewer が herdr の外でも)
-  - それ以外: `sh -c` で実行 (`PITBOARD_SESSION` と `PITBOARD_MESSAGE` を渡す)。exit 0 は打ち込めた (届いた) とみなし、hook / `wait` は重ねて届けない。打ち込めなかったら 0 以外で終えること (help send に書く)
-  - 知られている限界 (`rex` 以外。`rex` でも codex の書きかけ): 入力欄に人の書きかけがあれば一緒に送られる。選択のダイアログが開いていれば、その答えになる (`rex` は codex でも、codex が blocked を Rex に知らせれば防ぐ)。貼り付けは成功して Enter が失敗したら、文は入力欄に残り、send はいつもどおりにも届く
+  1 行でも約 700 字を超える送信は包まれる (実測: 711 字は普通、790 字以上は包まれる。境目は発言全体で約 800 字)。分けて打ち込みはしない。承認は短く書いてもらう (help send に書く)。AI には人の発言として届く (`wait` や `changes` の出力はツールの出力なので、AI の権限確認は人の承認とみなさない)。
+  radio は打ち込みを `send` を記録する前に行い、打ち込めたら `send` の記録と `seen` の更新を 1 つの lock の中で行う (その間に届ける操作の番号が変わっていたら `seen` は進めず、いつもどおり届ける。比べるのは操作の番号で、行の文ではない: 打ち込み中に AI が report.md の題を書き換えても二度は届けない)。hide / unhide だけの送信は打ち込まない (次に届くものと一緒に届く)
 - 画面の知らせの言葉: 記録の失敗はどれも「記録できませんでした: …」、操作の中の失敗は「できませんでした: …」、外のエディタを空で閉じたら「空だったので書きませんでした」(外のエディタの説明の行は「この線より上を pitboard に置きます。空のまま閉じると何もしません。」)
-- 起こせなくても `send` の記録は残す (待っているものがいればそれが届ける。AI が次に `changes` を呼んでも届く)。知らせは、待っているものがいれば「送りました。打ち込めなかったので、待っている AI に届けます。」+ 理由、いなければ「送りました。ただ AI を起こせなかったので、チャットで一言伝えてください。」+ 理由。
-  この知らせだけは、1 行に入らなければ 2 行使う (1 行目にこの文、2 行目に理由。それぞれ入らなければ `…` で切る)。理由:
-  - `PITBOARD_SEND=herdr` で herdr が PATH に無い: 「PITBOARD_SEND は herdr ですが、herdr が PATH にありません。herdr を入れるか、herdr が PATH にあるシェルで viewer を開き直すか、PITBOARD_SEND を変えてください」
-  - herdr にこのセッションの agent がいない: 「herdr にこのセッション (<id の頭 8 字>) の AI がいません。AI を herdr の中で動かしてください」
-  - ghostty: viewer の端末が見つからない・同じタブのほかの端末が 0 か 2 つ以上・前面が AI でない、のそれぞれに、何がそうで、どうすればよいかを添える。
-    osascript の失敗には、許可が無い (-1743) ならシステム設定 > プライバシーとセキュリティ > オートメーション での許可を、打ち切りなら許可のダイアログを、それ以外は Ghostty (1.4 以降) が動いているかと許可を確かめるよう添える
-  - rex: rex が無い・viewer が Rex の外 (`$REX_BLOCK` が無い)・viewer の block が見つからない・同じ窓に端末が無い・AI がいない (いるものの名前を添える)・AI が 2 つ以上、のそれぞれに、何がそうで、どうすればよいかを添える。rex の失敗には、Rex が動いているかと Settings → General → Remote Control が on かを確かめるよう添える
-  - 実行に失敗: 「送れませんでした: <理由>」(stderr の先頭 1 行を添える)
-- 5 秒で打ち切る。起こしている間は下の行に「送っています…」。成功したら「送りました」(wait が待っていたときと同じ)。結果の表示は次にキーが押されるまで残す
+- radio への頼みは 5 秒で打ち切る (返事が無ければ上の「返事がありません」)。起こしている間は下の行に「送っています…」。結果の表示は次にキーが押されるまで残す
 - 起こしている最中に押されたキーは捨てる (何も出ていない画面に対して押されたものなので)
 - 状態の語は上の「コメント」の状態と同じ (未送信は `send` より後の操作、送信済は送ったが AI がまだ読んでいないもの)
 - 報告の画面とコメントの画面のいちばん上の行の右端に、未送信の数を `未送信 3` (黄。前に `●` は付けない) と出す。0 なら出さない。未送信の数は人から見た入力の数 (`page.PendingCount`): 行ごとに答え・隠す・取り消しで 1 つ (同じ問いで a b a と押しても 1)、コメントごとに 1 つ (書いた・直した・取り消した)。
@@ -373,7 +350,7 @@ AI が「まずこれを見て」と伝える部品 (書き方と描き方は SP
 - 端末からの貼り付け (bracketed paste) が、ある画像ファイル (`.png` `.jpg` `.jpeg` `.gif` `.webp`、大文字も) の絶対パス 1 つだけ (前後の空白、`'…'` `"…"` の囲み、`\ ` などのエスケープ、`file://`、`~/` は許す) なら、
   `images/<N>.<拡張子>` にコピーして `[Image #N]` に置き換える (ファイルを端末へドラッグしたとき)。それ以外は文のまま
 - `[Image #N]` は文の中のただの文字。消せば、その画像は使われない (ファイルは残す)。画面では薄い色 (エディタ、コメントの画面、行の下)
-- AI への届き方: `changes` / `wait` / hook の出力で、コメントの行の下に `  image N: <絶対パス>` (上の「コマンド」)
+- AI への届き方: `changes` / `wait` の出力で、コメントの行の下に `  image N: <絶対パス>` (上の「コマンド」)
 - 画像ファイルの権限は 0600、`images/` は 0700
 
 ### u で取り消す
@@ -476,14 +453,15 @@ AI が「まずこれを見て」と伝える部品 (書き方と描き方は SP
     pitboard wait [--timeout DURATION]
                              人が送るまで待ち、送られたら changes と同じものを出して終わる (下の「wait」)
     pitboard check           report.md を確かめる (SPEC-format.md の「check が見ること」)。誤りがあれば行番号つきで出し、終了コード 1
-    pitboard hook EVENT      Claude Code の hook から呼ぶ (下の「hook」)
+    pitboard radio -- COMMAND
+                             AI (COMMAND) を擬似端末の中で動かし、結ばれたボードで送られたものを AI のチャットに打ち込む (上の「送る」。macOS)
+    pitboard link            radio の中で: このボードを radio に結ぶ
     pitboard --skill         Claude Code の skill ファイル (SKILL.md) を stdout に出す
     pitboard -h              使い方のうち毎回要る分 (英語)。AI はこれを全部読んで使う: 目次、始め方、報告の書き方、作法、changes の読み方、コメントへの対応 (settle)、送る。最後に話題の一覧
     pitboard help [TOPIC]    要るときだけ読む話題 (英語)。TOPIC なしは話題の一覧 (-h の最後と同じ)。知らない話題はエラーで、話題の名前を並べる
                              format   部品と属性の全部、色、id、文の決まり (check が叱ったとき)
                              changes  changes が出す行の全部: retract / edit / unretract / → now、「AI の番」になる条件 (届いたとき)
-                             send     送ったものが届く道の詳細: wait、PITBOARD_SEND、herdr、tmux
-                             hooks    Claude Code の hook の設定 (~/.claude/settings.json)
+                             send     送ったものが届く道の詳細: radio、wait
                              browser  serve (ブラウザで見る)
                              ime      PITBOARD_IME_OFF (コメントのあとのキーが IME に取られるとき)
 
@@ -502,7 +480,7 @@ AI が「まずこれを見て」と伝える部品 (書き方と描き方は SP
     doing 186 (12m): コメント欄が画面下部すぎる…
     hold 147 (3h): もしかしてこれってmoとかみたいに…
 
-`changes` `settle` (失敗したときも) `wait` (届いて終わる・タイムアウトで終わるとき) と hook の出力 (出すものがあるとき) の最後に、まだ言っていない警告 (下の「行を消したときの警告」) をそのまま 1 件 1 行で足し、報告に誤りがあれば `report.md has N problem(s). Run: pitboard -s <短い id> check` を 1 行足す (短い id は「送る」と同じ)。どちらも無い・報告が無い・読めないときは何も足さない。終了コードは変えない。
+`changes` `settle` (失敗したときも) `wait` (届いて終わる・タイムアウトで終わるとき) の出力の最後に、まだ言っていない警告 (下の「行を消したときの警告」) をそのまま 1 件 1 行で足し、報告に誤りがあれば `report.md has N problem(s). Run: pitboard -s <短い id> check` を 1 行足す (短い id は「送る」と同じ)。どちらも無い・報告が無い・読めないときは何も足さない。終了コードは変えない。
 
 壊れた報告は人に届かない: report.md に誤り (`check` が終了コード 1 にするもの。行を消したときの警告は数えない) があるあいだ、viewer とブラウザは最後に読んだ誤りの無い版を出し続け、報告の頭に薄い 1 行 `AI が報告を直しています` (`page.MsgFixing`。お知らせではなく、黄でもない) を出す。誤りの無い版が来ればそれに替わり、1 行も消える。誤りの無い版をまだ読んでいない (誤りのある報告で開いた・最初の報告から誤りがある・空か消えた報告の次) ときは、誤りを出す。出している版の行への答え・隠す・読んだは、ほかの書き換えと同じく今の report.md の同じ行と比べる: 壊れた版でもその行が同じなら記録し、書き換わっていれば `報告が書き換わりました。もう一度押してください` で断る。AI は上の 1 行と `check` で知るので、受け取りを断るコマンドは無い。
 
@@ -537,53 +515,22 @@ AI が報告を書き直して、人がまだ用のある行を消したら、�
 - 同じ問いの答えを選び直したときは、最後のものだけ出す。前の版の `y` / `n` は出さない
 - コメントの紐づけ先の題 (書いたときの題といまの題) は 30 字で切る
 - コメント (と `edit thought`) の文に `[Image #N]` が残っていて画像ファイルがあれば、その下に `  image N: <絶対パス>` を 1 行ずつ (同じ番号は 1 回)
-- `wait` と hook の出力も同じ
+- `wait` の出力も同じ
 - `retract ` `edit thought ` `unretract ` で始まる行か、` → now` を含む行があれば、最後に `(what these lines mean: pitboard help changes)` を 1 行足す (-h はそれらを詳しく書かないので、読むべき話題へ導く)
 
 `hide` は、人がその行をもう見なくてよいと判断した印。対応は要らない。報告を書き直すついでにその行を落としてよい (`-h` にも書く)。
 
 ### wait
 
-端末に依存しない「送る」: AI のほうが待つ。Claude Code では Stop hook (下の「hook」) が待つので、AI は何も動かさない。hook を入れていないときは、AI が止まる前に `pitboard -s SESSION wait` をバックグラウンドで動かす (Claude Code なら Bash の run_in_background)。人が `s` を押すとこのコマンドが終わり、AI が起こされる。
+radio で動かせない AI のための「送る」: AI のほうが待つ。AI が止まる前に `pitboard -s SESSION wait` をバックグラウンドで動かす (Claude Code なら Bash の run_in_background)。人が `s` を押すとこのコマンドが終わり、AI が起こされる。
 
 - まだ届けていない `send` があれば (いちばん新しい `send` > `seen`)、すぐに `changes` と同じ出力をして終わる (`seen` も進める)
-- 無ければ、0.3 秒ごとに events.jsonl の大きさと更新時刻を見て、変わったときだけ読む。届けていない `send` があれば `changes` と同じ出力をして終了コード 0 (hook が先に届けたら、また待つ)
+- 無ければ、0.3 秒ごとに events.jsonl の大きさと更新時刻を見て、変わったときだけ読む。届けていない `send` があれば `changes` と同じ出力をして終了コード 0 (`changes` が先に届けたら、また待つ)
 - `--timeout` (既定は無し。例 `30m`、`--timeout=30m` も可) を過ぎたら、何も出さず終了コード 0。SIGINT / SIGTERM でも何も出さず終了コード 0
 - 待っている間は `.pitboard/<session>/waiting` に自分の pid と開始時刻 (`ps -o lstart=`。取れなければ pid だけ) を書き (`O_EXCL` で作る)、終わるときに (自分の pid のままなら) 消す。プロセスがもういない pid、開始時刻が違う pid (別のプロセスに使い回された) は無いものとして扱い、上書きする。viewer の見直しで `ps` を呼ぶのは同じ pid につき 5 秒に 1 回まで
 - 同じセッションで 2 つめの `wait` が起動したら、古いほうに任せて `already waiting (pid N)` と出して終了コード 0
-- Stop hook が動いたセッション (`.pitboard/<session>/stophook` がある) では `wait` は要らないので、AI にそう伝える。`wait` の出力の最後に 1 行 `The Stop hook now waits for the person's sends: they arrive by themselves. Do not run 'wait' again in this session.` を足す (報告の誤りの行より後)
-  - `wait` が待っている間に hook が動いたとき (hook は黙って終わり、印だけ残す): 届いて終わるとき・タイムアウトで終わるときの出力の最後に足す。シグナルで終わるときは何も出さない
-  - 印がすでにあるときに起動した `wait` は待たない: 届けていない `send` があれば `changes` と同じ出力をし、その 1 行を出して、すぐ終了コード 0
-  - 印が無ければ `wait` は上のとおり。`changes` の出力には足さない
-- 届く道は hook、wait、端末への打ち込み。`s` が起こすのは待っているもの (Stop hook か wait) か打ち込み (上の「送る」)。`post-tool` の hook は `s` では起こさず、作業中に届ける
-
-### hook
-
-    pitboard hook session-start   セッションの始まり (SessionStart。resume・/clear・compact でも動く。id を AI のコマンドに渡す)
-    pitboard hook post-tool       ツール実行のあと (PostToolUse。AI の作業中に届ける)
-    pitboard hook stop            AI が止まったあと (Stop。`"asyncRewake": true` で入れる。人が送るまで待ち、AI を起こす)
-
-Claude Code ではこれが勧める届け方 (AI はコマンドを 1 つも動かさない)。設定は `pitboard help hooks`:
-
-    "SessionStart": [{ "hooks": [{ "type": "command", "command": "pitboard hook session-start" }] }],
-    "PostToolUse": [{ "hooks": [{ "type": "command", "command": "pitboard hook post-tool" }] }],
-    "Stop":        [{ "hooks": [{ "type": "command", "command": "pitboard hook stop", "asyncRewake": true, "timeout": 86400 }] }]
-
-- stdin に hook の JSON が来る。`session_id` と `cwd` を使う。`-s` `$PITBOARD_SESSION` と作業ディレクトリは見ない。stdin は 1 MiB までしか読まず、超えたら何もせず終了コード 0
-- ボードは `cwd` から親へさかのぼって探す (コマンドと同じ。AI が `cd` しても届く)。`session_id` そのものの名前か、その先頭 (8 字以上) の名前のボード。同じディレクトリでは id そのもの、次にいちばん長い先頭
-- **`session-start` 以外は、ボードが無いセッションでは何も出さず、何も作らず、終了コード 0** (`cwd` から上にボードが無い、stdin が JSON でない、`session_id` が無いか使えない文字、のどれでも)。hook は全セッションで走るので、使っていないセッションに一切影響しない
-- それがあっても、読めない・書けないときは何も出さず終了コード 0 (毎回エラーを出すとセッションが使いづらくなる)。events.jsonl がまだ無ければ作らない
-- 文面は `pitboard (the person acted on the board):` の 1 行、`changes` の行、最後に `Settle each thought with "pitboard -s <ボードの短い名前> settle N [--doing|--hold|--done] TEXT" (several: --STATE N TEXT --STATE N TEXT ...) once you know what to do with it.`
-- `session-start`: `$CLAUDE_ENV_FILE` (Claude Code が渡す、以後の Bash コマンドの前に読み込まれるファイル) に `export PITBOARD_SESSION=<session_id の先頭 8 字>` を 1 行追記する (Go でファイルを追記で開いて書く。シェルの `echo ... >> "$CLAUDE_ENV_FILE"` と同じ)。ほかの hook が書いた行は残す。AI は `-s` なしで自分のボードに着き、`pitboard path` は先頭 8 字の名前でボードを作る (ほかの hook は id 全体からその名前を探す)。パスやコマンドに出る id を短く保つため、id 全体にはしない。ボードが無くても書く (ボードを作る前に要るため)。`$CLAUDE_ENV_FILE` が無い、subagent の中、`session_id` が使えない文字のときは何もしない。出力は無い
-- `post-tool`: `changes` と同じく、まだ届けていない人の操作を届け、届けた位置を覚える。出力は stdout に `{"hookSpecificOutput":{"hookEventName":"PostToolUse","additionalContext":"..."}}`。届けるものが無ければ何も出さず終了コード 0
-- `stop`: `asyncRewake` の hook は AI が止まったあとも裏で動き続け、終了コード 2 で終わると Claude Code が AI を起こして標準エラーの文を読ませる (終了コード 0 なら何も起きない)
-  - AI の対応が要るもの (`hide` / `unhide` 以外) がすでに送られていて届けていなければ、すぐ届ける。無ければ `wait` と同じに待ち (同じ `waiting` ファイル、同じ `AI 待機中`、同じ見張り方)、次に送られたら届ける
-  - 届ける: 文面を標準エラーに出し、終了コード 2 (stdout には何も出さない。pitboard 自身のエラーの行も出さない)。届けた位置を覚える
-  - 送られたものが `hide` / `unhide` だけのときは起こさず、待ち続ける (次に届けるものと一緒に届く)
-  - 同じセッションでほかの `wait` か hook がすでに待っていれば、任せて、何も出さず終了コード 0
-  - SIGINT / SIGTERM / SIGHUP では何も出さず終了コード 0 (`waiting` を消す)。Claude Code は設定の `timeout` 秒で hook を終わらせる (既定は短すぎるので 86400 を書く)。そのあとは、チャットに何か書かれるか AI が次に止まったときに、また待ち始める
-  - `stop_hook_active` は見ない
-  - ボードのあるセッションで起動するたびに、印 `.pitboard/<session>/stophook` (空のファイル) を書く: このセッションには Stop hook が入っている。`wait` がこれを見て、もう要らないと AI に伝える (上の「wait」)。印は消さない
+- 待っている間に radio が打ち込んだら (届いたものとして記録された)、`The person's send was delivered another way (typed into this chat); nothing more to read here.` だけを出して終了コード 0 (AI の turn を終わらせ、打ち込まれた発言を AI に渡すため)
+- 届く道は radio の打ち込みと wait (と AI が自分で呼ぶ `changes`)。`s` が起こすのは radio か待っている wait (上の「送る」)
 
 ### 組み込み skill
 
@@ -592,9 +539,9 @@ skill は薄くする (道具を更新しても skill が古くならないよ�
 入れ方は `gh skill install qawatake/pitboard pitboard`、または `pitboard --skill > ~/.claude/skills/pitboard/SKILL.md`。
 
 使い方は全部バイナリに置き、毎回要る分と要るときだけの分に分ける (毎回読む量を小さくするため。skill の progressive disclosure と同じ考え)。
-- `pitboard -h` (毎回全部読む): 目次、何のための道具か、始め方 (セッション id の取り方、`path`、viewer を横に開いてもらう)、報告の書き方の要点と例、作法、`changes` の読み方の要点、コメントは必ず `settle` する、送る (止まる前に wait、`s` で打ち込まれる文と、そのときにすること)。最後に話題の一覧。細部 (属性の全部、例外、エラーの詳しい意味、例の重複) は話題に置き、-h にはその話題の名前を一言だけ残す。-h は 15000 バイトまで (テスト `TestHelpIsThinAndEndsWithTopics`)。書き足すときは、そのぶん細部を話題へ移して上限を保つ
-- `pitboard help TOPIC` (要るときだけ): 上の「コマンド」の format / changes / send / hooks / browser / ime
-- 道具の出力が話題へ導く: `check` は誤りを出したあと `(every part, attribute and text rule: pitboard help format)` を 1 行足す。`changes` / `wait` / hook は上の「`changes` の出力」のとおり `pitboard help changes` を指す
+- `pitboard -h` (毎回全部読む): 目次、何のための道具か、始め方 (セッション id の取り方、`path`、viewer を横に開いてもらう)、報告の書き方の要点と例、作法、`changes` の読み方の要点、コメントは必ず `settle` する、送る (radio の中なら `link`、そうでなければ止まる前に wait、`s` で打ち込まれる文と、そのときにすること)。最後に話題の一覧。細部 (属性の全部、例外、エラーの詳しい意味、例の重複) は話題に置き、-h にはその話題の名前を一言だけ残す。-h は 15000 バイトまで (テスト `TestHelpIsThinAndEndsWithTopics`)。書き足すときは、そのぶん細部を話題へ移して上限を保つ
+- `pitboard help TOPIC` (要るときだけ): 上の「コマンド」の format / changes / send / browser / ime
+- 道具の出力が話題へ導く: `check` は誤りを出したあと `(every part, attribute and text rule: pitboard help format)` を 1 行足す。`changes` / `wait` は上の「`changes` の出力」のとおり `pitboard help changes` を指す
 
 AI の作法 (報告の書き方の勧め、返事の置き場所、`settle` の仕方など) の正は `-h` の "Manners"。ここには書かない。
 

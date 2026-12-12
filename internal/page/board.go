@@ -22,9 +22,6 @@ type Board struct {
 	Unsent int  // what the person has not sent yet, as they see it (PendingCount)
 	Unread int  // what was sent and the AI has not read yet
 	Waiter bool // a 'pitboard wait' is waiting: sending reaches the AI
-	// Browser: the board is shown in a browser (pitboard serve), not in
-	// the terminal viewer. Sending then never types through ghostty.
-	Browser bool
 	// SentAt is when the person last sent (zero: never).
 	SentAt time.Time
 	// SentThoughts is the numbers of the thoughts the latest send carried

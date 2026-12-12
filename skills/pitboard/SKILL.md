@@ -13,14 +13,13 @@ What only some situations need is in `pitboard help TOPIC`; read the topic when 
 | When | Read |
 |---|---|
 | `check` reports a problem, or you need an attribute, color or text rule `-h` does not give | `pitboard help format` |
-| `changes`, `wait` or a hook brings a retract, edit or unretract line, or a title with "→ now" | `pitboard help changes` |
-| `wait` or sending does not behave as `-h` says, or the person asks how a send wakes you (PITBOARD_SEND: ghostty, rex, herdr, tmux) | `pitboard help send` |
-| the person asks to install the Claude Code hooks | `pitboard help hooks` |
+| `changes` or `wait` brings a retract, edit or unretract line, or a title with "→ now" | `pitboard help changes` |
+| `wait` or sending does not behave as `-h` says, or the person asks how a send wakes you (pitboard radio, wait) | `pitboard help send` |
 | the person would rather see the board in a browser | `pitboard help browser` |
 | keys typed after a Japanese comment are composed by the input method | `pitboard help ime` |
 
 In short: the person answers on the board and then sends it all at once.
-With the Claude Code hooks it reaches you by itself; you cannot tell beforehand, so before you stop, run `pitboard -s SESSION wait` in the background (it ends with what was sent, and you are woken) until its output tells you the Stop hook waits instead.
+Inside `pitboard radio` ($PITBOARD_RADIO is set) it is typed into your chat by itself once you have run `pitboard link`; otherwise, before you stop, run `pitboard -s SESSION wait` in the background (it ends with what was sent, and you are woken).
 When a line starting with "pitboard:" arrives in the chat instead, run the command it gives.
 Settle every thought (the board calls them comments), with `--doing` / `--hold` while it is not done.
 A report that fails `check` is not shown to the person (they keep seeing the last good one), so fix what `check`, `wait` and `changes` report.

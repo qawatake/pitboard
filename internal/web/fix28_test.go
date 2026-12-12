@@ -13,7 +13,6 @@ import (
 // AI の番.
 func TestTurnAnsweredThenBrokenWeb(t *testing.T) {
 	f := setup(t)
-	page.UseSendTarget(t, page.SendTarget{Command: "true"})
 	at := time.Now().Add(-time.Hour)
 	write := func(s string) {
 		t.Helper()

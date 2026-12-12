@@ -13,15 +13,9 @@ import (
 	"time"
 
 	"github.com/qawatake/pitboard/internal/board"
+	"github.com/qawatake/pitboard/internal/radio"
 	"github.com/qawatake/pitboard/internal/report"
 	"github.com/qawatake/pitboard/internal/viewer"
-)
-
-// hookStdin is where `pitboard hook` reads the hook's JSON, and hookStderr
-// where the stop hook writes what wakes the AI (tests replace them).
-var (
-	hookStdin  io.Reader = os.Stdin
-	hookStderr io.Writer = os.Stderr
 )
 
 func main() {
@@ -105,7 +99,7 @@ func settleArgs(args []string) ([]board.Settlement, error) {
 }
 
 // exitError ends the program with a code, its message already printed
-// (check: 1 when the report has problems; hook stop: 2 to wake the AI).
+// (check: 1 when the report has problems).
 type exitError int
 
 func (e exitError) Error() string { return "exit " + strconv.Itoa(int(e)) }
@@ -143,16 +137,24 @@ func run(args []string, out io.Writer) error {
 		}
 	}
 	if len(args) > 0 && args[0] == "hook" {
-		// The session and directory come from the hook's input, never from
-		// -s, $PITBOARD_SESSION or the working directory.
-		if len(args) != 2 {
-			return errors.New("usage: pitboard hook session-start|post-tool|stop (reads the hook's JSON on stdin)")
+		// The Claude Code hooks are gone (pitboard radio and wait deliver
+		// now). Settings that still run them get nothing and no error.
+		return nil
+	}
+	if len(args) > 0 && args[0] == "radio" {
+		// Everything after "--" (or after radio) is the AI's command line.
+		argv := args[1:]
+		if len(argv) > 0 && argv[0] == "--" {
+			argv = argv[1:]
 		}
-		// The stop hook waits; a signal ends it quietly (Claude Code ends
-		// it at the hook's timeout), leaving no waiting file.
-		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)
-		defer stop()
-		return hook(ctx, args[1], hookStdin, out, hookStderr)
+		code, err := radio.Run(argv, os.Stderr)
+		if err != nil {
+			return err
+		}
+		if code != 0 {
+			return exitError(code)
+		}
+		return nil
 	}
 	if len(args) > 0 {
 		if s, n, ok := sflag(args[1:]); ok {
@@ -215,6 +217,9 @@ func run(args []string, out io.Writer) error {
 			return err
 		}
 		fmt.Fprintln(out, st.ReportPath())
+		noteLink(st, os.Stderr)
+	case "link":
+		return runLink(st, args, out)
 	case "changes":
 		lines, err := st.Changes()
 		if err != nil {
@@ -274,6 +279,34 @@ func run(args []string, out io.Writer) error {
 		return fmt.Errorf("unknown command %q (see pitboard -h)", cmd)
 	}
 	return nil
+}
+
+// runLink is 'pitboard link': run by the AI inside 'pitboard radio', it
+// links its board to that radio, so that what the person sends on the
+// board is typed into this AI's chat as their message.
+func runLink(st *board.Store, args []string, out io.Writer) error {
+	if len(args) != 0 {
+		return errors.New("usage: pitboard -s SESSION link (run it inside pitboard radio)")
+	}
+	sock := os.Getenv(radio.Env)
+	if sock == "" {
+		return errors.New("link: not inside pitboard radio ($" + radio.Env + " is not set). The person starts the AI with: pitboard radio -- COMMAND")
+	}
+	if err := radio.Link(sock, st.Dir); err != nil {
+		return fmt.Errorf("link: %w", err)
+	}
+	fmt.Fprintln(out, "linked")
+	return nil
+}
+
+// noteLink tells the AI, after 'path', that it runs inside a radio its
+// board is not linked to yet.
+func noteLink(st *board.Store, out io.Writer) {
+	sock := os.Getenv(radio.Env)
+	if sock == "" || radio.Socket(st.Dir) == sock {
+		return
+	}
+	fmt.Fprintf(out, "not linked to pitboard radio yet: pitboard -s %s link\n", st.Session)
 }
 
 // runWait is 'pitboard wait [--timeout DURATION]'.

@@ -41,20 +41,18 @@ func wantLines(t *testing.T, got string, want ...string) {
 func TestHelpMentionsEveryCommand(t *testing.T) {
 	s := newSandbox(t)
 	out := s.mustRun("-h")
-	for _, cmd := range []string{"view", "serve", "path", "changes", "settle", "open", "check", "wait", "hook", "help", "--skill", "-h",
-		"post-tool", "A layout to start from", "Manners", "Topics (pitboard help TOPIC):"} {
+	for _, cmd := range []string{"view", "serve", "path", "changes", "settle", "open", "check", "wait", "radio", "link", "help", "--skill", "-h",
+		"A layout to start from", "Manners", "Topics (pitboard help TOPIC):"} {
 		if !strings.Contains(out, cmd) {
 			t.Errorf("-h does not mention %q", cmd)
 		}
 	}
-	if !strings.Contains(s.mustRun("help", "hooks"), `"asyncRewake": true, "timeout": 86400`) {
-		t.Error("help hooks lacks the Stop hook's settings")
-	}
-	if send := s.mustRun("help", "send"); !strings.Contains(send, stopHookNote) || !strings.Contains(send, "PITBOARD_SEND") {
+	if send := s.mustRun("help", "send"); !strings.Contains(send, "pitboard radio -- claude") || !strings.Contains(send, "already waiting (pid N)") {
 		t.Errorf("help send:\n%s", send)
 	}
-	// What is gone: the prompt-submit hook, and 'wait' as the cheapest way.
-	for _, w := range []string{"prompt-submit", "UserPromptSubmit", "cheapest"} {
+	// What is gone: the Claude Code hooks, PITBOARD_SEND, and 'wait' as the
+	// cheapest way.
+	for _, w := range []string{"pitboard hook", "PITBOARD_SEND", "prompt-submit", "UserPromptSubmit", "cheapest"} {
 		if strings.Contains(out, w) {
 			t.Errorf("-h still says %q", w)
 		}

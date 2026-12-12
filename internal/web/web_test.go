@@ -55,7 +55,6 @@ func setup(t *testing.T) *fixture { t.Helper(); return setupWith(t, src) }
 
 func setupWith(t *testing.T, src string) *fixture {
 	t.Helper()
-	page.UseSendTarget(t, page.SendTarget{})
 	base := t.TempDir()
 	st := board.Open(base, "sess1234")
 	if err := os.MkdirAll(st.Dir, 0o755); err != nil {
@@ -395,12 +394,12 @@ func TestActRoundTrips(t *testing.T) {
 	if ops := f.ops(); ops[len(ops)-1] != "undo" {
 		t.Errorf("ops %v", ops)
 	}
-	// send: marks what is unsent as sent ($PITBOARD_SEND is a no-op here).
-	page.UseSendTarget(t, page.SendTarget{Command: "true"})
+	// send: marks what is unsent as sent (no radio and no 'wait' here: the
+	// person is asked to tell the AI).
 	resp := f.req("POST", "/api/send", struct{}{}, nil)
 	var sr Result
 	json.NewDecoder(resp.Body).Decode(&sr)
-	if !sr.OK || sr.Message != "送りました" {
+	if !sr.OK || !strings.HasPrefix(sr.Message, "送りました。ただ AI が待っていないので") {
 		t.Errorf("send %+v", sr)
 	}
 	if p = f.page("tab1"); p.Unsent != 0 {

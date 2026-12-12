@@ -10,7 +10,6 @@ import (
 // Settling every thought the latest send carried gives the turn back,
 // without a rewrite; a send of answers alone waits for the rewrite.
 func TestTurnSettledSend(t *testing.T) {
-	UseSendTarget(t, SendTarget{Command: "true"})
 	b := open(t, src)
 	rewrite(t, b, time.Now().Add(-time.Hour))
 	b.Changed()

@@ -185,7 +185,6 @@ func TestHideAndUndo(t *testing.T) {
 
 // Comments: on a line (it is then read), edited, retracted, and sent.
 func TestCommentsAndSend(t *testing.T) {
-	UseSendTarget(t, SendTarget{Command: "true"})
 	b := open(t, src)
 	impl := find(b.Page(false).Things, "impl")
 	if _, err := b.Comment(impl.Target, "実装する", "まだ？ [Image #2]"); err != nil {
@@ -203,15 +202,21 @@ func TestCommentsAndSend(t *testing.T) {
 	if _, err := b.Edit(c.N, "まだですか"); err != nil {
 		t.Fatal(err)
 	}
-	if msg, err := b.Send(nil); err != nil || msg != "送りました" {
+	// No radio and no 'wait': recorded, and the person is asked to tell the AI.
+	if msg, err := b.Send(nil); err != nil || !strings.HasPrefix(msg, "送りました。ただ AI が待っていないので、チャットで一言伝えてください。\n") || !strings.Contains(msg, "pitboard radio -- COMMAND") {
 		t.Errorf("send: %q %v", msg, err)
 	}
 	if msg, _ := b.Send(nil); msg != "未送信のものはありません" {
 		t.Errorf("send again: %q", msg)
 	}
-	// Typed into the AI's chat, it counts as read.
-	if c := b.Page(false).Comments[0]; c.Text != "まだですか" || c.Word.Text != "既読" {
+	if c := b.Page(false).Comments[0]; c.Text != "まだですか" || c.Word.Text != "送信済" {
 		t.Errorf("sent comment %+v", c)
+	}
+	// Delivered by 'changes', it counts as read.
+	b.Store.Changes()
+	b.Load()
+	if c := b.Page(false).Comments[0]; c.Word.Text != "既読" {
+		t.Errorf("read comment %+v", c)
 	}
 	if msg, err := b.Retract(c.N); err != nil || msg != "取り消しました (u で戻す)" || len(b.Page(false).Comments) != 0 {
 		t.Errorf("retract: %q %v", msg, err)

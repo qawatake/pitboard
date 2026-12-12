@@ -544,7 +544,6 @@ func makeFixtures(t *testing.T) *Fixtures {
 	prevLocal := time.Local
 	time.Local = galleryNow.Location()
 	t.Cleanup(func() { time.Local = prevLocal })
-	page.UseSendTarget(t, page.SendTarget{Command: ""})
 	f := &Fixtures{Situations: map[string]*Situation{}, Locked: &OfferJSON{Locked: true, Message: page.MsgMoved}}
 	f.Enums = page.Enums()
 	f.Enums["mode"] = Modes

@@ -38,8 +38,7 @@ func ShortSession(st *Store) string {
 //	events.jsonl  written by the viewer (and `pitboard settle`), append-only
 //	seen          the last event number `pitboard changes` has delivered
 //	waiting       the pid of the process waiting for the person's send
-//	stophook      left by `pitboard hook stop`: the Stop hook is installed
-//	typed         the number of the latest send the viewer typed into the
+//	typed         the number of the latest send the radio typed into the
 //	              AI's chat (delivered so; see SendTyped)
 type Store struct {
 	Base    string // the directory holding .pitboard/; Door paths are relative to it
@@ -167,12 +166,12 @@ func FindSession(dir, given string, prefix bool) (base, name string, ok bool, er
 // characters of the id, and the help still offers them as a short -s).
 const minIDHead = IDHead
 
-// IDHead is how many characters of a session id name a board made from it
-// ('pitboard hook session-start' hands the AI that head).
+// IDHead is how many characters of a session id the help offers as a short
+// -s.
 const IDHead = 8
 
 // FindSessionByID looks for the board of the session whose whole id is
-// given (what Claude Code hands a hook), from dir upwards. A board is named
+// given ($CLAUDE_CODE_SESSION_ID, say), from dir upwards. A board is named
 // by the id itself or by a head of it, minIDHead characters or more; in one
 // directory the id itself wins, then the longest head. name is the board's
 // name. ok is false when there is no such board anywhere.

@@ -16,10 +16,9 @@ import (
 )
 
 // Waiting is sending that does not depend on the terminal: a process waits
-// for the person's send and its ending wakes the AI. It is the Stop hook
-// ('pitboard hook stop', started by Claude Code each time the AI stops), or
-// 'pitboard wait', which the AI runs in the background before it stops when
-// the hook is not installed. Either ends when the person sends from the
+// for the person's send and its ending wakes the AI. It is 'pitboard
+// wait', which the AI runs in the background before it stops when it does
+// not run inside pitboard radio. It ends when the person sends from the
 // board, with what 'changes' prints.
 //
 // While it waits, .pitboard/<session>/waiting holds its pid: the viewer
@@ -199,10 +198,6 @@ func (s *Store) Await(ctx context.Context, timeout time.Duration, started func()
 // Wait waits until the person sends, then prints what 'changes' prints (or,
 // when the send was typed into the AI's chat instead, only DeliveredNote). It
 // ends quietly at timeout (0: never) or when ctx is done (a signal).
-//
-// Once the Stop hook has run for this session (see MarkStopHook) the hook
-// does the waiting: Wait then never waits, and whatever it prints ends with
-// StopHookNote.
 func (s *Store) Wait(ctx context.Context, timeout time.Duration, out io.Writer) error {
 	deliver := func() error {
 		lines, err := s.Changes()
@@ -218,16 +213,6 @@ func (s *Store) Wait(ctx context.Context, timeout time.Duration, out io.Writer) 
 		s.NoteOpen(out)
 		return nil
 	}
-	if s.StopHook() {
-		if s.sentPending() {
-			if err := deliver(); err != nil {
-				return err
-			}
-		}
-		s.NoteProblems(out)
-		fmt.Fprintln(out, StopHookNote)
-		return nil
-	}
 	since := lastSend(s.Events())
 	typed := false
 	end, other, err := s.Await(ctx, timeout, func() {
@@ -235,7 +220,7 @@ func (s *Store) Wait(ctx context.Context, timeout time.Duration, out io.Writer) 
 		s.NoteReportProblems(errOut)
 	}, func() (bool, error) {
 		if !s.sentPending() {
-			// Sent, and typed into the AI's chat by the viewer. Ending lets
+			// Sent, and typed into the AI's chat by the radio. Ending lets
 			// the AI's turn end, so that the typed message is handed to it.
 			typed = s.TypedSince(since)
 			return typed, nil
@@ -256,10 +241,6 @@ func (s *Store) Wait(ctx context.Context, timeout time.Duration, out io.Writer) 
 	case WaitCancelled:
 		return nil
 	}
-	// The hook started while this was waiting (it left the waiting to us).
-	if s.StopHook() {
-		fmt.Fprintln(out, StopHookNote)
-	}
 	return nil
 }
 
@@ -267,23 +248,6 @@ func (s *Store) Wait(ctx context.Context, timeout time.Duration, out io.Writer) 
 // another way while it waited (typed into the AI's chat as the person's
 // message): there is nothing more for it to print.
 const DeliveredNote = "The person's send was delivered another way (typed into this chat); nothing more to read here."
-
-// StopHookNote is the line 'wait' ends its output with once the Stop hook
-// has run for the session.
-const StopHookNote = "The Stop hook now waits for the person's sends: they arrive by themselves. Do not run 'wait' again in this session."
-
-// StopHookPath is the marker 'pitboard hook stop' leaves: the Stop hook is
-// installed for this session, so 'wait' is not needed.
-func (s *Store) StopHookPath() string { return filepath.Join(s.Dir, "stophook") }
-
-// MarkStopHook records that the Stop hook ran for this session.
-func (s *Store) MarkStopHook() error { return os.WriteFile(s.StopHookPath(), nil, 0o644) }
-
-// StopHook says whether the Stop hook has run for this session.
-func (s *Store) StopHook() bool {
-	_, err := os.Stat(s.StopHookPath())
-	return err == nil
-}
 
 // ProcessStart is when process pid started, as ps(1) says it ("" when it
 // cannot be found): kept with a pid, it tells a reused pid apart.

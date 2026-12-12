@@ -13,7 +13,6 @@ import (
 // too.
 func TestTurnOnBrokenReportWeb(t *testing.T) {
 	f := setup(t)
-	page.UseSendTarget(t, page.SendTarget{Command: "true"})
 	past := time.Now().Add(-time.Hour)
 	os.Chtimes(f.st.ReportPath(), past, past)
 	b := page.Open(f.st)

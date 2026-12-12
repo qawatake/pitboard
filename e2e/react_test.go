@@ -662,7 +662,7 @@ func TestSend(t *testing.T) {
 		ss.waitRecords(t, "thought", 1)
 		v.Keys("s")
 		v.WaitFor("送りました。ただ AI が待っていないので、チャットで一言伝えてください。")
-		v.WaitFor("PITBOARD_SEND")
+		v.WaitFor("pitboard radio -- COMMAND")
 		ss.waitRecords(t, "send", 1)
 		v.WaitGone("未送信")
 		v.WaitFor("AI の番")
@@ -689,47 +689,6 @@ func TestSend(t *testing.T) {
 		// The AI read it: 既読 (on the comments screen).
 		v.Keys("l")
 		v.WaitFor("既読")
-	})
-
-	t.Run("through PITBOARD_SEND", func(t *testing.T) {
-		t.Parallel()
-		s := newSandbox(t)
-		out := filepath.Join(s.home, "sent.txt")
-		s.env["PITBOARD_SEND"] = `printf '%s|%s' "$PITBOARD_SESSION" "$PITBOARD_MESSAGE" > ` + out
-		ss := s.session("abcdef12345")
-		ss.write(reactReport)
-		v := ss.view(80, 24)
-		v.WaitFor("最初の項目")
-		v.Keys("m")
-		v.WaitFor("宛先なしのコメント")
-		v.Type("hi")
-		v.Keys("enter")
-		ss.waitRecords(t, "thought", 1)
-		v.Keys("s")
-		v.WaitFor("送りました")
-		got := pollFile(t, out, "the typed line", func(s string) bool { return s != "" })
-		if got != "abcdef12345|[board] thought 1: hi" {
-			t.Errorf("PITBOARD_SEND got %q", got)
-		}
-	})
-
-	t.Run("PITBOARD_SEND fails", func(t *testing.T) {
-		t.Parallel()
-		s := newSandbox(t)
-		s.env["PITBOARD_SEND"] = `echo "boom happened" >&2; exit 3`
-		ss := s.session("abcdef12345")
-		ss.write(reactReport)
-		v := ss.view(120, 24)
-		v.WaitFor("最初の項目")
-		v.Keys("m")
-		v.WaitFor("宛先なしのコメント")
-		v.Type("hi")
-		v.Keys("enter")
-		ss.waitRecords(t, "thought", 1)
-		v.Keys("s")
-		v.WaitFor("送りました。ただ AI を起こせなかったので、チャットで一言伝えてください。", "送れませんでした: ", "boom happened")
-		// The send is recorded anyway.
-		ss.waitRecords(t, "send", 1)
 	})
 }
 
