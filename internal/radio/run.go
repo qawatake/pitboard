@@ -37,10 +37,6 @@ const Supported = true
 // paste.
 var pasteGap = 80 * time.Millisecond
 
-// settle is how long after the person empties the input box (Enter) a held
-// send waits: the AI takes the person's own message first.
-var settle = 700 * time.Millisecond
-
 // Run runs argv (the AI) in a pseudo-terminal and delivers what is sent on
 // the boards linked to it, until the AI ends. It gives the AI's exit code.
 func Run(argv []string, stderr io.Writer) (int, error) {
@@ -86,8 +82,7 @@ func Run(argv []string, stderr io.Writer) (int, error) {
 
 	r := &term{master: master}
 	child := cmd.Process.Pid
-	st := newStation(r.typeIn, r.busy, func(c net.Conn) peer { return peerOf(c, child, slaveName) })
-	r.retry = st.retry
+	st := newStation(r.typeIn, func(c net.Conn) peer { return peerOf(c, child, slaveName) })
 	go st.serve(ln)
 
 	sigs := make(chan os.Signal, 4)
@@ -134,41 +129,21 @@ func Run(argv []string, stderr io.Writer) (int, error) {
 // term is the AI's terminal as the radio holds it.
 type term struct {
 	master *os.File
-	retry  func()
 
 	wmu sync.Mutex // one writer at a time: the person's keys or the board's line
 
 	mu        sync.Mutex
-	draft     draft
 	pasteMode bool // the AI asked for bracketed paste
 	tail      []byte
-	timer     *time.Timer
 	echo      *bytes.Buffer // the AI's output since typeIn pasted, while it looks for its echo
 }
 
-func (t *term) busy() bool {
-	t.mu.Lock()
-	defer t.mu.Unlock()
-	return t.draft.busy()
-}
-
-// input passes the person's keys to the AI, following their draft.
+// input passes the person's keys to the AI.
 func (t *term) input(r io.Reader) {
 	buf := make([]byte, 4096)
 	for {
 		n, err := r.Read(buf)
 		if n > 0 {
-			t.mu.Lock()
-			was := t.draft.busy()
-			t.draft.feed(buf[:n])
-			freed := was && !t.draft.busy()
-			if freed {
-				if t.timer != nil {
-					t.timer.Stop()
-				}
-				t.timer = time.AfterFunc(settle, t.retry)
-			}
-			t.mu.Unlock()
 			t.wmu.Lock()
 			t.master.Write(buf[:n])
 			t.wmu.Unlock()
@@ -222,13 +197,9 @@ func (t *term) typeIn(msg string) error {
 		t.echo = nil
 		t.mu.Unlock()
 	}()
+	// Holding the writer: the person's keys cannot land inside the paste.
 	t.wmu.Lock()
 	defer t.wmu.Unlock()
-	// Checked again while holding the writer: the person's keys cannot
-	// land between this check and the paste.
-	if t.busy() {
-		return errBusy
-	}
 	text := printable(msg)
 	marks := echoMarks(text)
 	if paste {

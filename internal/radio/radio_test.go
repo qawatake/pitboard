@@ -10,60 +10,6 @@ import (
 	"github.com/qawatake/pitboard/internal/board"
 )
 
-func TestDraft(t *testing.T) {
-	for _, tc := range []struct {
-		in   string
-		busy bool
-	}{
-		{"", false},
-		{"abc", true},
-		{"abc\r", false},
-		{"ab\x7f\x7f", false},
-		{"ab\x03", false},
-		{"ab\x15", false},
-		{"\x1b[C\x1b[D", false}, // arrows
-		{"\x1bOA", false},       // arrow, application mode
-		{"\x1b]11;rgb:0000/0000/0000\x1b\\", false}, // a terminal's answer (OSC)
-		{"\x1b]11;rgb:0000/0000/0000\x07", false},
-		{"\x1b[?1u", false},                      // kitty flags answer
-		{"\x1b[200~hello\rworld\x1b[201~", true}, // a paste with a newline
-		{"x\x1b[99;5u", false},                   // ctrl+c, kitty protocol
-		{"x\x1b[13u", false},                     // enter, kitty protocol
-		{"あ", true},
-		{"あ\x7f", false},
-	} {
-		var d draft
-		d.feed([]byte(tc.in))
-		if d.busy() != tc.busy {
-			t.Errorf("%q: busy %v, want %v", tc.in, d.busy(), tc.busy)
-		}
-	}
-}
-
-func TestDraftKeys(t *testing.T) {
-	for _, tc := range []struct {
-		reads []string
-		busy  bool
-	}{
-		// A lone Esc (interrupting the AI), then typing: typing counts.
-		{[]string{"\x1b", "P", "lease"}, true},
-		{[]string{"\x1b", "Please\r"}, false},
-		// Esc Esc empties the box.
-		{[]string{"abc", "\x1b", "\x1b"}, false},
-		// ↑ may recall an earlier message.
-		{[]string{"\x1b[A"}, true},
-		{[]string{"\x1b[A", "\r"}, false},
-	} {
-		var d draft
-		for _, r := range tc.reads {
-			d.feed([]byte(r))
-		}
-		if d.busy() != tc.busy {
-			t.Errorf("%q: busy %v, want %v", tc.reads, d.busy(), tc.busy)
-		}
-	}
-}
-
 // newBoard makes a board with one thought, not sent yet.
 func newBoard(t *testing.T) *board.Store {
 	t.Helper()
@@ -88,9 +34,8 @@ func TestLinkAndDeliver(t *testing.T) {
 	}
 	defer ln.Close()
 	var typed []string
-	busy := false
 	from := peer{inside: true}
-	s := newStation(func(m string) error { typed = append(typed, m); return nil }, func() bool { return busy }, func(net.Conn) peer { return from })
+	s := newStation(func(m string) error { typed = append(typed, m); return nil }, func(net.Conn) peer { return from })
 	go s.serve(ln)
 
 	// Not linked yet: no radio to deliver through.
@@ -106,15 +51,9 @@ func TestLinkAndDeliver(t *testing.T) {
 	}
 	from = peer{}
 
-	busy = true
-	if r, err := Deliver(st.Dir); err != nil || r != ReplyHeld {
-		t.Fatalf("with a draft: %q %v, want held", r, err)
+	if r, err := Deliver(st.Dir); err != nil || r != ReplyOK {
+		t.Fatalf("deliver: %q %v", r, err)
 	}
-	if len(typed) != 0 {
-		t.Fatalf("typed while the person had a draft: %q", typed)
-	}
-	busy = false
-	s.retry()
 	if len(typed) != 1 || !strings.HasPrefix(typed[0], "[board]") || !strings.Contains(typed[0], "hello") {
 		t.Fatalf("typed %q", typed)
 	}
@@ -137,7 +76,7 @@ func TestUnlinkedBoardRefused(t *testing.T) {
 	defer ln.Close()
 	typed := 0
 	from := peer{inside: true}
-	s := newStation(func(string) error { typed++; return nil }, func() bool { return false }, func(net.Conn) peer { return from })
+	s := newStation(func(string) error { typed++; return nil }, func(net.Conn) peer { return from })
 	go s.serve(ln)
 	if err := Link(sock, st.Dir); err != nil {
 		t.Fatal(err)
@@ -167,7 +106,7 @@ func shortTemp(t *testing.T) string {
 
 func TestLinkRules(t *testing.T) {
 	a, b := newBoard(t), newBoard(t)
-	s := newStation(func(string) error { return nil }, func() bool { return false }, nil)
+	s := newStation(func(string) error { return nil }, nil)
 	if r := s.handle("link "+a.Dir, peer{}); !strings.HasPrefix(r, ReplyError) {
 		t.Errorf("link from outside the AI: %q", r)
 	}
@@ -200,7 +139,7 @@ func TestStaleLinkForgotten(t *testing.T) {
 
 func TestRefusedLeavesUnsent(t *testing.T) {
 	st := newBoard(t)
-	s := newStation(func(string) error { return errNotTaken }, func() bool { return false }, nil)
+	s := newStation(func(string) error { return errNotTaken }, nil)
 	s.handle("link "+st.Dir, peer{inside: true})
 	if r := s.handle("deliver "+canonical(st.Dir), peer{}); r != ReplyRefused {
 		t.Fatalf("deliver: %q", r)
@@ -210,49 +149,19 @@ func TestRefusedLeavesUnsent(t *testing.T) {
 	}
 }
 
-func TestDraftNewlines(t *testing.T) {
-	for _, tc := range []struct {
-		in   string
-		busy bool
-	}{
-		{"fix\n", true},   // ctrl+j: a new line, still a draft
-		{"fix\\\r", true}, // backslash, Enter: a new line
-		{"fix\\\rmore\r", false},
-		{"\x1b[200~a\\\x1b[201~\r", false}, // a pasted backslash does not hold the Enter
-	} {
-		var d draft
-		d.feed([]byte(tc.in))
-		if d.busy() != tc.busy {
-			t.Errorf("%q: busy %v, want %v", tc.in, d.busy(), tc.busy)
-		}
-	}
-}
-
 func TestUnknownSenderCannotDeliver(t *testing.T) {
 	st := newBoard(t)
 	typed := 0
-	s := newStation(func(string) error { typed++; return nil }, func() bool { return false }, nil)
+	s := newStation(func(string) error { typed++; return nil }, nil)
 	s.handle("link "+st.Dir, peer{inside: true})
 	if r := s.handle("deliver "+canonical(st.Dir), peer{unknown: true}); !strings.HasPrefix(r, ReplyError) || typed != 0 {
 		t.Fatalf("unknown sender: %q, typed %d", r, typed)
 	}
 }
 
-func TestBusyAtPasteIsHeld(t *testing.T) {
-	st := newBoard(t)
-	s := newStation(func(string) error { return errBusy }, func() bool { return false }, nil)
-	s.handle("link "+st.Dir, peer{inside: true})
-	if r := s.handle("deliver "+canonical(st.Dir), peer{}); r != ReplyHeld || !s.pending {
-		t.Fatalf("busy at paste: %q pending %v", r, s.pending)
-	}
-	if st.LastSend() != 0 {
-		t.Error("recorded a send that was not typed")
-	}
-}
-
 func TestNothingLeftUnsentIsMarkedSent(t *testing.T) {
 	st := newBoard(t)
-	s := newStation(func(string) error { return nil }, func() bool { return false }, nil)
+	s := newStation(func(string) error { return nil }, nil)
 	s.handle("link "+st.Dir, peer{inside: true})
 	s.handle("deliver "+canonical(st.Dir), peer{}) // sends the thought
 	// An answer and its undo: nothing to deliver, yet unsent.
@@ -269,7 +178,7 @@ func TestNothingLeftUnsentIsMarkedSent(t *testing.T) {
 
 func TestFailedLinkChangesNothing(t *testing.T) {
 	a := newBoard(t)
-	s := newStation(func(string) error { return nil }, func() bool { return false }, func(net.Conn) peer { return peer{inside: true} })
+	s := newStation(func(string) error { return nil }, func(net.Conn) peer { return peer{inside: true} })
 	sock := filepath.Join(shortTemp(t), "r.sock")
 	ln, err := net.Listen("unix", sock)
 	if err != nil {

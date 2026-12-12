@@ -587,12 +587,11 @@ what the person does after it waits for the next send. How you are woken:
 
      {deliveredNote}
 
-   The radio types only into a free input box: while the person has a
-   draft half-typed there, the send waits and is typed once the box is
-   empty again. It presses Enter only once the text shows in your input
-   box: with a selection dialog or a menu open, the text is not taken,
-   Enter is not pressed, and the send stays unsent for the person to send
-   again with s. The text is one line because Claude Code shows a paste of
+   The radio types at once, whatever is in your input box: a draft the
+   person left half-typed there is sent with it, joined to it. It presses
+   Enter only once the text shows in your input box: with a
+   selection dialog or a menu open, the text is not taken, Enter is not
+   pressed, and the send stays unsent for the person to send again with s. The text is one line because Claude Code shows a paste of
    4 lines or more as pasted content, which the AI may not take as the
    person's own words. A send longer than about 700 characters reaches it
    so too: keep approvals short.
