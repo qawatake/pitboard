@@ -167,6 +167,12 @@ func TestSpawnAndAttach(t *testing.T) {
 	v.Type("hello\r")
 	v.WaitFor("received-hello", "23 90")
 	v.WaitBottom("Ctrl+T  切り離す")
+	before := len(v.Raw())
+	v.Type("more\r")
+	v.WaitFor("received-more")
+	if update := v.Raw()[before:]; strings.Contains(update, "\x1b[2J") || strings.Contains(update, "received-hello") || !strings.Contains(update, "\x1b[?2026l") {
+		t.Fatalf("unexpected repaint: %q", update)
+	}
 	v.Keys("ctrl+t")
 	if v.WaitExit() != 0 {
 		t.Fatal("detach failed")

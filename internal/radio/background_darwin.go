@@ -495,36 +495,3 @@ func detachHint(cols, rows int) string {
 	}
 	return fmt.Sprintf("\x1b[%d;1H\x1b[2m%s\x1b[0m\x1b[H", rows, label)
 }
-
-// The client owns the last row. Put the hint immediately after the clear
-// in each frame, including frames from radios started before this change.
-// The socket can split the clear sequence between reads.
-func drawAttached(out io.Writer, r io.Reader, footer *atomic.Pointer[string]) error {
-	const clear = "\x1b[2J"
-	buf := make([]byte, 32*1024)
-	held := 0
-	for {
-		n, err := r.Read(buf[held:])
-		data := buf[:held+n]
-		held = 0
-		if err == nil {
-			for size := len(clear) - 1; size > 0; size-- {
-				if bytes.HasSuffix(data, []byte(clear[:size])) {
-					held = size
-					break
-				}
-			}
-		}
-		frame := bytes.ReplaceAll(data[:len(data)-held], []byte(clear), []byte(clear+*footer.Load()))
-		if _, writeErr := out.Write(frame); writeErr != nil {
-			return writeErr
-		}
-		copy(buf, data[len(data)-held:])
-		if err == io.EOF {
-			return nil
-		}
-		if err != nil {
-			return err
-		}
-	}
-}
