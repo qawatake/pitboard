@@ -26,6 +26,7 @@ type helpTopic struct {
 var topics = []helpTopic{
 	{"format", "every part and attribute, colors, ids, text rules; read when check reports a problem", formatText},
 	{"changes", "every line 'changes' prints (retract, edit, \"→ now:\"), \"AI の番\"; read when one arrives", changesText},
+	{"rows", "show, set, new, ask, rm in full: every flag, the marks they put, where a row goes; read when you first change or read a row with them", rowsText},
 	{"send", "pitboard radio and wait in detail; read when a send does not reach you or the person asks how it does", sendText},
 	{"browser", "pitboard serve; read when the person would rather see the board in a browser", browserText},
 	{"ime", "PITBOARD_IME_OFF; read when the person's input method composes the viewer's keys after a comment", imeText},
@@ -82,6 +83,12 @@ Usage:
   pitboard -s SESSION settle N [--doing|--hold|--done] TEXT
                                    set thought N's state and what you did with it
                                    (several: --STATE N TEXT --STATE N TEXT ...)
+  pitboard -s SESSION show [ID|SECTION]
+                                   the board one row a line (id [state] title; ● unread,
+                                   ? awaiting), or one row or Section as written
+  pitboard -s SESSION set ID [TITLE] [NAME=VALUE ...] [--add LINE] [--in SECTION | --before ID | --after ID]
+                                   change one row; also new ID TITLE ..., ask ID QUESTION
+                                   a=OPTION b=OPTION ..., rm ID... (pitboard help rows)
   pitboard -s SESSION unread       list the board's unread marks and Asks awaiting a response
   pitboard -s SESSION open         list the thoughts still --doing or --hold (nothing if none)
   pitboard -s SESSION wait [--timeout DURATION]
@@ -236,10 +243,11 @@ Manners:
   - When "hide" arrives for a line, drop it unless you still use it
     yourself; always drop an answer the person hid. On "warning: row ...
     was removed but ...", put it back if removing it was wrong.
-  - Edit report.md with the Edit tool, its old_string unique: include the
-    row's id (<Item id="x"). A bare close tag (</Item>, </Fold>) or an
-    Option line (<Option key="a">, repeated in every Ask) matches many
-    places. Run 'pitboard check' after every rewrite.
+  - Change a row with set, new, ask or rm, and read one with show, not
+    the whole file (pitboard help rows): they check the report, write
+    nothing that fails, and mark what they change (-q: a progress line).
+    For a larger rewrite use the Edit tool, its old_string holding the
+    row's id (<Item id="x"), then run 'pitboard check'.
   - A report that fails check is not shown (the person sees the last one
     that passed); it is your turn until you fix it. Meanwhile 'changes',
     'settle' and 'wait' end with "report.md has N problem(s).
@@ -291,6 +299,72 @@ Send:
      background (Bash with run_in_background); it ends with what was sent
      and wakes you.
   Details: pitboard help send.
+`
+
+const rowsText = `pitboard help rows: show, set, new, ask, rm
+
+They read or change one row of report.md, so you need not read or write
+the whole file. Each one that writes checks the report first and writes
+nothing when the edit would make it fail ("not written: ..." and the
+problem, exit 1); otherwise it prints nothing (or the warnings of
+'changes', such as a row removed before the person read it).
+
+  pitboard show                    the board one row a line:
+                                     ## In progress
+                                     impl [doing] Implement the viewer
+                                     ●a-cli > When does the CLI come?
+                                     q1 ask: Install the hook?
+                                     [Fold decided] Decided (1)
+                                   ● unread, ? an Ask awaiting an answer;
+                                   "(3 lines)" for text; titles are cut at 40
+  pitboard show ID                 that row as written (an Item with its contents)
+  pitboard show SECTION            a Section or Fold as written
+
+  pitboard set ID|SECTION [TITLE] [NAME=VALUE ...] [--clear] [--add LINE ...] [PLACE] [-q]
+    NAME=VALUE    state status note wait look path url at title; an empty
+                  VALUE removes it (note=). A new state without a status
+                  drops the old status
+    TITLE         a word without NAME=: the row's new first line (for a
+                  Section or Fold, its title); --title TEXT when it starts
+                  with NAME=
+    --clear       take out its lines of text first (an Item's contents
+                  after its title; a Section's or Fold's text, not its
+                  rows): with --add, rewrite them
+    --add LINE    a line added at the end of its contents ("- a point",
+                  "  - nested"); give it again for more
+  pitboard new ID TITLE [NAME=VALUE ...] [--add LINE ...] PLACE [-q]
+                  a new Item
+  pitboard ask ID QUESTION a=OPTION b=OPTION ... PLACE
+                  a new Ask (keys: one letter each, not a viewer key)
+  pitboard rm ID...
+                  take rows out (an Ask, an answer, a done line)
+
+  PLACE is one of:
+    --in SECTION  at the end of a Section or Fold: its title, the start of
+                  it (any case; "decided" finds "Decided (3)"), or a
+                  Fold's id. --top: before its first row instead
+    --before ID / --after ID
+  set moves the row when given a PLACE (not a Section); new and ask need
+  one.
+
+Marks (Writing report.md, Marks): set and new mark what is new to the
+person unless you give -q:
+  - a new Item, and a row given a new TITLE, get look="y"
+  - lines added with --add are wrapped in a new <Look>
+  - changing only NAME=VALUE (state, status, note) or moving a row marks
+    nothing; give look=y yourself when the change is news
+Give -q for progress lines ("Never mark progress lines").
+
+A Section or Fold whose title ends in the number of rows it holds
+("Decided (3)") is counted again when a row goes in or out.
+
+Examples:
+  pitboard set impl state=done --in decided --add "- merged in #12"
+  pitboard set Now --clear --add "- **You**: nothing (waiting for CI)" --add "- next: the docs" -q
+  pitboard new a-cli "> When does the CLI come?" --in "For you" --add "Next, after the viewer"
+  pitboard new tests "Write the e2e tests" status=queued --in "In progress" -q
+  pitboard ask hook "Install the hook?" a="install it" b="look at it first" --in "For you" --top
+  pitboard rm hook a-cli
 `
 
 const formatText = `pitboard help format: the report format in full
