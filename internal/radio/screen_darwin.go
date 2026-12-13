@@ -13,9 +13,10 @@ import (
 // answering terminal queries. Replaying the PTY stream on reconnect would
 // repeat side effects and resizing alone cannot restore a paused dialog.
 type screen struct {
-	mu      sync.Mutex
-	vt      *cvt.Emulator
-	changed chan struct{}
+	mu           sync.Mutex
+	vt           *cvt.Emulator
+	changed      chan struct{}
+	beforeResize string
 }
 
 func newScreen(cols, rows int, replies io.Writer) *screen {
@@ -55,6 +56,9 @@ func (s *screen) resize(cols, rows int) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if cols != s.vt.Width() || rows != s.vt.Height() {
+		if cols < s.vt.Width() || rows < s.vt.Height() {
+			s.beforeResize = s.vt.String()
+		}
 		s.vt.Resize(cols, rows)
 	}
 	s.notify()

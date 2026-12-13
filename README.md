@@ -16,6 +16,21 @@ Go の標準ライブラリと、macOS のバックグラウンド端末用に [
 
 仕様の回帰テスト (ビルドした pitboard を CLI と pty で動かす) は `go test ./e2e` (`go test ./...` にも入る)。
 
+## 端末を開かずに AI を起動する (macOS)
+
+```sh
+pitboard spawn --name auth -C ~/project -- codex --no-daemon
+pitboard spawn --name docs -- claude
+pitboard ps
+pitboard attach auth
+```
+
+起動すると ID が出る。AI がボードを作り `pitboard -s ID link` すると、誰も接続していなくてもボードの `s` が届く。接続には起動 ID、名前、リンク中のボード ID が使える。ID は一意な先頭部分でもよい。操作できる端末は一度に一つ。`ctrl+]` かタブを閉じて切り離す。AI を終了するには AI 自身の終了操作を使う。`pitboard kill auth` はそのプロセスグループを強制終了する。
+
+小さな端末に接続して確認内容が見切れたら、切り離して `pitboard capture --before-resize auth` で直近の縮小前の画面を読める。全桁の起動 ID は名前やボード ID に優先する。
+
+起動・接続にはローカルの Unix socket を使える環境が必要。socket の作成が制限される sandbox からは、許可を得て外で起動する。通常の `radio` と同じく、起動した Codex の sandbox 内からの `link` はファイル経由でも通る。
+
 ## 入れる
 
 ```sh

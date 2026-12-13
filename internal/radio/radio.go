@@ -226,6 +226,7 @@ func writeAtomic(path, s string) error {
 // station is the radio's side: the board linked to it and how to type
 // into the AI's terminal.
 type station struct {
+	control func(net.Conn, string, peer) bool // detached sessions only
 	// typeIn types one line into the AI's input box and presses Enter.
 	typeIn func(msg string) error
 	// who says where a request comes from (see peer).
@@ -319,7 +320,12 @@ func (s *station) serve(ln net.Listener) {
 			if err != nil {
 				return
 			}
-			fmt.Fprintln(c, s.handle(strings.TrimSpace(line), s.who(c)))
+			from := s.who(c)
+			line = strings.TrimSpace(line)
+			if s.control != nil && s.control(c, line, from) {
+				return
+			}
+			fmt.Fprintln(c, s.handle(line, from))
 		}()
 	}
 }

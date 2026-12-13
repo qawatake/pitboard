@@ -41,6 +41,10 @@ var pasteGap = 80 * time.Millisecond
 // Run runs argv (the AI) in a pseudo-terminal and delivers what is sent on
 // the boards linked to it, until the AI ends. It gives the AI's exit code.
 func Run(argv []string, stderr io.Writer) (int, error) {
+	return run(argv, nil)
+}
+
+func run(argv []string, bg *background) (int, error) {
 	if len(argv) == 0 {
 		return 2, errors.New("usage: pitboard radio -- COMMAND [ARGS...] (e.g. pitboard radio -- claude)")
 	}
@@ -49,7 +53,11 @@ func Run(argv []string, stderr io.Writer) (int, error) {
 		return 1, err
 	}
 	sock := filepath.Join(dir, fmt.Sprintf("%d.sock", os.Getpid()))
-	os.Remove(sock)
+	if bg != nil {
+		sock = filepath.Join(dir, bg.info.ID+".pty")
+	} else {
+		os.Remove(sock)
+	}
 	ln, err := net.Listen("unix", sock)
 	if err != nil {
 		return 1, err
@@ -63,11 +71,19 @@ func Run(argv []string, stderr io.Writer) (int, error) {
 	}
 	slaveName := slave.Name()
 	defer master.Close()
-	copySize(os.Stdin, master)
+	if bg == nil {
+		copySize(os.Stdin, master)
+	} else if err := setSize(master, 120, 40); err != nil {
+		slave.Close()
+		return 1, err
+	}
 
 	cmd := exec.Command(argv[0], argv[1:]...)
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = slave, slave, slave
 	cmd.Env = append(os.Environ(), Env+"="+sock)
+	if bg != nil {
+		cmd.Env = append(cmd.Env, "TERM=xterm-256color", "PITBOARD_SESSION=", "CODEX_THREAD_ID=", "CLAUDE_CODE_SESSION_ID=")
+	}
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true, Setctty: true}
 	if err := cmd.Start(); err != nil {
 		slave.Close()
@@ -75,17 +91,19 @@ func Run(argv []string, stderr io.Writer) (int, error) {
 	}
 	slave.Close()
 
-	if saved, err := stty("-g"); err == nil {
-		if _, err := stty("raw", "-echo"); err == nil {
-			defer stty(saved)
-		}
-	}
-
 	r := &term{master: master}
 	r.lead.escKeeps = agentOf(argv) == "codex"
 	child := cmd.Process.Pid
 	st := newStation(r.typeIn, func(c net.Conn) peer { return peerOf(peerPID(c), child, slaveName) })
 	st.sock = sock
+	if bg != nil {
+		bg.screen = newScreen(120, 40, master)
+		bg.ended = make(chan struct{})
+		bg.flushed = make(chan struct{}, 1)
+		defer bg.screen.close()
+		bg.term, bg.station, bg.child = r, st, cmd.Process
+		st.control = bg.control
+	}
 	go st.serve(ln)
 	// An AI whose sandbox stops it from connecting (Codex) links through
 	// files left beside the socket.
@@ -103,21 +121,33 @@ func Run(argv []string, stderr io.Writer) (int, error) {
 		}, stop)
 	}
 
+	var out io.Writer = os.Stdout
+	if bg != nil {
+		out = bg.screen
+	} else {
+		if saved, err := stty("-g"); err == nil {
+			if _, err := stty("raw", "-echo"); err == nil {
+				defer stty(saved)
+			}
+		}
+		go r.input(os.Stdin)
+	}
 	sigs := make(chan os.Signal, 4)
 	signal.Notify(sigs, syscall.SIGWINCH, syscall.SIGTERM, syscall.SIGHUP)
 	defer signal.Stop(sigs)
 	go func() {
 		for s := range sigs {
 			if s == syscall.SIGWINCH {
-				copySize(os.Stdin, master)
+				if bg == nil {
+					copySize(os.Stdin, master)
+				}
 				continue
 			}
 			cmd.Process.Signal(s)
 		}
 	}()
 
-	var out io.Writer = os.Stdout
-	if p := os.Getenv("PITBOARD_RADIO_TRACE"); p != "" {
+	if p := os.Getenv("PITBOARD_RADIO_TRACE"); p != "" && bg == nil {
 		// For studying the AI's screen (dialogs): a copy of its output.
 		if f, err := os.OpenFile(p, os.O_WRONLY|os.O_CREATE|os.O_APPEND, 0o600); err == nil {
 			defer f.Close()
@@ -126,13 +156,24 @@ func Run(argv []string, stderr io.Writer) (int, error) {
 	}
 	done := make(chan struct{})
 	go func() { r.output(out); close(done) }()
-	go r.input(os.Stdin)
+	if bg != nil {
+		bg.ready()
+	}
 
 	err = cmd.Wait()
 	// The AI's last output may still be on its way through.
 	select {
 	case <-done:
 	case <-time.After(200 * time.Millisecond):
+	}
+	if bg != nil {
+		close(bg.ended)
+		if bg.attached.Load() {
+			select {
+			case <-bg.flushed:
+			case <-time.After(500 * time.Millisecond):
+			}
+		}
 	}
 	var ex *exec.ExitError
 	if errors.As(err, &ex) {
@@ -165,17 +206,21 @@ func (t *term) input(r io.Reader) {
 		if n > 0 {
 			// Followed while holding the writer: keys that wait for a
 			// paste to end go in after its Enter, and count after it.
-			t.wmu.Lock()
-			t.mu.Lock()
-			t.lead.feed(buf[:n])
-			t.mu.Unlock()
-			t.master.Write(buf[:n])
-			t.wmu.Unlock()
+			t.keys(buf[:n])
 		}
 		if err != nil {
 			return
 		}
 	}
+}
+
+func (t *term) keys(data []byte) {
+	t.wmu.Lock()
+	defer t.wmu.Unlock()
+	t.mu.Lock()
+	t.lead.feed(data)
+	t.mu.Unlock()
+	t.master.Write(data)
 }
 
 // output passes the AI's screen to the person, noting whether it asked for
@@ -185,7 +230,6 @@ func (t *term) output(w io.Writer) {
 	for {
 		n, err := t.master.Read(buf)
 		if n > 0 {
-			w.Write(buf[:n])
 			t.mu.Lock()
 			s := append(t.tail, buf[:n]...)
 			if i, j := bytes.LastIndex(s, []byte("\x1b[?2004h")), bytes.LastIndex(s, []byte("\x1b[?2004l")); i >= 0 || j >= 0 {
@@ -199,6 +243,7 @@ func (t *term) output(w io.Writer) {
 				t.echo.Write(buf[:n])
 			}
 			t.mu.Unlock()
+			w.Write(buf[:n])
 		}
 		if err != nil {
 			return

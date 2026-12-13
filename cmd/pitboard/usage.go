@@ -93,6 +93,8 @@ Usage:
   pitboard -s SESSION open         list the thoughts still --doing or --hold (nothing if none)
   pitboard -s SESSION wait [--timeout DURATION]
                                    wait for the person's send, then print what 'changes' prints
+  pitboard spawn [-C DIR] [--name NAME] -- COMMAND   start a detached radio (macOS)
+  pitboard ps | attach ID | kill ID    list, connect (ctrl+] detaches), or stop it
   pitboard radio -- COMMAND        run the AI (COMMAND, e.g. claude, codex --no-daemon) inside
                                    pitboard, so that sends on its board are typed into its chat (macOS)
   pitboard -s SESSION link         inside pitboard radio: link this board to it (works in Codex's

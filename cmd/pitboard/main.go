@@ -141,6 +141,12 @@ func run(args []string, out io.Writer) error {
 		// now). Settings that still run them get nothing and no error.
 		return nil
 	}
+	if len(args) > 0 {
+		switch args[0] {
+		case "spawn", "ps", "attach", "kill", "capture", "_radio":
+			return runSession(args, out)
+		}
+	}
 	if len(args) > 0 && args[0] == "radio" {
 		// Everything after "--" (or after radio) is the AI's command line.
 		argv := args[1:]
