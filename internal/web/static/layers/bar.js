@@ -206,9 +206,11 @@ export const variants = [
   { name: 'after an act in this tab: u 元に戻す', ui: at('ただの行'), undo: true },
   { name: 'an open Item: enter 閉じる', ui: at('hook'), open: ['hook'] },
   { name: 'an open Ask: its options', ui: at('where'), open: ['where'] },
-  { name: 'an answered Ask: esc 答えを消す', ui: at('unit') },
+  // Use the two-line bar for low-priority hints that drop out of a
+  // single line when the report also has marks and unsent comments.
+  { name: 'an answered Ask: esc 答えを消す', w: 800, ui: at('unit') },
   { name: 'unread: r 読んだ', ui: at('reply') },
-  { name: 'a line with one jump: g 1 → where it goes', ui: at('もう 1 つのただの行。仕様は 最小版の仕様') },
+  { name: 'a line with one jump: g 1 → where it goes', w: 800, ui: at('もう 1 つのただの行。仕様は 最小版の仕様') },
   { name: 'after a jump: g - ← 戻る', ui: at('ただの行', { back: [{ cur: 'reply', y: 0 }] }) },
   { name: 'a list line: x, and room for u 元に戻す, space 次へ', ui: at('ただの行') },
   { name: 'placed by the page: j k 動かすと…', ui: at('merge'), open: ['merge'], placed: true },
