@@ -16,8 +16,10 @@ import (
 // Keep a snapshot while the person chooses. A new agent must never move
 // another topic under the cursor, even between a key press and dispatch.
 type topicList struct {
-	rows []topicRow
-	cur  int
+	rows      []topicRow
+	cur       int
+	pending   <-chan map[string]radio.Session
+	nextCheck time.Time
 }
 
 type topicRow struct {
@@ -39,7 +41,7 @@ func topicStatus(s radio.Session) string {
 	}
 	st := topicStore(s)
 	if st == nil {
-		return "未接続"
+		return "リンク待ち  a で端末へ"
 	}
 	b := page.Open(st)
 	if b.NoSession || b.Report.Missing {
@@ -57,6 +59,55 @@ func topicStatus(s radio.Session) string {
 		return "起動中"
 	}
 	return strings.Join(labels, "  ")
+}
+
+// Update pending links without admitting new rows or moving the selection.
+// Socket queries may time out. Never hold up the key reader or drawing.
+func (a *app) pollLinks() {
+	l := a.topics
+	if l.pending != nil {
+		select {
+		case sessions := <-l.pending:
+			l.pending = nil
+			for i, row := range l.rows {
+				if s := sessions[row.session.ID]; row.session.Board == "" && s.Board != "" {
+					l.rows[i] = topicRow{s, topicStatus(s)}
+					if i == l.cur && a.msg == linkWaitHint {
+						a.msg = ""
+					}
+				}
+			}
+		default:
+			return
+		}
+	}
+	if time.Now().Before(l.nextCheck) {
+		return
+	}
+	l.nextCheck = time.Now().Add(2 * time.Second)
+	waiting := false
+	for i, row := range l.rows {
+		if row.session.Unavailable {
+			continue
+		}
+		if row.session.Board == "" {
+			waiting = true
+		} else if row.status == "報告待ち" {
+			l.rows[i].status = topicStatus(row.session)
+		}
+	}
+	if waiting {
+		result := make(chan map[string]radio.Session, 1)
+		l.pending = result
+		go func() {
+			sessions, _ := radio.Sessions()
+			byID := make(map[string]radio.Session, len(sessions))
+			for _, s := range sessions {
+				byID[s.ID] = s
+			}
+			result <- byID
+		}()
+	}
 }
 
 func (a *app) listTopics() {
@@ -141,7 +192,13 @@ func (a *app) saveBoard() {
 	}
 }
 
+const linkWaitHint = "リンク待ちです。a で端末の確認画面を開けます"
+
 func (a *app) visit(s radio.Session) {
+	if s.Board == "" && !s.Unavailable {
+		a.msg = linkWaitHint
+		return
+	}
 	st := topicStore(s)
 	if st == nil || !isDir(st.Dir) {
 		a.msg = "報告が見つかりません。r で更新"

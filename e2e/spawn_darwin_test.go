@@ -21,6 +21,39 @@ func detachedSandbox(t *testing.T) *sandbox {
 	return s
 }
 
+func TestTopicWaitingForLink(t *testing.T) {
+	s := detachedSandbox(t)
+	from := s.session("from1234")
+	from.write(navReport)
+	to := s.session("pending1")
+	to.write(reactReport)
+	id := strings.TrimSpace(s.mustRun("spawn", "--name", "pending", "--", "sh", "-c",
+		"echo confirm-first; read line; echo preparing; until [ -e ready ]; do sleep 0.1; done; \"$PB\" -s pending1 link; read line"))
+	t.Cleanup(func() { s.run("kill", id) })
+	v := from.view(100, 24)
+	v.WaitFor("項目A")
+	v.Keys("T")
+	v.WaitFor("リンク待ち", "a で端末へ")
+	v.Keys("enter")
+	v.WaitFor("a で端末の確認画面")
+	v.Keys("a")
+	v.WaitFor("confirm-first")
+	v.Type("yes\r")
+	v.WaitFor("preparing")
+	v.Keys("ctrl+t")
+	v.WaitFor("リンク待ち")
+	v.Keys("enter")
+	v.WaitFor("a で端末の確認画面")
+	writeFile(t, s.dir+"/ready", "")
+	v.WaitFor("あなた待ち")
+	v.WaitGone("リンク待ち")
+	v.Keys("enter")
+	v.WaitFor("最初の項目")
+	v.Keys("q")
+	v.WaitFor("項目A")
+	v.Quit()
+}
+
 func TestPitwallMonitor(t *testing.T) {
 	s := detachedSandbox(t)
 	s.session("child123")

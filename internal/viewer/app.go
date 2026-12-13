@@ -302,6 +302,9 @@ func (a *app) loop() os.Signal {
 			a.t.resize()
 			a.keepCursor()
 		case <-tick.C:
+			if a.topics != nil {
+				a.pollLinks()
+			}
 			if a.st == nil {
 				if ss := board.Sessions(a.base); len(ss) > 0 {
 					a.setStore(board.Open(a.base, ss[0]))
