@@ -21,20 +21,6 @@ import (
 	"unsafe"
 )
 
-// Session identifies a live radio. Board is the canonical directory of the
-// most recent link, which can change independently of the radio's lifetime.
-type Session struct {
-	ID          string `json:"id"`
-	Name        string `json:"name"`
-	PID         int    `json:"pid"`
-	Agent       string `json:"agent"`
-	Dir         string `json:"dir"`
-	Board       string `json:"board"`
-	BoardID     string `json:"board_id"`
-	Attached    bool   `json:"attached"`
-	Unavailable bool   `json:"unavailable"`
-}
-
 type background struct {
 	info     Session
 	screen   *screen

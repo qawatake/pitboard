@@ -18,6 +18,7 @@ What only some situations need is in `pitboard help TOPIC`; read the topic when 
 | `wait` or sending does not behave as `-h` says, or the person asks how a send wakes you (pitboard radio, wait) | `pitboard help send` |
 | the person would rather see the board in a browser | `pitboard help browser` |
 | keys typed after a Japanese comment are composed by the input method | `pitboard help ime` |
+| you start or monitor a topic without opening a terminal tab on macOS | `pitboard help spawn` |
 
 In short: the person answers on the board and then sends it all at once.
 Inside `pitboard radio` ($PITBOARD_RADIO is set) it is typed into your chat by itself once you have run `pitboard link`; otherwise, before you stop, run `pitboard -s SESSION wait` in the background (it ends with what was sent, and you are woken).

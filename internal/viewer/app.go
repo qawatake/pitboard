@@ -131,11 +131,14 @@ func newInput(id, title, label string) *input {
 }
 
 type app struct {
-	t    *term
-	base string
-	st   *board.Store // nil until a session exists
-	rep  *view
-	msg  string // shown on the bottom line until the next key
+	topics   *topicList
+	previous *app           // the full viewer state to return to after visiting a topic
+	saved    map[string]app // visited boards, indexed by absolute directory
+	t        *term
+	base     string
+	st       *board.Store // nil until a session exists
+	rep      *view
+	msg      string // shown on the bottom line until the next key
 	// msgLines is how many lines msg may take (0: one). Only what says why
 	// sending failed and how to fix it takes two.
 	msgLines int

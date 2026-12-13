@@ -30,14 +30,15 @@ var topics = []helpTopic{
 	{"send", "pitboard radio and wait in detail; read when a send does not reach you or the person asks how it does", sendText},
 	{"browser", "pitboard serve; read when the person would rather see the board in a browser", browserText},
 	{"ime", "PITBOARD_IME_OFF; read when the person's input method composes the viewer's keys after a comment", imeText},
-	{"pitwall", "read when starting or monitoring a topic without opening tabs (macOS)", pitwallText},
+	{"spawn", "read when starting or monitoring a topic without opening tabs (macOS)", spawnText},
 }
 
-const pitwallText = `pitboard help pitwall: starting a topic on macOS
+const spawnText = `pitboard help spawn: starting a topic on macOS
 
 Keep the person's focus. Start an independent radio per topic. Leave opening
 the terminal or switching boards to the person. Run these commands where
 local Unix sockets are available, outside a restricted sandbox if needed.
+The coordinating agent (e.g. pitwall) can itself be started the same way.
 
   pitboard spawn --json --name auth -C /path/to/worktree -- codex --no-daemon "Read /path/to/BRIEF.md and start. Create your board and run pitboard -s YOUR_ID link."
   pitboard spawn --json --name docs -- claude "Read /path/to/BRIEF.md and start. Create your board and run pitboard -s YOUR_ID link."
@@ -52,7 +53,9 @@ Read report.md there for progress. Only the child consumes its changes.
 
 If startup or approval seems stuck, capture reads the screen without typing
 or resizing it. With --json it returns id and text. Ask the person to use
-pitboard attach ID for interactive approval. Ctrl+] detaches. Only one
+pitboard attach ID for interactive approval. The terminal viewer also has
+T to choose a topic (Enter for its board, a for its terminal) and Ctrl+T
+for the current board's terminal. Ctrl+] detaches. Only one
 attachment can control a radio. A full spawn ID works even if another radio
 is unavailable. Otherwise names and unambiguous ID prefixes also work.
 After the person agrees to close a topic, pitboard kill ID forcibly stops
