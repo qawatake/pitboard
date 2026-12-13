@@ -30,7 +30,34 @@ var topics = []helpTopic{
 	{"send", "pitboard radio and wait in detail; read when a send does not reach you or the person asks how it does", sendText},
 	{"browser", "pitboard serve; read when the person would rather see the board in a browser", browserText},
 	{"ime", "PITBOARD_IME_OFF; read when the person's input method composes the viewer's keys after a comment", imeText},
+	{"pitwall", "read when starting or monitoring a topic without opening tabs (macOS)", pitwallText},
 }
+
+const pitwallText = `pitboard help pitwall: starting a topic on macOS
+
+Keep the person's focus. Start an independent radio per topic. Leave opening
+the terminal or switching boards to the person. Run these commands where
+local Unix sockets are available, outside a restricted sandbox if needed.
+
+  pitboard spawn --json --name auth -C /path/to/worktree -- codex --no-daemon "Read /path/to/BRIEF.md and start. Create your board and run pitboard -s YOUR_ID link."
+  pitboard spawn --json --name docs -- claude "Read /path/to/BRIEF.md and start. Create your board and run pitboard -s YOUR_ID link."
+  pitboard ps --json
+  pitboard capture [--json] [--before-resize] ID
+
+Keep the returned id in the topic ledger. pid belongs to radio. A successful
+spawn means the command started. Find that exact id in the ps array, check
+dir and wait for board (absolute directory) and board_id (its basename).
+The board may change after /clear. unavailable means the radio did not answer.
+Read report.md there for progress. Only the child consumes its changes.
+
+If startup or approval seems stuck, capture reads the screen without typing
+or resizing it. With --json it returns id and text. Ask the person to use
+pitboard attach ID for interactive approval. Ctrl+] detaches. Only one
+attachment can control a radio. A full spawn ID works even if another radio
+is unavailable. Otherwise names and unambiguous ID prefixes also work.
+After the person agrees to close a topic, pitboard kill ID forcibly stops
+the agent's process group. A missing process alone does not prove completion.
+`
 
 var filler = strings.NewReplacer("{viewerKeys}", report.ViewerKeyList(),
 	"{typedHead}", board.TypedHead, "{deliveredNote}", board.DeliveredNote)

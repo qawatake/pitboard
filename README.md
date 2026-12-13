@@ -22,6 +22,7 @@ Go の標準ライブラリと、macOS のバックグラウンド端末用に [
 pitboard spawn --name auth -C ~/project -- codex --no-daemon
 pitboard spawn --name docs -- claude
 pitboard ps
+pitboard capture auth
 pitboard attach auth
 ```
 
@@ -30,6 +31,8 @@ pitboard attach auth
 小さな端末に接続して確認内容が見切れたら、切り離して `pitboard capture --before-resize auth` で直近の縮小前の画面を読める。全桁の起動 ID は名前やボード ID に優先する。
 
 起動・接続にはローカルの Unix socket を使える環境が必要。socket の作成が制限される sandbox からは、許可を得て外で起動する。通常の `radio` と同じく、起動した Codex の sandbox 内からの `link` はファイル経由でも通る。
+
+pitwall から使う手順は `pitboard help pitwall`。起動時の `spawn --json` が返す `id` を控えて、`ps --json` の同じ `id` に付く `board` (絶対パス) と `board_id` を見る。`capture --json ID` は端末の大きさや接続先を変えずに、現在の画面を文字で返す。
 
 ## 入れる
 

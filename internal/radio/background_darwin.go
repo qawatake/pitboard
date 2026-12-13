@@ -24,14 +24,15 @@ import (
 // Session identifies a live radio. Board is the canonical directory of the
 // most recent link, which can change independently of the radio's lifetime.
 type Session struct {
-	ID          string
-	Name        string
-	PID         int
-	Agent       string
-	Dir         string
-	Board       string
-	Attached    bool
-	Unavailable bool
+	ID          string `json:"id"`
+	Name        string `json:"name"`
+	PID         int    `json:"pid"`
+	Agent       string `json:"agent"`
+	Dir         string `json:"dir"`
+	Board       string `json:"board"`
+	BoardID     string `json:"board_id"`
+	Attached    bool   `json:"attached"`
+	Unavailable bool   `json:"unavailable"`
 }
 
 type background struct {
@@ -234,16 +235,23 @@ func (b *background) control(c net.Conn, line string, from peer) bool {
 		b.station.mu.Lock()
 		s.Board = b.station.board
 		b.station.mu.Unlock()
+		if s.Board != "" {
+			s.BoardID = filepath.Base(s.Board)
+		}
 		s.Attached = b.attached.Load()
 		json.NewEncoder(c).Encode(s)
 		return true
-	case "kill", "attach", "before-resize":
+	case "kill", "attach", "before-resize", "capture":
 		if from.inside || from.unknown {
 			fmt.Fprintln(c, "radio: denied from inside the agent or unknown process")
 			return true
 		}
 	default:
 		return false
+	}
+	if line == "capture" {
+		json.NewEncoder(c).Encode(b.screen.text())
+		return true
 	}
 	if line == "before-resize" {
 		b.screen.mu.Lock()
@@ -354,12 +362,16 @@ func (b *background) watch(c net.Conn) {
 	}
 }
 
-func (s Session) BeforeResize() (string, error) {
+func (s Session) Capture(previous bool) (string, error) {
 	addr, err := s.socket()
 	if err != nil {
 		return "", err
 	}
-	reply, err := request(addr, "before-resize")
+	op := "capture"
+	if previous {
+		op = "before-resize"
+	}
+	reply, err := request(addr, op)
 	if err != nil {
 		return "", err
 	}
@@ -367,7 +379,7 @@ func (s Session) BeforeResize() (string, error) {
 	if err := json.Unmarshal([]byte(reply), &text); err != nil {
 		return "", errors.New(reply)
 	}
-	if text == "" {
+	if previous && text == "" {
 		return "", errors.New("no screen saved before shrink")
 	}
 	return text, nil

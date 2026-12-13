@@ -1,9 +1,11 @@
 package e2e_test
 
 import (
+	"encoding/json"
 	"os"
 	"strings"
 	"testing"
+	"time"
 )
 
 func detachedSandbox(t *testing.T) *sandbox {
@@ -17,6 +19,50 @@ func detachedSandbox(t *testing.T) *sandbox {
 	s.env["TMPDIR"] = dir
 	s.env["PB"] = bin
 	return s
+}
+
+func TestPitwallMonitor(t *testing.T) {
+	s := detachedSandbox(t)
+	s.session("child123")
+	type sessionInfo struct {
+		ID, Name, Dir, Board string
+		BoardID              string `json:"board_id"`
+		Attached             bool
+		PID                  int
+	}
+	var child sessionInfo
+	created := s.mustRun("spawn", "--json", "--name", "child", "--", "sh", "-c",
+		"\"$PB\" -s child123 link && printf '\\033[32mmonitor-ready\\033[m'; read line")
+	if err := json.Unmarshal([]byte(created), &child); err != nil || child.ID == "" {
+		t.Fatal(created)
+	}
+	t.Cleanup(func() { s.run("kill", child.ID) })
+	if child.Dir != s.dir || child.Name != "child" || child.PID <= 0 {
+		t.Fatal(created)
+	}
+	var screen struct{ ID, Text string }
+	for deadline := time.Now().Add(5 * time.Second); time.Now().Before(deadline); {
+		raw := s.mustRun("capture", "--json", child.ID)
+		if err := json.Unmarshal([]byte(raw), &screen); err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(screen.Text, "monitor-ready") {
+			break
+		}
+		time.Sleep(25 * time.Millisecond)
+	}
+	if screen.ID != child.ID || !strings.Contains(screen.Text, "monitor-ready") || strings.Contains(screen.Text, "\x1b") {
+		t.Fatal(screen)
+	}
+	var list []sessionInfo
+	raw := s.mustRun("ps", "--json")
+	if err := json.Unmarshal([]byte(raw), &list); err != nil || len(list) != 1 {
+		t.Fatal(raw)
+	}
+	got := list[0]
+	if got.ID != child.ID || got.Attached || got.BoardID != "child123" || got.Board != s.dir+"/.pitboard/child123" {
+		t.Fatal(raw)
+	}
 }
 
 func TestSpawnAndAttach(t *testing.T) {

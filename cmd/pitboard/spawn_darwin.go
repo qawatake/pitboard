@@ -1,11 +1,11 @@
 package main
 
 import (
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
 	"io"
-	"path/filepath"
 	"strings"
 	"text/tabwriter"
 	"unicode"
@@ -19,16 +19,26 @@ func runSession(args []string, out io.Writer) error {
 	case "_radio":
 		return radio.Worker(args)
 	case "capture":
-		if len(args) != 2 || args[0] != "--before-resize" {
-			return errors.New("usage: pitboard capture --before-resize ID")
+		fs := flag.NewFlagSet(op, flag.ContinueOnError)
+		fs.SetOutput(io.Discard)
+		previous := fs.Bool("before-resize", false, "screen before last shrink")
+		asJSON := fs.Bool("json", false, "machine-readable output")
+		if err := fs.Parse(args); err != nil {
+			return err
 		}
-		s, err := radio.Resolve(args[1])
+		if fs.NArg() != 1 {
+			return errors.New("usage: pitboard capture [--json] [--before-resize] ID")
+		}
+		s, err := radio.Resolve(fs.Arg(0))
 		if err != nil {
 			return err
 		}
-		text, err := s.BeforeResize()
+		text, err := s.Capture(*previous)
 		if err != nil {
 			return err
+		}
+		if *asJSON {
+			return json.NewEncoder(out).Encode(map[string]string{"id": s.ID, "text": text})
 		}
 		_, err = fmt.Fprintln(out, text)
 		return err
@@ -37,6 +47,7 @@ func runSession(args []string, out io.Writer) error {
 		fs.SetOutput(io.Discard)
 		dir := fs.String("C", "", "working directory")
 		name := fs.String("name", "", "session name")
+		asJSON := fs.Bool("json", false, "machine-readable output")
 		if err := fs.Parse(args); err != nil {
 			return err
 		}
@@ -50,15 +61,22 @@ func runSession(args []string, out io.Writer) error {
 		if err != nil {
 			return err
 		}
+		if *asJSON {
+			return json.NewEncoder(out).Encode(s)
+		}
 		_, err = fmt.Fprintln(out, s.ID)
 		return err
 	case "ps":
-		if len(args) > 0 {
-			return errors.New("usage: pitboard ps")
+		asJSON := len(args) == 1 && args[0] == "--json"
+		if len(args) > 0 && !asJSON {
+			return errors.New("usage: pitboard ps [--json]")
 		}
 		list, err := radio.Sessions()
 		if err != nil {
 			return err
+		}
+		if asJSON {
+			return json.NewEncoder(out).Encode(list)
 		}
 		w := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)
 		fmt.Fprintln(w, "ID\tNAME\tAGENT\tBOARD\tATTACHED\tDIR")
@@ -69,7 +87,7 @@ func runSession(args []string, out io.Writer) error {
 			}
 			board := "-"
 			if s.Board != "" {
-				board = filepath.Base(s.Board)
+				board = s.BoardID
 			}
 			fmt.Fprintf(w, "%s\t%s\t%s\t%s\t%t\t%s\n", s.ID, s.Name, plainField(s.Agent), plainField(board), s.Attached, plainField(s.Dir))
 		}
