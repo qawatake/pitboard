@@ -203,8 +203,9 @@ type app struct {
 	// find is the words the comments screen is narrowed to (/; "" none):
 	// kept while the viewer runs, on either screen, never recorded.
 	// finding is the search field, while it is open.
-	find    string
-	finding *finder
+	reportFind string // / on the report, independent of the comments filter
+	find       string
+	finding    *finder
 }
 
 // Run opens the board of st, or (st nil) waits for the first session

@@ -73,6 +73,16 @@ func (a *app) handle(k key) (quit bool) {
 	}
 	pv := a.top()
 	switch {
+	case k.r == '/':
+		a.startFind()
+	case a.reportFind != "" && (k.r == 'n' || k.r == 'N'):
+		d := 1
+		if k.r == 'N' {
+			d = -1
+		}
+		a.findReport(d)
+	case a.reportFind != "" && k.name == "esc":
+		a.reportFind = ""
 	case k.r == 'q':
 		return true
 	case k.r == 'g':

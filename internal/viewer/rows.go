@@ -503,6 +503,7 @@ func (a *app) code(n *report.Node, ind int, right text) []row {
 		t   text
 	}
 	var ps []piece
+	match := a.reportFind != "" && page.MatchesLine(n, a.reportFind)
 	add := func(ind int, t text) { ps = append(ps, piece{ind, t}) }
 	for _, ln := range n.Code {
 		// Tabs as they are drawn (clean: 4 spaces each), so the hang below
@@ -526,6 +527,9 @@ func (a *app) code(n *report.Node, ind int, right text) []row {
 		room := a.room(ind, nil)
 		hang := min(codeHang(ln, n.Lang == "diff"), room/2)
 		t := plainText(ln, st)
+		if match {
+			t = marked(t, 0, page.Hits(ln, a.reportFind))
+		}
 		first := t.wrap(room)
 		if len(first) <= 1 || hang == 0 {
 			for _, w := range first {

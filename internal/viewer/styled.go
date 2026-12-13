@@ -70,7 +70,11 @@ func (a *app) inlineOf(n *report.Node, s, base string) text {
 	if n != nil && n.Inner && !n.Head && base == dim {
 		markBase = ""
 	}
-	return a.inlineWithMarks(n, s, base, markBase)
+	t := a.inlineWithMarks(n, s, base, markBase)
+	if n != nil && a.reportFind != "" && !a.onComments() && page.MatchesLine(n, a.reportFind) {
+		return marked(t, 0, page.Hits(t.plain(), a.reportFind))
+	}
+	return t
 }
 
 func (a *app) inlineWithMarks(n *report.Node, s, base, markBase string) text {

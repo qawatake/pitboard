@@ -22,7 +22,7 @@ func (a *app) bottomLines(n int) []string {
 		return a.packKeys(hs, nil, false)
 	case a.in != nil:
 		return a.editorLines(true)
-	case a.finding != nil && a.onComments():
+	case a.finding != nil:
 		return a.findLines()
 	}
 	if a.jumping && a.onComments() {
@@ -104,6 +104,7 @@ func (a *app) helpRows() []row {
 		{"o (コメント)", "コメントの画面で、そのコメントの行へ (折りたたみは開く。g - で戻る)"},
 		{"x (コメント)", "コメントの画面で、そのコメントを取り消す"},
 		{"e (コメント)", "コメントの画面で、そのコメントを直す (enter で置き換える。esc でやめる)"},
+		{"/ (本文)", "行を探す。空白で区切った語をすべて含む行へ移動し、閉じた Fold も開く。入力中は ↑ ↓、enter で決めた後は n で次、N で前。esc で解除"},
 		{"/ (コメント)", "コメントを探す: 本文・行の題・AI の対応に、空白で区切った語をすべて含むものだけに絞る (打つたびに。大文字小文字・全角半角は同じとみなす)。enter で決める、esc でやめる。絞っている間の esc は、まず絞り込みを解く。日本語入力のままの ・ も /"},
 		{"?", "このキーの一覧"},
 		{"q", "終了 (コメントの画面からは報告へ。ctrl+c はどこでも終了)"},
@@ -219,7 +220,7 @@ func (a *app) bottom() []string {
 		if a.find != "" {
 			// Narrowed: the words and how to show every comment again lead,
 			// kept to the end.
-			keys = append(keys, a.foundHints()...)
+			keys = append(keys, foundHints(a.find)...)
 		}
 		if t := a.listCur(); t != nil && a.lcurShown {
 			// enter and o, what a comment is for here (read it, go to its
@@ -242,6 +243,10 @@ func (a *app) bottom() []string {
 		keys = append(keys, hint{k: back.Key, d: back.Word})
 		return a.oneLine(keys, nil)
 	}
+	if a.reportFind != "" {
+		keys = append(keys, foundHints(a.reportFind)...)
+		keys = append(keys, hint{k: "n", d: "次"}, hint{k: "N", d: "前"})
+	}
 	pv := a.top()
 	n := pv.nodeAt(pv.cur)
 	if n == nil || !pv.curShown {
@@ -262,6 +267,17 @@ func (a *app) bottom() []string {
 	// The keys for this line, in the order shown (page's Offer: never a
 	// key its guard refuses); an open Ask leads with its options.
 	for _, h := range a.b.Offer(n, pv.touch()).Hints {
+		if a.reportFind != "" {
+			switch h.Do {
+			case "clear":
+				continue
+			case "answer":
+				h.Key = strings.Join(strings.Fields(strings.ReplaceAll(h.Key, "n", "")), " ")
+				if h.Key == "" {
+					continue
+				}
+			}
+		}
 		x := hint{k: h.Key, d: h.Word, rank: page.DropRank(h.Do)}
 		switch h.Do {
 		case "wait":
@@ -276,6 +292,10 @@ func (a *app) bottom() []string {
 			}
 		}
 		keys = append(keys, x)
+	}
+	if a.reportFind == "" {
+		h := page.FindHint()
+		keys = append(keys, hint{k: h.Key, d: h.Word, rank: page.DropRank(h.Do)})
 	}
 	if pv.upOf(pv.cur) != "" {
 		h := page.UpHint()
