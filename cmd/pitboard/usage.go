@@ -55,7 +55,7 @@ If startup or approval seems stuck, capture reads the screen without typing
 or resizing it. With --json it returns id and text. Ask the person to use
 pitboard attach ID for interactive approval. The terminal viewer also has
 T to choose a topic (Enter for its board, a for its terminal) and Ctrl+T
-for the current board's terminal. Ctrl+] detaches. Only one
+for the current board's terminal. Ctrl+T detaches. Only one
 attachment can control a radio. A full spawn ID works even if another radio
 is unavailable. Otherwise names and unambiguous ID prefixes also work.
 After the person agrees to close a topic, pitboard kill ID forcibly stops
@@ -124,7 +124,7 @@ Usage:
   pitboard -s SESSION wait [--timeout DURATION]
                                    wait for the person's send, then print what 'changes' prints
   pitboard spawn [-C DIR] [--name NAME] -- COMMAND   start a detached radio (macOS)
-  pitboard ps | attach ID | kill ID    list, connect (ctrl+] detaches), or stop it
+  pitboard ps | attach ID | kill ID    list, connect (ctrl+t detaches), or stop it
   pitboard radio -- COMMAND        run the AI (COMMAND, e.g. claude, codex --no-daemon) inside
                                    pitboard, so that sends on its board are typed into its chat (macOS)
   pitboard -s SESSION link         inside pitboard radio: link this board to it (works in Codex's

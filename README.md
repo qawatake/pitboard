@@ -26,7 +26,7 @@ pitboard capture auth
 pitboard attach auth
 ```
 
-起動すると ID が出る。AI がボードを作り `pitboard -s ID link` すると、誰も接続していなくてもボードの `s` が届く。接続には起動 ID、名前、リンク中のボード ID が使える。ID は一意な先頭部分でもよい。操作できる端末は一度に一つ。`ctrl+]` かタブを閉じて切り離す。AI を終了するには AI 自身の終了操作を使う。`pitboard kill auth` はそのプロセスグループを強制終了する。
+起動すると ID が出る。AI がボードを作り `pitboard -s ID link` すると、誰も接続していなくてもボードの `s` が届く。接続には起動 ID、名前、リンク中のボード ID が使える。ID は一意な先頭部分でもよい。操作できる端末は一度に一つ。`ctrl+t` かタブを閉じて切り離す。AI を終了するには AI 自身の終了操作を使う。`pitboard kill auth` はそのプロセスグループを強制終了する。
 
 小さな端末に接続して確認内容が見切れたら、切り離して `pitboard capture --before-resize auth` で直近の縮小前の画面を読める。全桁の起動 ID は名前やボード ID に優先する。
 

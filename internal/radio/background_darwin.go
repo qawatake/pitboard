@@ -464,7 +464,7 @@ func interact(c net.Conn, reader io.Reader, out io.Writer, saved string) error {
 			if !ok {
 				return nil
 			}
-			before, _, detach := bytes.Cut(keys, []byte{0x1d})
+			before, _, detach := bytes.Cut(keys, []byte{0x14}) // Ctrl+T
 			if len(before) > 0 {
 				if err := enc.Encode(input{Keys: before}); err != nil {
 					return err

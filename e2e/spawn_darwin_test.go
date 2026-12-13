@@ -92,7 +92,7 @@ func TestSpawnAndAttach(t *testing.T) {
 	}
 	v.Type("hello\r")
 	v.WaitFor("received-hello", "24 90")
-	v.Type("\x1d")
+	v.Keys("ctrl+t")
 	if v.WaitExit() != 0 {
 		t.Fatal("detach failed")
 	}
@@ -159,13 +159,13 @@ func TestTopicRoundTrip(t *testing.T) {
 	v.WaitFor("pitwall", "あなた待ち", "enter 報告")
 	v.Keys("a")
 	v.WaitFor("agent-screen")
-	v.Type("\x1d")
+	v.Keys("ctrl+t")
 	v.WaitFor("enter 報告")
 	v.Keys("enter")
 	v.WaitFor("最初の項目")
 	v.Keys("ctrl+t")
 	v.WaitFor("agent-screen")
-	v.Type("\x1d")
+	v.Keys("ctrl+t")
 	v.WaitFor("最初の項目")
 	v.Keys("m")
 	v.WaitFor("宛先なしのコメント")
