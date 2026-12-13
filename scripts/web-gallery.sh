@@ -157,17 +157,25 @@ async (page) => {
   // Every story is compared, but these: a live page cannot be put in
   // their state (?ui= takes the page's own state, not the server's or the
   // connection's).
+  // Story numbers change when a variant is inserted. Match by module
+  // and name, and flag renamed or missing exceptions.
+  const storyKey = (s) => s.module + '/' + s.name;
   const NOT_LIVE = {
-    'bar-02': 'u 元に戻す: the history of acts of the tab (CanUndo), kept by the server per tab',
-    'bar-09': 'the offer on a line the page placed the cursor on: the server answers how the cursor came there, and ?ui= always says the person moved it',
-    'bar-10': 'a line rewritten under the cursor: the server locks the offer for a token it no longer has',
-    'banners-02': 'offline: the state of the connection (?ui= keeps the page live, else it would never draw)',
-    'banners-03': 'gone: what the server says of a board it dropped',
-    'banners-06': 'no session yet: there is no board to serve (serve needs a session)',
-    'text-05': 'an Item body drawn alone under a made-up heading; the same lines are compared live in item-04 (web, open)',
+    'bar/after an act in this tab: u 元に戻す': 'u 元に戻す: the history of acts of the tab (CanUndo), kept by the server per tab',
+    'bar/placed by the page: j k 動かすと…': 'the offer on a line the page placed the cursor on: the server answers how the cursor came there, and ?ui= always says the person moved it',
+    'bar/rewritten under the cursor': 'a line rewritten under the cursor: the server locks the offer for a token it no longer has',
+    'banners/offline: banner, page and bar dimmed': 'offline: the state of the connection (?ui= keeps the page live, else it would never draw)',
+    'banners/gone: the board was dropped': 'gone: what the server says of a board it dropped',
+    'banners/no session yet': 'no session yet: there is no board to serve (serve needs a session)',
+    'text/body: lists, numbers, a small heading': 'an Item body drawn alone under a made-up heading; the same lines are compared live in item-04 (web, open)',
   };
   const fx = await page.evaluate(() => fetch('/gallery/fixtures.json').then((r) => r.json()));
-  const fid = g.stories.filter((s) => (s.ui || s.kind === 'home') && !NOT_LIVE[s.id]);
+  for (const key of Object.keys(NOT_LIVE)) {
+    if (g.stories.filter((s) => storyKey(s) === key).length !== 1) {
+      problems.push({ id: key, what: 'expected exactly one story for this exception', at: 'live' });
+    }
+  }
+  const fid = g.stories.filter((s) => (s.ui || s.kind === 'home') && !NOT_LIVE[storyKey(s)]);
   for (const s of fid) {
     await page.goto(base + '/_gallery?w=1280&theme=light&only=' + s.module + '/' + s.nn);
     await page.waitForFunction(() => window.__gallery && window.__gallery.ready, null, { timeout: 30000 });
