@@ -54,6 +54,47 @@ func TestTopicWaitingForLink(t *testing.T) {
 	v.Quit()
 }
 
+func TestLiveTopics(t *testing.T) {
+	s := detachedSandbox(t)
+	from := s.session("original")
+	from.write(navReport)
+	v := from.view(100, 24)
+	v.WaitFor("項目A")
+	v.Keys("T")
+	v.WaitFor("起動中のトピックはありません")
+
+	start := func(name string) string {
+		ss := s.session(name)
+		ss.write(navReport)
+		id := strings.TrimSpace(s.mustRun("spawn", "--name", name, "--", "sh", "-c",
+			"\"$PB\" -s \"$1\" link; read line", "sh", name))
+		t.Cleanup(func() { s.run("kill", id) })
+		v.WaitFor(id)
+		return id
+	}
+	first := start("first123")
+	v.WaitFor("> " + first)
+	second := start("second123")
+	v.WaitFor("> "+first, second)
+	v.Keys("j")
+	v.WaitFor("> " + second)
+	third := start("third123")
+	v.WaitFor("> "+second, third)
+	s.session("second123").write(reactReport)
+	v.WaitFor("あなた待ち", "未読")
+	s.mustRun("kill", first)
+	v.WaitGone(first)
+	v.WaitFor("> " + second)
+	s.mustRun("kill", second)
+	v.WaitGone(second)
+	v.WaitFor("選択", third)
+	v.Keys("enter", "a", "j")
+	v.WaitFor("> " + third)
+	v.Keys("esc")
+	v.WaitFor("項目A")
+	v.Quit()
+}
+
 func TestPitwallMonitor(t *testing.T) {
 	s := detachedSandbox(t)
 	s.session("child123")

@@ -13,13 +13,19 @@ import (
 	"github.com/qawatake/pitboard/internal/radio"
 )
 
-// Keep a snapshot while the person chooses. A new agent must never move
-// another topic under the cursor, even between a key press and dispatch.
+// Keep the order of surviving rows while new topics arrive. The selection
+// follows a radio ID, never the occupant of a screen position.
 type topicList struct {
 	rows      []topicRow
 	cur       int
-	pending   <-chan map[string]radio.Session
+	pending   <-chan topicUpdate
 	nextCheck time.Time
+	err       error
+}
+
+type topicUpdate struct {
+	rows []topicRow
+	err  error
 }
 
 type topicRow struct {
@@ -61,74 +67,80 @@ func topicStatus(s radio.Session) string {
 	return strings.Join(labels, "  ")
 }
 
-// Update pending links without admitting new rows or moving the selection.
-// Socket queries may time out. Never hold up the key reader or drawing.
-func (a *app) pollLinks() {
-	l := a.topics
-	if l.pending != nil {
-		select {
-		case sessions := <-l.pending:
-			l.pending = nil
-			for i, row := range l.rows {
-				if s := sessions[row.session.ID]; row.session.Board == "" && s.Board != "" {
-					l.rows[i] = topicRow{s, topicStatus(s)}
-					if i == l.cur && a.msg == linkWaitHint {
-						a.msg = ""
-					}
-				}
-			}
-		default:
-			return
-		}
-	}
-	if time.Now().Before(l.nextCheck) {
-		return
-	}
-	l.nextCheck = time.Now().Add(2 * time.Second)
-	waiting := false
-	for i, row := range l.rows {
-		if row.session.Unavailable {
-			continue
-		}
-		if row.session.Board == "" {
-			waiting = true
-		} else if row.status == "報告待ち" {
-			l.rows[i].status = topicStatus(row.session)
-		}
-	}
-	if waiting {
-		result := make(chan map[string]radio.Session, 1)
-		l.pending = result
-		go func() {
-			sessions, _ := radio.Sessions()
-			byID := make(map[string]radio.Session, len(sessions))
-			for _, s := range sessions {
-				byID[s.ID] = s
-			}
-			result <- byID
-		}()
-	}
+func (a *app) listTopics() {
+	a.topics = &topicList{}
+	a.topics.refresh()
 }
 
-func (a *app) listTopics() {
-	var selected string
-	if l := a.topics; l != nil && len(l.rows) > 0 {
-		selected = l.rows[l.cur].session.ID
-	}
-	sessions, err := radio.Sessions()
-	if err != nil {
-		a.msg = err.Error()
+// A blocked socket or a slow filesystem must not stall navigation. Only the
+// current list receives its results, even if it was closed and opened again.
+func (l *topicList) refresh() {
+	if l.pending != nil {
 		return
 	}
-	l := &topicList{}
-	for i, s := range sessions {
-		if s.ID == selected {
-			l.cur = i
-		}
-		l.rows = append(l.rows, topicRow{s, topicStatus(s)})
+	l.nextCheck = time.Now().Add(time.Second)
+	result := make(chan topicUpdate, 1)
+	l.pending = result
+	go func() {
+		var update topicUpdate
+		update.err = page.Safely(func() error {
+			sessions, err := radio.Sessions()
+			if err != nil {
+				return err
+			}
+			for _, s := range sessions {
+				update.rows = append(update.rows, topicRow{s, topicStatus(s)})
+			}
+			return nil
+		})
+		result <- update
+	}()
+}
+
+func (l *topicList) updates() <-chan topicUpdate {
+	if l == nil {
+		return nil
 	}
-	a.topics = l
-	a.dropBefore = time.Now()
+	return l.pending
+}
+
+func (a *app) updateTopics(update topicUpdate) {
+	l := a.topics
+	l.pending = nil
+	l.err = update.err
+	if l.err != nil {
+		return
+	}
+
+	byID := make(map[string]topicRow, len(update.rows))
+	for _, row := range update.rows {
+		byID[row.session.ID] = row
+	}
+	rows := make([]topicRow, 0, len(update.rows))
+	cur := -1
+	for i, old := range l.rows {
+		row, ok := byID[old.session.ID]
+		if !ok {
+			continue
+		}
+		if i == l.cur {
+			cur = len(rows)
+		}
+		rows = append(rows, row)
+		delete(byID, old.session.ID)
+	}
+	for _, row := range update.rows {
+		if _, newTopic := byID[row.session.ID]; newTopic {
+			rows = append(rows, row)
+		}
+	}
+	if len(l.rows) == 0 && l.cur == 0 {
+		cur = 0
+	}
+	if a.msg == linkWaitHint && (cur < 0 || cur >= len(rows) || rows[cur].session.Board != "") {
+		a.msg = ""
+	}
+	l.rows, l.cur = rows, cur
 }
 
 func (a *app) drawTopics() {
@@ -136,8 +148,12 @@ func (a *app) drawTopics() {
 	lines := []string{sty(bold+cStructure, "  トピック")}
 	n := max(1, a.t.h-3)
 	start := max(0, l.cur-n+1)
-	if len(l.rows) == 0 {
-		lines = append(lines, "  起動中のトピックはありません")
+	if len(l.rows) == 0 && l.err == nil {
+		if l.pending != nil && l.rows == nil {
+			lines = append(lines, "  読み込み中…")
+		} else {
+			lines = append(lines, "  起動中のトピックはありません")
+		}
 	}
 	for i := start; i < min(len(l.rows), start+n); i++ {
 		row := l.rows[i]
@@ -157,8 +173,12 @@ func (a *app) drawTopics() {
 	}
 	if a.msg != "" {
 		lines = append(lines, clean(a.msg))
+	} else if l.err != nil {
+		lines = append(lines, clean(l.err.Error()))
+	} else if l.cur < 0 && len(l.rows) > 0 {
+		lines = append(lines, "  j / k でトピックを選択")
 	}
-	lines = append(lines, "  enter 報告  a 端末  r 更新  esc 戻る")
+	lines = append(lines, "  enter 報告  a 端末  esc 戻る")
 	a.t.draw(lines, nil)
 }
 
@@ -168,12 +188,14 @@ func (a *app) handleTopics(k key) {
 	case k.name == "esc" || k.r == 'q' || k.r == 'T':
 		a.topics = nil
 	case k.r == 'r':
-		a.listTopics()
+		l.refresh()
 	case len(l.rows) == 0:
 	case k.r == 'k' || k.name == "up":
 		l.cur = max(0, l.cur-1)
 	case k.r == 'j' || k.name == "down":
 		l.cur = min(len(l.rows)-1, l.cur+1)
+	case l.cur < 0:
+		// The selected radio ended. Require a deliberate choice before acting.
 	case k.name == "enter":
 		a.visit(l.rows[l.cur].session)
 	case k.r == 'a':
@@ -201,7 +223,7 @@ func (a *app) visit(s radio.Session) {
 	}
 	st := topicStore(s)
 	if st == nil || !isDir(st.Dir) {
-		a.msg = "報告が見つかりません。r で更新"
+		a.msg = "報告が見つかりません"
 		return
 	}
 	a.saveBoard()
@@ -259,7 +281,7 @@ func (a *app) attachCurrent() {
 
 func (a *app) attach(s radio.Session) {
 	if s.Unavailable {
-		a.msg = "応答がありません。r で更新"
+		a.msg = "応答がありません"
 		return
 	}
 	exe, err := os.Executable()

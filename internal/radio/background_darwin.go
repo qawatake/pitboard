@@ -214,9 +214,11 @@ func (s Session) Kill() error {
 	return nil
 }
 
-func (b *background) control(c net.Conn, line string, from peer) bool {
+func (b *background) control(c net.Conn, line string) bool {
 	switch line {
 	case "info":
+		// Listing metadata is open to both sides. Polling it should not
+		// start a chain of ps processes for every topic on every refresh.
 		s := b.info
 		b.station.mu.Lock()
 		s.Board = b.station.board
@@ -228,6 +230,7 @@ func (b *background) control(c net.Conn, line string, from peer) bool {
 		json.NewEncoder(c).Encode(s)
 		return true
 	case "kill", "attach", "before-resize", "capture":
+		from := b.station.who(c)
 		if from.inside || from.unknown {
 			fmt.Fprintln(c, "radio: denied from inside the agent or unknown process")
 			return true

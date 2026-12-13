@@ -298,12 +298,14 @@ func (a *app) loop() os.Signal {
 			}
 		case <-a.topExpiry():
 			// g g ran out: drawn again below, g 先頭 gone from the list.
+		case update := <-a.topics.updates():
+			a.updateTopics(update)
 		case <-a.t.winch:
 			a.t.resize()
 			a.keepCursor()
 		case <-tick.C:
-			if a.topics != nil {
-				a.pollLinks()
+			if a.topics != nil && !time.Now().Before(a.topics.nextCheck) {
+				a.topics.refresh()
 			}
 			if a.st == nil {
 				if ss := board.Sessions(a.base); len(ss) > 0 {
