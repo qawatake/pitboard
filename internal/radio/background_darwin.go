@@ -412,6 +412,7 @@ func interact(c net.Conn, reader io.Reader, out io.Writer, saved string) error {
 	fmt.Fprint(out, "\x1b[?1049h")
 	defer fmt.Fprint(out, "\x1b[0m\x1b[?2004l\x1b[?25h\x1b[?1049l")
 	enc := json.NewEncoder(c)
+	var footer atomic.Pointer[string]
 	resize := func() error {
 		var ws winsize
 		if err := ioctl(os.Stdin.Fd(), tiocgwinsz, uintptr(unsafe.Pointer(&ws))); err != nil {
@@ -422,6 +423,11 @@ func interact(c net.Conn, reader io.Reader, out io.Writer, saved string) error {
 		}
 		if ws.Cols > 1024 || ws.Rows > 512 {
 			return errors.New("terminal exceeds 1024 columns or 512 rows")
+		}
+		hint := detachHint(int(ws.Cols), int(ws.Rows))
+		footer.Store(&hint)
+		if hint != "" {
+			ws.Rows--
 		}
 		return enc.Encode(input{Cols: int(ws.Cols), Rows: int(ws.Rows)})
 	}
@@ -445,8 +451,7 @@ func interact(c net.Conn, reader io.Reader, out io.Writer, saved string) error {
 	done := make(chan error, 1)
 	go func() {
 		defer close(done)
-		_, err := io.Copy(out, reader)
-		done <- err
+		done <- drawAttached(out, reader, &footer)
 	}()
 	defer func() { c.Close(); <-done }()
 	for {
@@ -473,6 +478,50 @@ func interact(c net.Conn, reader io.Reader, out io.Writer, saved string) error {
 			if detach {
 				return nil
 			}
+		}
+	}
+}
+
+func detachHint(cols, rows int) string {
+	if rows < 2 || cols < 6 {
+		return ""
+	}
+	label := "Ctrl+T"
+	if cols >= 16 {
+		label += "  切り離す"
+	}
+	return fmt.Sprintf("\x1b[%d;1H\x1b[2m%s\x1b[0m\x1b[H", rows, label)
+}
+
+// The client owns the last row. Put the hint immediately after the clear
+// in each frame, including frames from radios started before this change.
+// The socket can split the clear sequence between reads.
+func drawAttached(out io.Writer, r io.Reader, footer *atomic.Pointer[string]) error {
+	const clear = "\x1b[2J"
+	buf := make([]byte, 32*1024)
+	held := 0
+	for {
+		n, err := r.Read(buf[held:])
+		data := buf[:held+n]
+		held = 0
+		if err == nil {
+			for size := len(clear) - 1; size > 0; size-- {
+				if bytes.HasSuffix(data, []byte(clear[:size])) {
+					held = size
+					break
+				}
+			}
+		}
+		frame := bytes.ReplaceAll(data[:len(data)-held], []byte(clear), []byte(clear+*footer.Load()))
+		if _, writeErr := out.Write(frame); writeErr != nil {
+			return writeErr
+		}
+		copy(buf, data[len(data)-held:])
+		if err == io.EOF {
+			return nil
+		}
+		if err != nil {
+			return err
 		}
 	}
 }

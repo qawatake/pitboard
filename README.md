@@ -28,7 +28,9 @@ pitboard attach auth
 
 起動すると ID が出る。AI がボードを作り `pitboard -s ID link` すると、誰も接続していなくてもボードの `s` が届く。接続には起動 ID、名前、リンク中のボード ID が使える。ID は一意な先頭部分でもよい。操作できる端末は一度に一つ。`ctrl+t` かタブを閉じて切り離す。AI を終了するには AI 自身の終了操作を使う。`pitboard kill auth` はそのプロセスグループを強制終了する。
 
-小さな端末に接続して確認内容が見切れたら、切り離して `pitboard capture --before-resize auth` で直近の縮小前の画面を読める。全桁の起動 ID は名前やボード ID に優先する。
+接続中は最下行に切り離すキーが出る。小さな端末に接続して確認内容が見切れたら、切り離して `pitboard capture --before-resize auth` で直近の縮小前の画面を読める。全桁の起動 ID は名前やボード ID に優先する。
+
+起動元が `NO_COLOR=1` を設定していると、Codex は色を省く。色を使う場合は `env -u NO_COLOR pitboard spawn -- codex --no-daemon` で起動する。
 
 起動・接続にはローカルの Unix socket を使える環境が必要。socket の作成が制限される sandbox からは、許可を得て外で起動する。通常の `radio` と同じく、起動した Codex の sandbox 内からの `link` はファイル経由でも通る。
 

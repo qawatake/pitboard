@@ -91,7 +91,8 @@ func TestSpawnAndAttach(t *testing.T) {
 		t.Fatal("second writer accepted")
 	}
 	v.Type("hello\r")
-	v.WaitFor("received-hello", "24 90")
+	v.WaitFor("received-hello", "23 90")
+	v.WaitBottom("Ctrl+T  切り離す")
 	v.Keys("ctrl+t")
 	if v.WaitExit() != 0 {
 		t.Fatal("detach failed")
@@ -110,7 +111,8 @@ func TestSpawnAndAttach(t *testing.T) {
 	v.WaitFor("received-hello", "received-[board]", "unattached")
 	v.Resize(82, 22)
 	v.Type("again\r")
-	v.WaitFor("received-again", "22 82")
+	v.WaitFor("received-again", "21 82")
+	v.WaitBottom("Ctrl+T  切り離す")
 	s.mustRun("kill", "notes")
 	v.WaitExit()
 }
@@ -165,6 +167,7 @@ func TestTopicRoundTrip(t *testing.T) {
 	v.WaitFor("最初の項目")
 	v.Keys("ctrl+t")
 	v.WaitFor("agent-screen")
+	v.WaitBottom("Ctrl+T  切り離す")
 	v.Keys("ctrl+t")
 	v.WaitFor("最初の項目")
 	v.Keys("m")

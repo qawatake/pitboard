@@ -3,7 +3,9 @@ package radio
 import (
 	"io"
 	"strings"
+	"sync/atomic"
 	"testing"
+	"testing/iotest"
 	"time"
 )
 
@@ -45,5 +47,24 @@ func TestDetachedScreen(t *testing.T) {
 	s.Write([]byte("\x1b[?25h\x1b7\x1b[?25l\x1b8"))
 	if !strings.Contains(s.frame(), "\x1b[?25h") {
 		t.Fatal("restored cursor should be visible")
+	}
+}
+
+func TestAttachHintAcrossReads(t *testing.T) {
+	var footer atomic.Pointer[string]
+	hint := detachHint(40, 5)
+	footer.Store(&hint)
+	frame := "\x1b[H\x1b[2J入力中\x1b[1;7H"
+	var out strings.Builder
+	err := drawAttached(&out, iotest.OneByteReader(strings.NewReader(frame+frame)), &footer)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := strings.ReplaceAll(frame, "\x1b[2J", "\x1b[2J"+hint)
+	if out.String() != want+want || !strings.Contains(hint, "Ctrl+T") {
+		t.Fatalf("bad frames %q", out.String())
+	}
+	if detachHint(5, 5) != "" || detachHint(40, 1) != "" || strings.Contains(detachHint(10, 5), "切り離す") {
+		t.Fatal("hint must fit above the terminal's right and bottom edges")
 	}
 }
