@@ -13,6 +13,11 @@
 // The socket carries no text: a request names a board, never what to
 // type. What can be typed is what the person sent on a board linked to
 // this radio, and nothing else.
+//
+// An AI whose sandbox stops it from connecting to the socket (Codex) links
+// through files instead: it leaves its request in a directory beside the
+// socket (linkDir) and waits for the radio's reply there. Only a link
+// goes this way; a deliver comes from outside the AI, over the socket.
 package radio
 
 import (
@@ -22,6 +27,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"syscall"
@@ -73,11 +79,17 @@ func Link(sock, dir string) error {
 		return fmt.Errorf("radio: no board at %s", dir)
 	}
 	old := Socket(dir)
-	if old != "" && old != sock && alive(old) {
-		// The board is another AI's, linked through its own radio.
-		return errors.New("radio: the board is linked to another radio")
+	if old != "" && old != sock {
+		// The board may be another AI's, linked through its own radio. In
+		// a sandbox that stops the connection, the radio checks it.
+		if live, known := probe(old); known && live {
+			return errors.New(errOtherRadio)
+		}
 	}
 	reply, err := request(sock, "link "+dir)
+	if blocked(err) {
+		reply, err = requestFile(sock, "link "+dir)
+	}
 	if err != nil {
 		return err
 	}
@@ -109,14 +121,30 @@ func Deliver(dir string) (reply string, err error) {
 	return reply, err
 }
 
-// alive says whether a radio listens on sock.
-func alive(sock string) bool {
-	c, err := net.DialTimeout("unix", sock, time.Second)
+// errOtherRadio: the board is linked to a radio that is still running.
+const errOtherRadio = "radio: the board is linked to another radio"
+
+// probe says whether a radio listens on sock; known is false when a
+// sandbox stops the connection and it cannot tell.
+func probe(sock string) (live, known bool) {
+	c, err := dial(sock, time.Second)
+	if blocked(err) {
+		return false, false
+	}
 	if err != nil {
-		return false
+		return false, true
 	}
 	c.Close()
-	return true
+	return true, true
+}
+
+// dial connects to a radio's socket.
+var dial = func(sock string, d time.Duration) (net.Conn, error) { return net.DialTimeout("unix", sock, d) }
+
+// blocked says whether err is a sandbox stopping the connection to the
+// socket, not the radio being gone.
+func blocked(err error) bool {
+	return errors.Is(err, syscall.EPERM) || errors.Is(err, syscall.EACCES)
 }
 
 // ErrNotLinked: the board is linked to no radio.
@@ -128,7 +156,7 @@ var ErrNotLinked = errors.New("radio: not linked")
 var ErrNoAnswer = errors.New("radio: no answer")
 
 func request(sock, line string) (string, error) {
-	c, err := net.DialTimeout("unix", sock, Timeout)
+	c, err := dial(sock, Timeout)
 	if err != nil {
 		return "", err
 	}
@@ -144,6 +172,57 @@ func request(sock, line string) (string, error) {
 	return strings.TrimSpace(reply), nil
 }
 
+// linkDir is where an AI that cannot reach the socket leaves its link
+// request: beside the socket, in the radio's directory only this user can
+// enter.
+func linkDir(sock string) string { return sock + ".link" }
+
+// Suffixes of the files in linkDir: a request, the radio's reply to it.
+const (
+	reqSuffix   = ".req"
+	replySuffix = ".reply"
+)
+
+// requestFile asks the radio through linkDir: it writes line and its own
+// pid as a request, then waits for the reply beside it. The radio checks
+// that the pid is a 'pitboard link' the AI runs before it answers.
+func requestFile(sock, line string) (string, error) {
+	d := linkDir(sock)
+	if fi, err := os.Stat(d); err != nil || !fi.IsDir() {
+		return "", fmt.Errorf("radio: cannot connect to %s (a sandbox?), and this radio takes no link file: start it again with a newer pitboard", sock)
+	}
+	name := filepath.Join(d, fmt.Sprintf("%d-%d", os.Getpid(), time.Now().UnixNano()))
+	req, reply := name+reqSuffix, name+replySuffix
+	if err := writeAtomic(req, fmt.Sprintf("%s\n%d\n", line, os.Getpid())); err != nil {
+		return "", fmt.Errorf("radio: cannot leave a link request: %w", err)
+	}
+	defer os.Remove(req)
+	defer os.Remove(reply)
+	end := time.Now().Add(Timeout)
+	for {
+		if b, err := os.ReadFile(reply); err == nil {
+			return strings.TrimSpace(string(b)), nil
+		}
+		if time.Now().After(end) {
+			return "", fmt.Errorf("%w: the radio did not take the link request in %s", ErrNoAnswer, Timeout)
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+}
+
+// writeAtomic writes s to path so that a reader sees all of it or none.
+func writeAtomic(path, s string) error {
+	tmp := path + ".tmp"
+	if err := os.WriteFile(tmp, []byte(s), 0o600); err != nil {
+		return err
+	}
+	if err := os.Rename(tmp, path); err != nil {
+		os.Remove(tmp)
+		return err
+	}
+	return nil
+}
+
 // station is the radio's side: the board linked to it and how to type
 // into the AI's terminal.
 type station struct {
@@ -151,6 +230,9 @@ type station struct {
 	typeIn func(msg string) error
 	// who says where a request comes from (see peer).
 	who func(c net.Conn) peer
+
+	// sock is the radio's own socket ("" in tests that need none).
+	sock string
 
 	mu    sync.Mutex
 	board string // the board linked: the latest link wins
@@ -173,6 +255,54 @@ type peer struct {
 
 func newStation(typeIn func(string) error, who func(net.Conn) peer) *station {
 	return &station{typeIn: typeIn, who: who}
+}
+
+// watchLinks answers the link requests left in d (see requestFile) until
+// stop is closed. whoPID says where the request's pid, asking to link the
+// board in dir, comes from; only a link is taken this way. Link could not
+// check from the sandbox whether the board is linked to another radio
+// still running: the radio checks it here.
+func (s *station) watchLinks(d string, whoPID func(pid int, dir string) peer, stop <-chan struct{}) {
+	t := time.NewTicker(50 * time.Millisecond)
+	defer t.Stop()
+	for {
+		select {
+		case <-stop:
+			return
+		case <-t.C:
+		}
+		ents, err := os.ReadDir(d)
+		if err != nil {
+			continue
+		}
+		for _, e := range ents {
+			if !strings.HasSuffix(e.Name(), reqSuffix) {
+				continue
+			}
+			req := filepath.Join(d, e.Name())
+			b, err := os.ReadFile(req)
+			os.Remove(req)
+			if err != nil {
+				continue
+			}
+			reply := ReplyError + " not a link request"
+			line, rest, _ := strings.Cut(string(b), "\n")
+			pid, err := strconv.Atoi(strings.TrimSpace(rest))
+			if dir, ok := strings.CutPrefix(line, "link "); ok && err == nil && pid > 0 {
+				if old := Socket(dir); old != "" && old != s.sock {
+					// The radio runs outside the sandbox: it can connect.
+					if c, err := net.DialTimeout("unix", old, time.Second); err == nil {
+						c.Close()
+						reply = ReplyError + " " + errOtherRadio
+						writeAtomic(strings.TrimSuffix(req, reqSuffix)+replySuffix, reply+"\n")
+						continue
+					}
+				}
+				reply = s.handle(line, whoPID(pid, dir))
+			}
+			writeAtomic(strings.TrimSuffix(req, reqSuffix)+replySuffix, reply+"\n")
+		}
+	}
 }
 
 // serve answers requests on ln until it is closed.

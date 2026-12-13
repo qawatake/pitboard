@@ -290,7 +290,11 @@ func runLink(st *board.Store, args []string, out io.Writer) error {
 	}
 	sock := os.Getenv(radio.Env)
 	if sock == "" {
-		return errors.New("link: not inside pitboard radio ($" + radio.Env + " is not set). The person starts the AI with: pitboard radio -- COMMAND")
+		msg := "link: not inside pitboard radio ($" + radio.Env + " is not set). The person starts the AI with: pitboard radio -- COMMAND"
+		if os.Getenv("CODEX_THREAD_ID") != "" {
+			msg += ". If they did, Codex runs its commands without it unless started with --no-daemon: ask them to restart you with codex resume --last --no-daemon inside the radio"
+		}
+		return errors.New(msg)
 	}
 	if err := radio.Link(sock, st.Dir); err != nil {
 		return fmt.Errorf("link: %w", err)

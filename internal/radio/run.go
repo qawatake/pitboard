@@ -13,6 +13,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 	"syscall"
@@ -81,9 +82,26 @@ func Run(argv []string, stderr io.Writer) (int, error) {
 	}
 
 	r := &term{master: master}
+	r.lead.escKeeps = agentOf(argv) == "codex"
 	child := cmd.Process.Pid
-	st := newStation(r.typeIn, func(c net.Conn) peer { return peerOf(c, child, slaveName) })
+	st := newStation(r.typeIn, func(c net.Conn) peer { return peerOf(peerPID(c), child, slaveName) })
+	st.sock = sock
 	go st.serve(ln)
+	// An AI whose sandbox stops it from connecting (Codex) links through
+	// files left beside the socket.
+	links := linkDir(sock)
+	os.RemoveAll(links)
+	if err := os.Mkdir(links, 0o700); err == nil {
+		defer os.RemoveAll(links)
+		stop := make(chan struct{})
+		defer close(stop)
+		go st.watchLinks(links, func(pid int, dir string) peer {
+			if !linkCommand(pid, filepath.Base(dir)) {
+				return peer{}
+			}
+			return peerOf(pid, child, slaveName)
+		}, stop)
+	}
 
 	sigs := make(chan os.Signal, 4)
 	signal.Notify(sigs, syscall.SIGWINCH, syscall.SIGTERM, syscall.SIGHUP)
@@ -217,14 +235,14 @@ func (t *term) typeIn(msg string) error {
 	if typed {
 		text = " " + text // apart from the draft the person left in the box
 	}
-	marks := echoMarks(text)
+	marks, n := echoMarks(text), len([]rune(text))
 	if paste {
 		text = "\x1b[200~" + text + "\x1b[201~"
 	}
 	if _, err := t.master.Write([]byte(text)); err != nil {
 		return err
 	}
-	if !t.echoed(marks, echoWait) {
+	if !t.echoed(marks, n, echoWait) {
 		return errNotTaken
 	}
 	time.Sleep(pasteGap)
@@ -244,15 +262,16 @@ var echoWait = 1500 * time.Millisecond
 
 // echoed waits up to d for every mark to appear in the AI's output since
 // the paste (escape sequences and spaces dropped: the AI draws its input
-// box with cursor moves and wraps long lines).
-func (t *term) echoed(marks []string, d time.Duration) bool {
+// box with cursor moves and wraps long lines), or the paste of n
+// characters shown folded.
+func (t *term) echoed(marks []string, n int, d time.Duration) bool {
 	end := time.Now().Add(d)
 	for {
 		t.mu.Lock()
 		seen := screenText(t.echo.Bytes())
 		t.mu.Unlock()
-		if strings.Contains(seen, "[Pastedtext#") {
-			return true // a long paste shown folded (Claude Code)
+		if folded(seen, n) {
+			return true
 		}
 		all := true
 		for _, m := range marks {
@@ -270,6 +289,26 @@ func (t *term) echoed(marks []string, d time.Duration) bool {
 		time.Sleep(30 * time.Millisecond)
 	}
 }
+
+// folded says whether seen (screenText) shows a paste of about n
+// characters folded, as the AIs show a long paste in their input box:
+// Claude Code's "[Pasted text #1 +12 lines]", Codex's "[Pasted Content
+// 1483 chars]". Codex's is taken only when its count is about n: a
+// person's own long paste, folded in the box before, shows again when a
+// dialog redraws the screen.
+func folded(seen string, n int) bool {
+	if strings.Contains(seen, "[Pastedtext#") {
+		return true
+	}
+	for _, m := range codexFolded.FindAllStringSubmatch(seen, -1) {
+		if c, err := strconv.Atoi(m[1]); err == nil && c >= n-32 && c <= n+32 {
+			return true
+		}
+	}
+	return false
+}
+
+var codexFolded = regexp.MustCompile(`\[PastedContent(\d+)chars\]`)
 
 // echoMarks are the pieces of text whose showing up says the AI took it:
 // its head ("[board]") and its last few characters, spaces dropped.
@@ -361,45 +400,104 @@ func openPty() (master, slave *os.File, err error) {
 	return m, s, nil
 }
 
-// peerOf tells where the request on c comes from. It walks the
+// peerOf tells where the request from pid comes from. It walks the
 // requester's parents up to child (the AI the radio started). A requester
 // that has left that tree (double-forked, reparented to launchd) is still
 // taken for the AI's when it shares the AI's session or terminal. One that
 // cannot be traced (it has exited, ps fails) is unknown.
-func peerOf(c net.Conn, child int, tty string) peer {
-	pid := peerPID(c)
+func peerOf(pid, child int, tty string) peer {
 	if pid <= 0 {
 		return peer{unknown: true}
 	}
 	start := pid
-	var agents int // agent-named processes between the requester and child
+	var progs []proc // the programs from the requester up to child
 	for i := 0; i < 64; i++ {
+		ppid, prog := parentOf(pid)
 		if pid == child {
-			_, prog := parentOf(child)
-			if agentNames[prog] {
-				agents++ // the AI itself is child
-			}
-			// The first agent above the requester is the AI (child itself,
-			// or one child runs: npx claude, a wrapper script); any other
-			// is an agent the AI started.
-			return peer{inside: true, nested: agents >= 2}
+			progs = append(progs, prog)
+			return peer{inside: true, nested: agentsIn(progs) >= 2}
 		}
 		if pid <= 1 {
 			break
 		}
-		ppid, prog := parentOf(pid)
 		if ppid == 0 {
 			return peer{unknown: true}
 		}
-		if agentNames[prog] {
-			agents++
-		}
+		progs = append(progs, prog)
 		pid = ppid
 	}
 	if sameSession(start, child) || (tty != "" && ttyOf(start) == tty) {
 		return peer{inside: true}
 	}
 	return peer{}
+}
+
+// proc is a process's program: its name, and whether it is a script a
+// runtime (node, bun, deno) runs.
+type proc struct {
+	name   string
+	script bool
+}
+
+// agentsIn counts the agents in a chain of programs, from the requester
+// up to the AI. A script launcher of an agent running that agent's
+// native program straight is one agent (npm's codex: node .../codex runs
+// the native codex); an agent running another agent straight is two. The
+// first agent above the requester is the AI (child itself, or one child
+// runs: npx claude, a wrapper script); any other is an agent the AI
+// started.
+func agentsIn(progs []proc) int {
+	n := 0
+	for i, p := range progs {
+		if !agentNames[p.name] {
+			continue
+		}
+		if i > 0 && p.script && !progs[i-1].script && progs[i-1].name == p.name {
+			continue // the launcher of the agent below
+		}
+		n++
+	}
+	return n
+}
+
+// linkCommand says whether pid runs 'pitboard ... link' for the board
+// named session (the base of its directory): a link request left as a
+// file names its pid, which the radio checks.
+func linkCommand(pid int, session string) bool {
+	out, err := exec.Command("ps", "-o", "command=", "-p", fmt.Sprint(pid)).Output()
+	if err != nil {
+		return false
+	}
+	return isLinkCommand(strings.Fields(string(out)), session)
+}
+
+// isLinkCommand says whether args (a command line) is 'pitboard ...
+// link' and, when it names a session with -s, that session is the
+// board's (an id or its first characters). Without -s the session came
+// from $PITBOARD_SESSION, which ps does not show.
+func isLinkCommand(args []string, session string) bool {
+	if len(args) < 2 || progName(args[0]) != "pitboard" {
+		return false
+	}
+	link := false
+	for i, a := range args[1:] {
+		var s string
+		switch {
+		case a == "link":
+			link = true
+			continue
+		case a == "-s" && i+2 < len(args):
+			s = args[i+2]
+		case strings.HasPrefix(a, "-s="):
+			s = strings.TrimPrefix(a, "-s=")
+		default:
+			continue
+		}
+		if !strings.HasPrefix(session, s) && !strings.HasPrefix(s, session) {
+			return false
+		}
+	}
+	return link
 }
 
 // sameSession says whether a and b are in the same session (setsid).
@@ -417,6 +515,20 @@ func ttyOf(pid int) string {
 		return ""
 	}
 	return "/dev/" + strings.TrimPrefix(t, "/dev/")
+}
+
+// agentOf is the agent argv runs ("claude", "codex"), or "" when it is
+// none of agentNames: argv[0], or what a launcher (npx, env) runs.
+func agentOf(argv []string) string {
+	for i, a := range argv {
+		if i > 3 {
+			break
+		}
+		if p := progName(a); agentNames[p] {
+			return p
+		}
+	}
+	return ""
 }
 
 // agentNames are the programs taken for an agent between a process and
@@ -443,22 +555,22 @@ func peerPID(c net.Conn) int {
 
 // parentOf is pid's parent and the name of its program (for a script
 // runtime, of the script: node .../claude is claude).
-func parentOf(pid int) (int, string) {
+func parentOf(pid int) (int, proc) {
 	out, err := exec.Command("ps", "-o", "ppid=,command=", "-p", fmt.Sprint(pid)).Output()
 	if err != nil {
-		return 0, ""
+		return 0, proc{}
 	}
 	f := strings.Fields(string(out))
 	if len(f) < 2 {
-		return 0, ""
+		return 0, proc{}
 	}
 	ppid := 0
 	fmt.Sscan(f[0], &ppid)
-	prog := progName(f[1])
-	if (prog == "node" || prog == "bun" || prog == "deno") && len(f) > 2 {
-		prog = progName(f[2])
+	p := proc{name: progName(f[1])}
+	if (p.name == "node" || p.name == "bun" || p.name == "deno") && len(f) > 2 {
+		p = proc{name: progName(f[2]), script: true}
 	}
-	return ppid, prog
+	return ppid, p
 }
 
 func progName(w string) string {

@@ -64,3 +64,16 @@ func TestLeadAcrossReads(t *testing.T) {
 		}
 	}
 }
+
+func TestLeadEscKeeps(t *testing.T) {
+	// Codex: Esc Esc does not empty the box, so / is still its first character.
+	l := lead{escKeeps: true}
+	l.feed([]byte("/x\x1b\x1b"))
+	if !l.command() {
+		t.Fatal("Esc Esc taken as emptying the box in Codex")
+	}
+	l.feed([]byte("\x03"))
+	if l.command() {
+		t.Fatal("ctrl+c did not empty the box")
+	}
+}

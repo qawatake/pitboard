@@ -5,7 +5,9 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
+	"time"
 
 	"github.com/qawatake/pitboard/internal/board"
 )
@@ -206,5 +208,121 @@ func TestFailedLinkChangesNothing(t *testing.T) {
 	}
 	if s.board != canonical(a.Dir) {
 		t.Errorf("a failed link moved the radio to %q", s.board)
+	}
+}
+
+// TestLinkThroughFile: where a sandbox stops the AI from connecting to the
+// socket (Codex), Link leaves its request beside it, and the radio answers.
+func TestLinkThroughFile(t *testing.T) {
+	st := newBoard(t)
+	sock := filepath.Join(shortTemp(t), "r.sock")
+	ln, err := net.Listen("unix", sock)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ln.Close()
+	if err := os.Mkdir(linkDir(sock), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	s := newStation(func(string) error { return nil }, func(net.Conn) peer { return peer{} })
+	go s.serve(ln)
+	var asked []int
+	from := peer{}
+	stop := make(chan struct{})
+	defer close(stop)
+	go s.watchLinks(linkDir(sock), func(pid int, _ string) peer { asked = append(asked, pid); return from }, stop)
+
+	orig := dial
+	dial = func(string, time.Duration) (net.Conn, error) {
+		return nil, &net.OpError{Op: "dial", Net: "unix", Err: os.NewSyscallError("connect", syscall.EPERM)}
+	}
+	defer func() { dial = orig }()
+
+	// Not the AI's: refused, and the board is not linked.
+	if err := Link(sock, st.Dir); err == nil || !strings.Contains(err.Error(), "only the AI") {
+		t.Fatalf("link from outside the AI: %v", err)
+	}
+	if Socket(st.Dir) != "" {
+		t.Fatal("a refused link wrote the link file")
+	}
+	from = peer{inside: true}
+	if err := Link(sock, st.Dir); err != nil {
+		t.Fatal(err)
+	}
+	if len(asked) != 2 || asked[1] != os.Getpid() {
+		t.Errorf("the radio checked pids %v, want this process", asked)
+	}
+	if Socket(st.Dir) != sock || s.board != canonical(st.Dir) {
+		t.Fatalf("not linked: file %q, radio %q", Socket(st.Dir), s.board)
+	}
+	// The requests and replies are cleaned up.
+	if ents, _ := os.ReadDir(linkDir(sock)); len(ents) != 0 {
+		t.Errorf("left in the link directory: %v", ents)
+	}
+	// A deliver never goes through a file.
+	os.WriteFile(filepath.Join(linkDir(sock), "x"+reqSuffix), []byte("deliver "+st.Dir+"\n1\n"), 0o600)
+	time.Sleep(200 * time.Millisecond)
+	if b, _ := os.ReadFile(filepath.Join(linkDir(sock), "x"+replySuffix)); !strings.HasPrefix(string(b), ReplyError) {
+		t.Errorf("deliver through a file: %q", b)
+	}
+}
+
+func TestLinkFileNeedsANewerRadio(t *testing.T) {
+	st := newBoard(t)
+	sock := filepath.Join(shortTemp(t), "r.sock")
+	orig := dial
+	dial = func(string, time.Duration) (net.Conn, error) {
+		return nil, &net.OpError{Op: "dial", Net: "unix", Err: os.NewSyscallError("connect", syscall.EPERM)}
+	}
+	defer func() { dial = orig }()
+	if err := Link(sock, st.Dir); err == nil || !strings.Contains(err.Error(), "newer pitboard") {
+		t.Fatalf("link to a radio without a link directory: %v", err)
+	}
+}
+
+// TestLinkThroughFileOverStaleRadio: from the sandbox, Link cannot tell
+// whether the radio the board was linked to still runs; the radio tells.
+func TestLinkThroughFileOverStaleRadio(t *testing.T) {
+	st := newBoard(t)
+	dir := shortTemp(t)
+	sock := filepath.Join(dir, "r.sock")
+	ln, err := net.Listen("unix", sock)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ln.Close()
+	os.Mkdir(linkDir(sock), 0o700)
+	s := newStation(func(string) error { return nil }, func(net.Conn) peer { return peer{} })
+	s.sock = sock
+	stop := make(chan struct{})
+	defer close(stop)
+	go s.watchLinks(linkDir(sock), func(int, string) peer { return peer{inside: true} }, stop)
+	orig := dial
+	dial = func(p string, d time.Duration) (net.Conn, error) {
+		return nil, &net.OpError{Op: "dial", Net: "unix", Err: os.NewSyscallError("connect", syscall.EPERM)}
+	}
+	defer func() { dial = orig }()
+
+	// A radio killed with -9 left its socket file and the board's link.
+	stale := filepath.Join(dir, "stale.sock")
+	os.WriteFile(stale, nil, 0o600)
+	os.WriteFile(filepath.Join(st.Dir, linkFile), []byte(stale+"\n"), 0o600)
+	if err := Link(sock, st.Dir); err != nil {
+		t.Fatalf("link over a radio that has ended: %v", err)
+	}
+
+	// Another radio still running: the radio refuses.
+	other := filepath.Join(dir, "o.sock")
+	oln, err := net.Listen("unix", other)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer oln.Close()
+	os.WriteFile(filepath.Join(st.Dir, linkFile), []byte(other+"\n"), 0o600)
+	if err := Link(sock, st.Dir); err == nil || !strings.Contains(err.Error(), "another radio") {
+		t.Fatalf("link over a radio still running: %v", err)
+	}
+	if Socket(st.Dir) != other {
+		t.Error("a refused link changed the board's link")
 	}
 }

@@ -48,11 +48,13 @@ pitboard -s ID      # セッションを選ぶ (id は先頭数文字でよい)
 AI を `pitboard radio` の中で起動しておくと、`s` で送ったものがその AI のチャットに人の発言として打ち込まれる (端末の viewer からもブラウザの board からも同じ)。
 
 ```sh
-pitboard radio -- claude    # codex など、端末で動く AI ならどれでも
+pitboard radio -- claude    # 端末で動く AI ならどれでも
+pitboard radio -- codex --no-daemon    # Codex は --no-daemon を付ける (戻るときは codex resume --last --no-daemon)
 ```
 
 - 見た目も操作も AI を直に起動したときと同じ。ボードとの紐づけは AI が `pitboard link` でする (`pitboard -h` に書いてある)
 - いつでもすぐ打ち込む。人が入力欄に書きかけていれば、それとつながって一緒に送られる (カーソルの位置に、空白 1 つを空けて入る。人が何か打っていたと分かる時だけ空ける)。人が打った行が `!` (shell) か `/` (コマンド) で始まっていれば打ち込まず、送らなかったことにする (ctrl+u か Enter で空けてからもう一度 `s`)。ダイアログやメニューが開いていて文が入らなければ Enter は押さず、送らなかったことにする (閉じてからもう一度 `s`)
+- Codex は `--no-daemon` が要る。付けないと、コマンドが共有の background server の中で走り、radio の中にいることが AI のコマンドに伝わらない。sandbox の中からの `pitboard link` は、radio の socket の隣にファイルを置いて通る (承認は要らない。作りは docs/spec/radio.md)
 - いまは macOS だけ
 
 `radio` で動かせない AI には、止まる前に `pitboard wait` を裏で動かしてもらう。`s` で `wait` が終わり、AI が起きる。どちらも無いと `s` で送っても届かない (画面にそう出る。チャットで一言伝えれば読む)。
