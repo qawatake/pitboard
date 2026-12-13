@@ -69,10 +69,10 @@ func TestPasteTextKey(t *testing.T) {
 		t.Errorf("editor: %d runes, cursor %d", len([]rune(got)), a.in.ed.pos)
 	}
 	a.in = nil
-	a.finding = &finder{}
+	a.startFind()
 	a.handle(key{name: "text", s: "a\nb"})
-	if a.find != "ab" {
-		t.Errorf("search: %q", a.find)
+	if a.reportFind != "ab" {
+		t.Errorf("search: %q", a.reportFind)
 	}
 }
 

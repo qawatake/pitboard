@@ -140,15 +140,16 @@ func TestFindGivenUp(t *testing.T) {
 	}
 }
 
-// / works only on the comments screen; ・ (/ with a Japanese input method
+// / works on both screens; ・ (/ with a Japanese input method
 // on) and ／ are / outside the field; in it, they are letters.
 func TestFindKeys(t *testing.T) {
 	a, _, _ := findApp(t)
 	a.handle(key{r: 'l'}) // the report
 	a.handle(key{r: '/'})
-	if a.finding != nil {
-		t.Fatal("/ on the report opened the field")
+	if a.finding == nil {
+		t.Fatal("/ on the report did not open the field")
 	}
+	a.handle(key{name: "esc"})
 	a.handle(key{r: 'l'})
 	for _, r := range []rune{'・', '／'} {
 		a.handle(key{r: r})

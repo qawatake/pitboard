@@ -267,3 +267,19 @@ func (b *Board) Find(q string) *Found {
 	}
 	return f
 }
+
+// MatchesLine reports whether all the search words occur on the same
+// cursor stop. A code block is one stop, including its continuation lines.
+func MatchesLine(n *report.Node, q string) bool {
+	s := n.Title()
+	if n.Kind == report.KindCode {
+		s = strings.Join(n.Code, "\n")
+	}
+	fs := folded(s)
+	for _, w := range terms(q) {
+		if indexRunes(fs, w, 0) < 0 {
+			return false
+		}
+	}
+	return true
+}

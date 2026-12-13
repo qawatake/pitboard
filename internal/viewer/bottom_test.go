@@ -141,17 +141,17 @@ func TestHintsShowM(t *testing.T) {
 	a.handle(key{r: 'j'}) // the Item
 	a.render()
 	s := reEsc.ReplaceAllString(strings.Join(a.bottom(), "\n"), "")
-	if s != "      c 行に書く  x 隠す  [ 上へ  space 次へ  g 飛ぶ  m 書く  ? キー" {
+	if s != "      c 行に書く  x 隠す  / 探す  [ 上へ  space 次へ  g 飛ぶ  m 書く  ? キー" {
 		t.Errorf("hints: %q", s)
 	}
-	// Dropped in order [, x and space, m (page.DropRank: before g and enter),
+	// Dropped in order [ and /, x and space, m (page.DropRank: before g and enter),
 	// g, enter, c; ? stays (it shows them all). Without y / n the line
 	// keeps more of the rest.
 	for _, c := range []struct {
 		w    int
 		want string
 	}{
-		{70, "      c 行に書く  x 隠す  [ 上へ  space 次へ  g 飛ぶ  m 書く  ? キー"},
+		{70, "      c 行に書く  x 隠す  space 次へ  g 飛ぶ  m 書く  ? キー"},
 		{62, "      c 行に書く  x 隠す  space 次へ  g 飛ぶ  m 書く  ? キー"},
 		{54, "      c 行に書く  g 飛ぶ  m 書く  ? キー"},
 		{40, "      c 行に書く  g 飛ぶ  ? キー"},
@@ -248,7 +248,7 @@ func TestHelpScrolls(t *testing.T) {
 	if !a.help {
 		t.Fatal("y closed the list of keys")
 	}
-	for range 80 {
+	for range a.helpRows() {
 		a.handle(key{r: 'j'})
 		a.render()
 	}
@@ -284,7 +284,7 @@ func TestNarrowHintsKeepLineKeys(t *testing.T) {
 	a.t.w = 100
 	a.render()
 	s = reEsc.ReplaceAllString(strings.Join(a.bottom(), "\n"), "")
-	if !strings.HasPrefix(s, "      enter 開く  c 行に書く  x 隠す  m 書く  ? キー") || strings.Contains(s, "tab") || strings.Contains(s, "\n") {
+	if !strings.HasPrefix(s, "      enter 開く  c 行に書く  x 隠す  / 探す  m 書く  ? キー") || strings.Contains(s, "tab") || strings.Contains(s, "\n") {
 		t.Errorf("wide hints: %q", s)
 	}
 	a.t.w = 20

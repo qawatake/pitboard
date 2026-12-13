@@ -14,6 +14,7 @@ type row struct {
 	line  string
 	key   string // set on the first line of a stop
 	isCur bool
+	hit   bool // a wrapped row containing a search hit
 	cont  bool // the rest of a line wrapped (or its right part below it)
 	// jump is set on the first row of a place g goes to (a Section's
 	// heading, a top-level Fold, a notice).
@@ -198,7 +199,7 @@ func (a *app) draw() {
 		if r := h + a.inAt[0]; r < a.t.h {
 			at = &[2]int{len(banner) + head + r + 1, a.inAt[1] + 1}
 		}
-	} else if a.finding != nil && a.onComments() && !a.help {
+	} else if a.finding != nil && !a.help {
 		// The search field: the same, where the next letter goes.
 		at = &[2]int{len(banner) + head + h + 1, a.inAt[1] + 1}
 	}
