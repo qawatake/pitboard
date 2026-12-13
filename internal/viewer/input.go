@@ -80,6 +80,8 @@ func (a *app) handleInput(k key) {
 		// Nothing: sending is s, once written.
 	case "ctrl+v":
 		a.pasteImage()
+	case "ctrl+o":
+		a.pickFile()
 	case "paste-start":
 		a.in.paste = e.pos
 	case "text":
