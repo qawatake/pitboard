@@ -186,6 +186,7 @@ func marked(t text, from int, hits [][2]int) text {
 	for _, h := range hits {
 		for i := h[0] + from; i < h[1]+from && i < len(out); i++ {
 			out[i].st += bold + ul
+			out[i].hit = true
 		}
 	}
 	return out
@@ -218,9 +219,14 @@ func (a *app) findReport(d int) {
 			from = pv.cur
 		}
 	}
+	a.findReportFrom(from, d)
+}
+
+func (a *app) findReportFrom(from string, d int) {
 	if !page.Searching(a.reportFind) {
 		return
 	}
+	pv, f := a.top(), a.finding
 
 	// Walk a fully expanded copy, keeping the usual hidden-line rules.
 	all := *pv

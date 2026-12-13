@@ -14,6 +14,7 @@ type row struct {
 	line  string
 	key   string // set on the first line of a stop
 	isCur bool
+	hit   bool // a wrapped row containing a search hit
 	cont  bool // the rest of a line wrapped (or its right part below it)
 	// jump is set on the first row of a place g goes to (a Section's
 	// heading, a top-level Fold, a notice).

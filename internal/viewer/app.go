@@ -346,6 +346,17 @@ func (a *app) tickReload() {
 // until j/k, so nothing is ever recorded against a line the person did not
 // point at.
 func (a *app) reload(pv *view) {
+	// Apply the normal rewrite guards to the place Esc returns to,
+	// then preview the query against the new report.
+	if f := a.finding; f != nil && !a.onComments() {
+		preview := pv.cur
+		a.restoreFind(f)
+		defer func() {
+			f.origin = backPos{pv.cur, pv.top}
+			f.placed, f.locked = pv.placed, pv.lock
+			a.findReportFrom(preview, 0)
+		}()
+	}
 	old := pv.nodeAt(pv.cur)
 	hidden := a.b.HiddenKeys()
 	pv.Load()

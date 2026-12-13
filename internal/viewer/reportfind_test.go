@@ -116,3 +116,61 @@ func TestReportFindAskKeys(t *testing.T) {
 		t.Fatal("esc cleared the answer during search")
 	}
 }
+
+func TestReportFindReload(t *testing.T) {
+	st := testStore(t)
+	a := testApp(t, st)
+	a.render()
+	typeKeys(a, "jk/needle")
+	pv := a.top()
+	if !a.finding.miss || pv.cur != "unit" {
+		t.Fatal("expected a miss on the Ask")
+	}
+	update := func(title, item string) {
+		t.Helper()
+		src := `<Ask id="unit">` + title + `
+<Option key="a">A</Option>
+<Option key="b">B</Option>
+</Ask>
+<Item id="hook">` + item + `</Item>`
+		if err := os.WriteFile(st.ReportPath(), []byte(src), 0644); err != nil {
+			t.Fatal(err)
+		}
+		a.reload(pv)
+		a.render()
+	}
+	update("ページの単位", "needle")
+	if a.finding.miss || pv.cur != "hook" {
+		t.Fatal("new match missed")
+	}
+	update("Different question", "needle")
+	a.handle(key{name: "esc"})
+	if pv.cur != "unit" || !pv.lock {
+		t.Fatal("rewritten Ask not locked on return")
+	}
+	typeKeys(a, "/needle")
+	update("Different question", "removed")
+	if !a.finding.miss || pv.cur != "unit" {
+		t.Fatal("stale preview")
+	}
+}
+
+func TestReportFindTallCode(t *testing.T) {
+	st := testStore(t)
+	src := "<Item id=\"long\">Example\n<Code>\n" + strings.Repeat("line\n", 40) + "needle\n</Code>\n</Item>"
+	if err := os.WriteFile(st.ReportPath(), []byte(src), 0644); err != nil {
+		t.Fatal(err)
+	}
+	a := testApp(t, st)
+	a.t.h = 8
+	a.render()
+	typeKeys(a, "/needle")
+	a.handle(key{name: "enter"})
+	for range 2 {
+		ls, _ := screen(t, a)
+		if s := strings.Join(ls[:len(ls)-1], "\n"); !strings.Contains(s, "needle") {
+			t.Fatalf("match off screen:\n%s", s)
+		}
+		typeKeys(a, "n")
+	}
+}

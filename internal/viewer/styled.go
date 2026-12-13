@@ -15,6 +15,7 @@ type cell struct {
 	r        rune
 	st       string
 	link     string // a URL: the cell is part of an OSC 8 hyperlink
+	hit      bool   // part of a search match
 	key      bool   // inside a single unbreakable key name
 	keyStart bool   // first cell of that key
 	row      bool   // part of a jump ([text](#id)) or its digit

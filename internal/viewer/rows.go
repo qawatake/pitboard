@@ -471,7 +471,7 @@ func (a *app) measured(indent, extra int, mark text, n *report.Node, base string
 }
 
 // codeRows is code block n as a line the cursor stops at: its stop (and
-// so the cursor) on its first row that is not blank, what the person
+// so the cursor) on its first hit or first nonblank row, what the person
 // wrote on it at that row's end (code).
 func (a *app) codeRows(pv *view, n *report.Node, ind int) []row {
 	rs := a.code(n, ind, a.right(pv, n))
@@ -481,6 +481,14 @@ func (a *app) codeRows(pv *view, n *report.Node, ind int) []row {
 	first := 0
 	for i, r := range rs {
 		if strings.TrimSpace(r.line) != "" {
+			first = i
+			break
+		}
+	}
+	// A code block is a single stop, but its first row may be many
+	// screens away from the match. Point at the first matching piece.
+	for i, r := range rs {
+		if r.hit {
 			first = i
 			break
 		}
@@ -557,7 +565,16 @@ func (a *app) code(n *report.Node, ind int, right text) []row {
 			}
 			right = nil
 		}
-		rows = append(rows, row{line: a.compose(false, p.ind, nil, p.t, r)})
+		part := row{line: a.compose(false, p.ind, nil, p.t, r)}
+		if match {
+			for _, cell := range p.t {
+				if cell.hit {
+					part.hit = true
+					break
+				}
+			}
+		}
+		rows = append(rows, part)
 	}
 	return append(rows, below...)
 }
