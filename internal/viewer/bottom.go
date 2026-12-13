@@ -293,9 +293,11 @@ func (a *app) bottom() []string {
 		}
 		keys = append(keys, x)
 	}
-	if a.reportFind == "" {
+	// The global search hint gives way to the hidden count and the
+	// current line's link destination. / is always listed in help.
+	if a.reportFind == "" && len(right) == 0 {
 		h := page.FindHint()
-		keys = append(keys, hint{k: h.Key, d: h.Word, rank: page.DropRank(h.Do)})
+		keys = append(keys, hint{k: h.Key, d: h.Word, rank: page.RankUp})
 	}
 	if pv.upOf(pv.cur) != "" {
 		h := page.UpHint()
