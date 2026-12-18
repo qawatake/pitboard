@@ -154,3 +154,10 @@ func TestIsLinkCommand(t *testing.T) {
 		}
 	}
 }
+
+func TestSpawnBeforeTUIReady(t *testing.T) {
+	tm := &term{waitForPaste: true}
+	if err := tm.typeIn("[board] hello"); err != errNotTaken {
+		t.Fatalf("unexpected error %v", err)
+	}
+}

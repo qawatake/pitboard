@@ -26,7 +26,11 @@ pitboard capture auth
 pitboard attach auth
 ```
 
-起動すると ID が出る。AI がボードを作り `pitboard -s ID link` すると、誰も接続していなくてもボードの `s` が届く。接続には起動 ID、名前、リンク中のボード ID が使える。ID は一意な先頭部分でもよい。操作できる端末は一度に一つ。`ctrl+t` かタブを閉じて切り離す。AI を終了するには AI 自身の終了操作を使う。`pitboard kill auth` はそのプロセスグループを強制終了する。
+`spawn` は作業ディレクトリに専用ボードを作って接続し、起動 ID を返す。起動時の依頼文は省略できる。報告がまだなくても、ボードで `m` → 依頼を入力 → Enter → `s` で話し始められる。初回は AI に `pitboard -h` と `pitboard path` の使い方も伝える。起動中や確認画面で送れなかったら、端末を開いて確認してから再送する。
+
+AI には環境変数 `PITBOARD_SESSION` で専用ボードの ID を渡す。`-s` も `link` も要らない。`/clear` しても同じボードを使う。AI が終了しても報告は残り、同じ名前で起動し直すと別のボードができる。
+
+接続には起動 ID、名前、リンク中のボード ID が使える。ID は一意な先頭部分でもよい。操作できる端末は一度に一つ。`ctrl+t` かタブを閉じて切り離す。AI を終了するには AI 自身の終了操作を使う。`pitboard kill auth` はそのプロセスグループを強制終了する。
 
 接続中は最下行に切り離すキーが出る。小さな端末に接続して確認内容が見切れたら、切り離して `pitboard capture --before-resize auth` で直近の縮小前の画面を読める。全桁の起動 ID は名前やボード ID に優先する。
 
@@ -61,7 +65,7 @@ pitboard            # いちばん最近更新されたセッション
 pitboard -s ID      # セッションを選ぶ (id は先頭数文字でよい)
 ```
 
-セッションの id は、AI の道具がそのセッションに付けたもの (Claude Code なら `CLAUDE_CODE_SESSION_ID`、Codex なら `CODEX_THREAD_ID`)。`PITBOARD_SESSION` に入れておくと `-s` の代わりになる。AI を外から起動するときは `claude --session-id <uuid>` で id を先に決め、同じ id でビューアを開いておける。ボードができる前は「まだありません」と出て、できたら切り替わる。
+`spawn` 以外では通常、セッションの id は、AI の道具がそのセッションに付けたもの (Claude Code なら `CLAUDE_CODE_SESSION_ID`、Codex なら `CODEX_THREAD_ID`)。`PITBOARD_SESSION` に入れておくと `-s` の代わりになる。AI を外から起動するときは `claude --session-id <uuid>` で id を先に決め、同じ id でビューアを開いておける。ボードができる前は「まだありません」と出て、できたら切り替わる。
 
 未読と反応待ちの問いを端末に一覧するには `pitboard -s ID unread`。緑の印は `unread`、黄色の問いは `awaiting` と出る。閉じた項目内の `<Look>` には、いまの `report.md` の行範囲と本文の冒頭が付く。一覧は何度でも読める。
 

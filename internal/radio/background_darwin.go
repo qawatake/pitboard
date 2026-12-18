@@ -19,6 +19,8 @@ import (
 	"syscall"
 	"time"
 	"unsafe"
+
+	"github.com/qawatake/pitboard/internal/board"
 )
 
 type background struct {
@@ -118,6 +120,53 @@ func startWorker(name string, argv []string) error {
 	}
 	_, err = run(argv, bg)
 	return err
+}
+
+// A spawned topic owns a new board for the lifetime of its PTY. Create it
+// in the child's working directory, even when an ancestor has .pitboard:
+// the child's sandbox may only allow writes here. Never adopt an old board.
+func (b *background) prepareBoard(sock string) (cleanup func(), err error) {
+	base, err := filepath.EvalSymlinks(b.info.Dir)
+	if err != nil {
+		return nil, err
+	}
+	root := filepath.Join(base, ".pitboard")
+	err = os.Mkdir(root, 0700)
+	created := err == nil
+	if err != nil && !os.IsExist(err) {
+		return nil, err
+	}
+	// Remove only the empty root we created. Leaving it behind would
+	// hide any ancestor's boards after a failed exec.
+	removeRoot := func() {
+		if created {
+			os.Remove(root)
+		}
+	}
+	defer func() {
+		if err != nil {
+			removeRoot()
+		}
+	}()
+	if fi, err := os.Lstat(root); err != nil || !fi.IsDir() {
+		return nil, fmt.Errorf("spawn: expected a directory at %s (no symlinks)", root)
+	}
+	id := make([]byte, 8)
+	rand.Read(id)
+	st := board.Open(base, hex.EncodeToString(id))
+	if err := os.Mkdir(st.Dir, 0700); err != nil {
+		return nil, err
+	}
+	if err := os.WriteFile(filepath.Join(st.Dir, linkFile), []byte(sock+"\n"), 0600); err != nil {
+		os.Remove(st.Dir)
+		return nil, err
+	}
+	b.info.Board, b.info.BoardID = st.Dir, st.Session
+	return func() {
+		os.Remove(filepath.Join(st.Dir, linkFile))
+		os.Remove(st.Dir)
+		removeRoot()
+	}, nil
 }
 
 func (b *background) ready() {
@@ -220,12 +269,6 @@ func (b *background) control(c net.Conn, line string) bool {
 		// Listing metadata is open to both sides. Polling it should not
 		// start a chain of ps processes for every topic on every refresh.
 		s := b.info
-		b.station.mu.Lock()
-		s.Board = b.station.board
-		b.station.mu.Unlock()
-		if s.Board != "" {
-			s.BoardID = filepath.Base(s.Board)
-		}
 		s.Attached = b.attached.Load()
 		json.NewEncoder(c).Encode(s)
 		return true

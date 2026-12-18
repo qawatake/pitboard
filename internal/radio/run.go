@@ -81,12 +81,22 @@ func run(argv []string, bg *background) (int, error) {
 	cmd := exec.Command(argv[0], argv[1:]...)
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = slave, slave, slave
 	cmd.Env = append(os.Environ(), Env+"="+sock)
+	var rollback func()
 	if bg != nil {
-		cmd.Env = append(cmd.Env, "TERM=xterm-256color", "PITBOARD_SESSION=", "CODEX_THREAD_ID=", "CLAUDE_CODE_SESSION_ID=")
+		rollback, err = bg.prepareBoard(sock)
+		if err != nil {
+			slave.Close()
+			return 1, err
+		}
+		cmd.Env = append(cmd.Env, "TERM=xterm-256color", "PITBOARD_SESSION="+bg.info.BoardID,
+			"CODEX_THREAD_ID=", "CODEX_SESSION_ID=", "CLAUDE_CODE_SESSION_ID=")
 	}
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true, Setctty: true}
 	if err := cmd.Start(); err != nil {
 		slave.Close()
+		if rollback != nil {
+			rollback()
+		}
 		return 127, err
 	}
 	slave.Close()
@@ -97,6 +107,10 @@ func run(argv []string, bg *background) (int, error) {
 	st := newStation(r.typeIn, func(c net.Conn) peer { return peerOf(peerPID(c), child, slaveName) })
 	st.sock = sock
 	if bg != nil {
+		st.board = bg.info.Board
+		st.fixed = true
+		st.introduce = true
+		r.waitForPaste = agentOf(argv) != ""
 		bg.screen = newScreen(120, 40, master)
 		bg.ended = make(chan struct{})
 		bg.flushed = make(chan struct{}, 1)
@@ -191,11 +205,12 @@ type term struct {
 
 	wmu sync.Mutex // one writer at a time: the person's keys or the board's line
 
-	mu        sync.Mutex
-	lead      lead // how the line in the input box starts, from the person's keys
-	pasteMode bool // the AI asked for bracketed paste
-	tail      []byte
-	echo      *bytes.Buffer // the AI's output since typeIn pasted, while it looks for its echo
+	mu           sync.Mutex
+	lead         lead // how the line in the input box starts, from the person's keys
+	pasteMode    bool // the AI asked for bracketed paste
+	waitForPaste bool // a newly spawned AI may still be starting up
+	tail         []byte
+	echo         *bytes.Buffer // the AI's output since typeIn pasted, while it looks for its echo
 }
 
 // input passes the person's keys to the AI.
@@ -260,6 +275,12 @@ func (t *term) output(w io.Writer) {
 func (t *term) typeIn(msg string) error {
 	t.mu.Lock()
 	paste := t.pasteMode
+	// Before the TUI starts, the terminal driver itself can echo a
+	// message. Never mistake that echo for acceptance by the AI.
+	if t.waitForPaste && !paste {
+		t.mu.Unlock()
+		return errNotTaken
+	}
 	t.echo = &bytes.Buffer{}
 	t.mu.Unlock()
 	defer func() {

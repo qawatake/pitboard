@@ -60,8 +60,7 @@ const (
 // Timeout bounds one request on the socket.
 var Timeout = 5 * time.Second
 
-// Session identifies a live radio. Board is the canonical directory of the
-// most recent link, which can change independently of the radio's lifetime.
+// Session identifies a live detached radio and its canonical board directory.
 type Session struct {
 	ID          string `json:"id"`
 	Name        string `json:"name"`
@@ -249,8 +248,10 @@ type station struct {
 	// sock is the radio's own socket ("" in tests that need none).
 	sock string
 
-	mu    sync.Mutex
-	board string // the board linked: the latest link wins
+	mu        sync.Mutex
+	board     string
+	fixed     bool // spawned radios keep their own board, even across /clear
+	introduce bool // include setup instructions in the first successful delivery
 }
 
 // peer is where a request on the socket comes from, as the process tree
@@ -358,10 +359,11 @@ func (s *station) handle(line string, from peer) string {
 			return ReplyError + " an agent started by the AI cannot link its board here"
 		}
 		s.mu.Lock()
-		if s.board != dir {
-			s.board = dir
+		defer s.mu.Unlock()
+		if s.fixed && s.board != dir {
+			return ReplyError + " spawned radio already has a board; use pitboard path without -s"
 		}
-		s.mu.Unlock()
+		s.board = dir
 		return ReplyOK
 	case "deliver":
 		if from.inside || from.unknown {
@@ -412,7 +414,12 @@ func (s *station) deliver(dir string) string {
 		}
 		return ReplyOK
 	}
-	if err := s.typeIn(board.TypedLine(st, typed)); err != nil {
+	line := board.TypedLine(st, typed)
+	if s.introduce {
+		const intro = " (Read pitboard -h. Use pitboard path without -s to report and settle comments. Already linked.)"
+		line = board.TypedHead + intro + strings.TrimPrefix(line, board.TypedHead)
+	}
+	if err := s.typeIn(line); err != nil {
 		if errors.Is(err, errNotTaken) {
 			return ReplyRefused
 		}
@@ -421,6 +428,7 @@ func (s *station) deliver(dir string) string {
 		}
 		return ReplyError + " " + oneLine(err.Error())
 	}
+	s.introduce = false
 	if _, err := st.SendTyped(board.SendTime(), typed); err != nil {
 		return ReplyTypedUnrecorded + " " + oneLine(err.Error())
 	}

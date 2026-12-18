@@ -50,6 +50,9 @@ func topicStatus(s radio.Session) string {
 		return "リンク待ち  a で端末へ"
 	}
 	b := page.Open(st)
+	if b.AwaitingRequest() {
+		return "依頼できます"
+	}
 	if b.NoSession || b.Report.Missing {
 		return "報告待ち"
 	}

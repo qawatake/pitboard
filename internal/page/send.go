@@ -73,6 +73,9 @@ func (b *Board) sendByRadio(progress func(string)) (msg string, ok bool) {
 		// Typed already: delivering it another way would give it twice.
 		return "AI の入力欄に打ち込みましたが、送ったことを記録できませんでした", true
 	case radio.ReplyRefused:
+		if strings.HasSuffix(radio.Socket(b.Store.Dir), ".pty") {
+			return MsgHeldBack + "\nAI が入力を受け取れません。端末版の ctrl+t または pitboard attach で起動や確認画面を確認してから、もう一度 s", true
+		}
 		// Nothing recorded: what was to be sent stays unsent for s.
 		return MsgHeldBack + "\nAI が打ち込みを受け取りませんでした (ダイアログやメニューが開いているかもしれません)。Enter は押していません。閉じてから、もう一度 s", true
 	case radio.ReplyCommand:

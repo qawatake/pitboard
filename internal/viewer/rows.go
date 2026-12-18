@@ -115,6 +115,8 @@ func (a *app) rows(pv *view) []row {
 		return append(rows, a.para(0, plainText(msgNoSession, dim))...)
 	case a.b.NoSession:
 		return append(rows, a.para(0, plainText(page.MsgNoSuchSession(a.st.Session), dim))...)
+	case pv.Missing && a.b.AwaitingRequest():
+		return append(rows, a.para(0, plainText("m で依頼を書く → Enter で確定 → s で送信。端末を開くには ctrl+t", ""))...)
 	case pv.Missing:
 		return append(rows, a.para(0, plainText(msgNoReport, dim))...)
 	case pv.Err != "":

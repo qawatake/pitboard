@@ -2,9 +2,11 @@ package page
 
 import (
 	"os"
+	"strings"
 	"time"
 
 	"github.com/qawatake/pitboard/internal/board"
+	"github.com/qawatake/pitboard/internal/radio"
 	"github.com/qawatake/pitboard/internal/report"
 )
 
@@ -106,6 +108,20 @@ func sentThoughts(evs []board.Event, prev, last int) []int {
 	return out
 }
 
+// AwaitingRequest distinguishes a new, linked topic from an ordinary
+// missing report. No agent response is due until the first send.
+func (b *Board) AwaitingRequest() bool {
+	if b.Store == nil || !b.Report.Missing || !b.SentAt.IsZero() {
+		return false
+	}
+	sock := radio.Socket(b.Store.Dir)
+	if !strings.HasSuffix(sock, ".pty") {
+		return false
+	}
+	fi, err := os.Lstat(sock)
+	return err == nil && fi.Mode()&os.ModeSocket != 0
+}
+
 // AITurn says whether it is the AI's turn (AI の番): report.md fails check
 // or is missing (the AI owes a fix, whatever else holds); the person sent,
 // the report was not rewritten since, and a thought that send carried is
@@ -114,7 +130,7 @@ func sentThoughts(evs []board.Event, prev, last int) []int {
 // it is the person's turn (あなたの番). Every screen reads the file as it
 // is now, so an open screen and one opened later agree.
 func (b *Board) AITurn() bool {
-	if b.State == nil {
+	if b.State == nil || b.AwaitingRequest() {
 		return false
 	}
 	if b.Report.Broken() && !b.NoSession {
