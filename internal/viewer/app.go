@@ -211,8 +211,7 @@ type app struct {
 	finding    *finder
 }
 
-// Run opens the board of st, or (st nil) waits for the first session
-// to appear under base and opens it.
+// Run opens an explicit board, or the topic list if none was requested.
 // When a signal stops it, exit is the code to end the program with.
 func Run(base string, st *board.Store) (exit int, err error) {
 	t, err := openTerm()
@@ -222,6 +221,9 @@ func Run(base string, st *board.Store) (exit int, err error) {
 	defer t.close()
 	a := &app{t: t, base: base, lopen: map[int]bool{}}
 	a.setStore(st)
+	if st == nil {
+		a.listTopics()
+	}
 	if sig := a.loop(); sig != nil {
 		// Stopped by a signal: the terminal is given back by the deferred
 		// close, then the exit code says which signal it was.
@@ -308,9 +310,6 @@ func (a *app) loop() os.Signal {
 				a.topics.refresh()
 			}
 			if a.st == nil {
-				if ss := board.Sessions(a.base); len(ss) > 0 {
-					a.setStore(board.Open(a.base, ss[0]))
-				}
 				break
 			}
 			if a.b.NoSession {

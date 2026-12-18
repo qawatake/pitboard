@@ -87,10 +87,10 @@ func TestStartStates(t *testing.T) {
 	t.Run("no .pitboard above", func(t *testing.T) {
 		t.Parallel()
 		s := newSandbox(t)
+		s.env["TMPDIR"] = s.home
 		v := s.view(100, 10)
-		v.WaitForJoined("このディレクトリと親に pitboard の置き場 (.pitboard/) がありません。AI を動かしているディレクトリで開いてください")
-		v.WaitFor("~/proj") // where it looks, home as ~
-		wantColor(t, v, "~/proj", "dim")
+		v.WaitFor("トピックはまだありません", "q 終了")
+		v.Quit()
 	})
 	t.Run(".pitboard without sessions, then one appears", func(t *testing.T) {
 		t.Parallel()
@@ -98,11 +98,17 @@ func TestStartStates(t *testing.T) {
 		if err := os.MkdirAll(filepath.Join(s.dir, ".pitboard"), 0o755); err != nil {
 			t.Fatal(err)
 		}
+		s.env["TMPDIR"] = s.home
 		v := s.view(100, 10)
-		v.WaitForJoined("pitboard にはまだ報告がありません。AI が報告を書くと、ここに出ます")
+		v.WaitFor("トピックはまだありません")
 		ss := s.session("abcdef12345")
 		ss.write("<Item id=\"a\">現れた</Item>\n")
+		v.WaitFor("> abcdef12345", "enter 報告")
+		v.Keys("enter")
 		v.WaitFor("現れた")
+		v.Keys("q")
+		v.WaitFor("> abcdef12345")
+		v.Quit()
 	})
 	t.Run("a session without report.md, then it is written", func(t *testing.T) {
 		t.Parallel()
@@ -124,7 +130,7 @@ func TestStartStates(t *testing.T) {
 			t.Errorf("the viewer made the session directory")
 		}
 	})
-	t.Run("without -s: the most recently updated session", func(t *testing.T) {
+	t.Run("without -s: choose a report in an ancestor", func(t *testing.T) {
 		t.Parallel()
 		s := newSandbox(t)
 		old := s.session("oldsess")
@@ -142,8 +148,20 @@ func TestStartStates(t *testing.T) {
 		if err := os.MkdirAll(sub, 0o755); err != nil {
 			t.Fatal(err)
 		}
+		s.env["TMPDIR"] = s.home
 		v := s.viewIn(sub, 80, 10)
+		v.WaitFor("> newsess", "oldsess", "enter 報告")
+		v.Keys("j", "enter")
+		v.WaitFor("古いセッション")
+		v.Keys("q")
+		v.WaitFor("> oldsess")
+		v.Keys("a")
+		v.WaitFor("Enter で開けます")
+		v.Quit()
+		s.env["PITBOARD_SESSION"] = "newsess"
+		v = s.viewIn(sub, 80, 10)
 		v.WaitFor("新しいセッション")
+		v.Quit()
 	})
 }
 

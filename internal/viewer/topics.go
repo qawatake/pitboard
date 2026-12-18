@@ -11,11 +11,13 @@ import (
 	"github.com/qawatake/pitboard/internal/board"
 	"github.com/qawatake/pitboard/internal/page"
 	"github.com/qawatake/pitboard/internal/radio"
+	"github.com/qawatake/pitboard/internal/report"
 )
 
 // Keep the order of surviving rows while new topics arrive. The selection
 // follows a radio ID, never the occupant of a screen position.
 type topicList struct {
+	base      string // home list includes boards here; T only lists live radios
 	rows      []topicRow
 	cur       int
 	pending   <-chan topicUpdate
@@ -31,6 +33,16 @@ type topicUpdate struct {
 type topicRow struct {
 	session radio.Session
 	status  string
+	mtime   time.Time // cached title of a local report
+}
+
+// Keep the identity of a local report separate from that of a live agent.
+// When a radio exits, its replacement row must not inherit the selection.
+func (r topicRow) key() string {
+	if r.session.ID == "" {
+		return r.session.Board
+	}
+	return r.session.ID
 }
 
 func topicStore(s radio.Session) *board.Store {
@@ -72,7 +84,68 @@ func topicStatus(s radio.Session) string {
 
 func (a *app) listTopics() {
 	a.topics = &topicList{}
+	if a.st == nil {
+		a.topics.base = a.base
+	}
 	a.topics.refresh()
+}
+
+// The home list also works without radio support. Only active topics need
+// to replay the event log. For saved boards just read the report title.
+func (u *topicUpdate) collect(base string, previous []topicRow) error {
+	var sessions []radio.Session
+	var err error
+	if radio.Supported || base == "" {
+		sessions, err = radio.Sessions()
+	}
+	if base != "" {
+		base = board.Root(base)
+		if real, e := filepath.EvalSymlinks(base); e == nil {
+			base = real
+		}
+	}
+	live := make(map[string]bool)
+	var others []topicRow
+	for _, s := range sessions {
+		live[s.Board] = true
+		row := topicRow{session: s, status: topicStatus(s)}
+		if base != "" && filepath.Dir(filepath.Dir(s.Board)) != base {
+			others = append(others, row)
+		} else {
+			u.rows = append(u.rows, row)
+		}
+	}
+	u.rows = append(u.rows, others...)
+	if base != "" {
+		saved := make(map[string]topicRow)
+		for _, row := range previous {
+			if row.session.ID == "" {
+				saved[row.session.Board] = row
+			}
+		}
+		for _, id := range board.Sessions(base) {
+			st := board.Open(base, id)
+			if live[st.Dir] {
+				continue
+			}
+			row := topicRow{session: radio.Session{BoardID: id, Board: st.Dir, Dir: base}, status: "報告"}
+			if fi, e := os.Lstat(st.ReportPath()); e == nil && fi.Mode().IsRegular() {
+				row.mtime = fi.ModTime()
+				if old, ok := saved[st.Dir]; ok && old.mtime.Equal(row.mtime) {
+					u.rows = append(u.rows, old)
+					continue
+				}
+				for _, n := range page.NewReport(st.ReportPath()).Nodes {
+					if n.Kind == report.KindTitle {
+						row.session.Name = n.Title()
+						break
+					}
+				}
+			}
+			u.rows = append(u.rows, row)
+		}
+	}
+	return err
 }
 
 // A blocked socket or a slow filesystem must not stall navigation. Only the
@@ -84,17 +157,11 @@ func (l *topicList) refresh() {
 	l.nextCheck = time.Now().Add(time.Second)
 	result := make(chan topicUpdate, 1)
 	l.pending = result
+	base, previous := l.base, l.rows
 	go func() {
 		var update topicUpdate
 		update.err = page.Safely(func() error {
-			sessions, err := radio.Sessions()
-			if err != nil {
-				return err
-			}
-			for _, s := range sessions {
-				update.rows = append(update.rows, topicRow{s, topicStatus(s)})
-			}
-			return nil
+			return update.collect(base, previous)
 		})
 		result <- update
 	}()
@@ -111,18 +178,18 @@ func (a *app) updateTopics(update topicUpdate) {
 	l := a.topics
 	l.pending = nil
 	l.err = update.err
-	if l.err != nil {
+	if l.err != nil && l.base == "" {
 		return
 	}
 
 	byID := make(map[string]topicRow, len(update.rows))
 	for _, row := range update.rows {
-		byID[row.session.ID] = row
+		byID[row.key()] = row
 	}
 	rows := make([]topicRow, 0, len(update.rows))
 	cur := -1
 	for i, old := range l.rows {
-		row, ok := byID[old.session.ID]
+		row, ok := byID[old.key()]
 		if !ok {
 			continue
 		}
@@ -130,10 +197,10 @@ func (a *app) updateTopics(update topicUpdate) {
 			cur = len(rows)
 		}
 		rows = append(rows, row)
-		delete(byID, old.session.ID)
+		delete(byID, old.key())
 	}
 	for _, row := range update.rows {
-		if _, newTopic := byID[row.session.ID]; newTopic {
+		if _, newTopic := byID[row.key()]; newTopic {
 			rows = append(rows, row)
 		}
 	}
@@ -154,6 +221,11 @@ func (a *app) drawTopics() {
 	if len(l.rows) == 0 && l.err == nil {
 		if l.pending != nil && l.rows == nil {
 			lines = append(lines, "  読み込み中…")
+		} else if l.base != "" {
+			lines = append(lines, "  トピックはまだありません")
+			if radio.Supported {
+				lines = append(lines, "  起動例  pitboard spawn -- codex --no-daemon")
+			}
 		} else {
 			lines = append(lines, "  起動中のトピックはありません")
 		}
@@ -166,6 +238,9 @@ func (a *app) drawTopics() {
 			label = s.Agent
 		}
 		line := fmt.Sprintf("%s  %s  %s  %s", s.ID, label, row.status, s.Dir)
+		if s.ID == "" {
+			line = fmt.Sprintf("%s  %s  %s", s.BoardID, row.status, label)
+		}
 		line = truncPlain(strings.ReplaceAll(clean(line), "\n", " "), max(1, a.t.w-2))
 		if i == l.cur {
 			line = sty(bold+cStructure, "> "+line)
@@ -181,14 +256,22 @@ func (a *app) drawTopics() {
 	} else if l.cur < 0 && len(l.rows) > 0 {
 		lines = append(lines, "  j / k でトピックを選択")
 	}
-	lines = append(lines, "  enter 報告  a 端末  esc 戻る")
+	hint := "  enter 報告  a 端末  esc 戻る"
+	if l.base != "" {
+		hint = "  j/k 選択  enter 報告"
+		if l.cur >= 0 && l.cur < len(l.rows) && l.rows[l.cur].session.ID != "" {
+			hint += "  a 端末"
+		}
+		hint += "  q 終了"
+	}
+	lines = append(lines, hint)
 	a.t.draw(lines, nil)
 }
 
 func (a *app) handleTopics(k key) {
 	l := a.topics
 	switch {
-	case k.name == "esc" || k.r == 'q' || k.r == 'T':
+	case l.base == "" && (k.name == "esc" || k.r == 'q' || k.r == 'T'):
 		a.topics = nil
 	case k.r == 'r':
 		l.refresh()
@@ -240,7 +323,9 @@ func (a *app) visit(s radio.Session) {
 	}
 	// Keep the previous cursor, folds, drafts, search and undo history together.
 	previous := *a
-	previous.topics = nil
+	if previous.st != nil {
+		previous.topics = nil
+	}
 	next, ok := a.saved[st.Dir]
 	if !ok {
 		next = app{t: a.t, base: st.Base, lopen: map[int]bool{}}
@@ -249,10 +334,24 @@ func (a *app) visit(s radio.Session) {
 	next.kbd, next.previous, next.saved = a.kbd, &previous, a.saved
 	next.refreshBoard()
 	next.msg = "ctrl+t 端末  q 元の報告へ"
+	if previous.st == nil {
+		next.msg = "q 一覧へ"
+		if s.ID != "" {
+			next.msg = "ctrl+t 端末  " + next.msg
+		}
+	}
 	*a = next
 }
 
 func (a *app) refreshBoard() {
+	if a.st == nil {
+		// Returning from a board or attachment. Drop an in-flight
+		// snapshot from before the visit, but keep the selected ID.
+		a.topics.pending = nil
+		a.topics.refresh()
+		a.dropBefore = time.Now()
+		return
+	}
 	a.tickReload()
 	a.b.Poll()
 	a.keepCursor()
@@ -283,6 +382,10 @@ func (a *app) attachCurrent() {
 }
 
 func (a *app) attach(s radio.Session) {
+	if s.ID == "" {
+		a.msg = "この報告は Enter で開けます"
+		return
+	}
 	if s.Unavailable {
 		a.msg = "応答がありません"
 		return

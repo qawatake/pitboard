@@ -143,7 +143,7 @@ func run(args []string, out io.Writer) error {
 	}
 	if len(args) > 0 {
 		switch args[0] {
-		case "spawn", "ps", "attach", "kill", "capture", "_radio":
+		case "spawn", "ps", "ls", "attach", "kill", "capture", "_radio":
 			return runSession(args, out)
 		}
 	}
@@ -196,13 +196,17 @@ func run(args []string, out io.Writer) error {
 		st = board.Open(b, name)
 	}
 	if cmd == "view" || cmd == "serve" {
-		if st == nil {
+		if cmd == "serve" && st == nil {
 			if ss := board.Sessions(base); len(ss) > 0 {
 				st = board.Open(base, ss[0])
 			}
 		}
 		if cmd == "serve" {
 			return runServe(base, st, args, out)
+		}
+		if st == nil {
+			// A spawn here can create a nearer .pitboard while the list is open.
+			base = cwd
 		}
 		code, err := viewer.Run(base, st)
 		if err == nil && code != 0 {

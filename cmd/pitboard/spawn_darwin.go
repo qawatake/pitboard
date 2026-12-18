@@ -6,6 +6,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"os"
 	"strings"
 	"text/tabwriter"
 	"unicode"
@@ -65,11 +66,14 @@ func runSession(args []string, out io.Writer) error {
 			return json.NewEncoder(out).Encode(s)
 		}
 		_, err = fmt.Fprintln(out, s.ID)
+		if fi, statErr := os.Stdout.Stat(); err == nil && statErr == nil && fi.Mode()&os.ModeCharDevice != 0 {
+			fmt.Fprintf(os.Stderr, "pitboard で一覧を開く  ›  %s を選んで Enter で報告、a で端末\n", s.ID)
+		}
 		return err
-	case "ps":
+	case "ps", "ls":
 		asJSON := len(args) == 1 && args[0] == "--json"
 		if len(args) > 0 && !asJSON {
-			return errors.New("usage: pitboard ps [--json]")
+			return fmt.Errorf("usage: pitboard %s [--json]", op)
 		}
 		list, err := radio.Sessions()
 		if err != nil {

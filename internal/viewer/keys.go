@@ -26,6 +26,9 @@ func (a *app) handle(k key) (quit bool) {
 		k = imeFree(k)
 	}
 	if a.topics != nil {
+		if a.st == nil && (k.name == "esc" || k.r == 'q') {
+			return true
+		}
 		a.handleTopics(k)
 		return false
 	}

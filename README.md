@@ -21,14 +21,14 @@ Go の標準ライブラリと、macOS のバックグラウンド端末用に [
 ```sh
 pitboard spawn --name auth -C ~/project -- codex --no-daemon
 pitboard spawn --name docs -- claude
-pitboard ps
-pitboard capture auth
-pitboard attach auth
+pitboard
 ```
 
 `spawn` は作業ディレクトリに専用ボードを作って接続し、起動 ID を返す。起動時の依頼文は省略できる。報告がまだなくても、ボードで `m` → 依頼を入力 → Enter → `s` で話し始められる。初回は AI に `pitboard -h` と `pitboard path` の使い方も伝える。起動中や確認画面で送れなかったら、端末を開いて確認してから再送する。
 
 AI には環境変数 `PITBOARD_SESSION` で専用ボードの ID を渡す。`-s` も `link` も要らない。`/clear` しても同じボードを使う。AI が終了しても報告は残り、同じ名前で起動し直すと別のボードができる。
+
+一覧では `j` `k` で選び、Enter で報告、`a` で端末を開く。報告で `q` を押すと一覧へ戻る。起動中の AI だけをテキストで見るなら `pitboard ps` または `pitboard ls`。端末を直接開くには `pitboard attach auth`。
 
 接続には起動 ID、名前、リンク中のボード ID が使える。ID は一意な先頭部分でもよい。操作できる端末は一度に一つ。`ctrl+t` かタブを閉じて切り離す。AI を終了するには AI 自身の終了操作を使う。`pitboard kill auth` はそのプロセスグループを強制終了する。
 
@@ -40,7 +40,7 @@ AI には環境変数 `PITBOARD_SESSION` で専用ボードの ID を渡す。`-
 
 端末版の報告画面で `T` を押すと、起動中のトピックが並ぶ。一覧は自動で更新され、新しいトピックは末尾に加わる。`j` `k` で選び、`enter` で報告、`a` で端末へ。`esc` で一覧を閉じる。移った先の報告では `ctrl+t` でその AI の端末、`q` で元の報告に戻る。
 
-取りまとめ役の pitwall も一つのトピック。同じように `spawn` で起動して一覧から選べる。自動化の手順は `pitboard help spawn`。起動時の `spawn --json` が返す `id` を控えて、`ps --json` の同じ `id` に付く `board` (絶対パス) と `board_id` を見る。`capture --json ID` は端末の大きさや接続先を変えずに、現在の画面を文字で返す。
+取りまとめ役の pitwall も一つのトピック。同じように `spawn` で起動して一覧から選べる。自動化の手順は `pitboard help spawn`。`spawn --json` は起動時に `id`、`board` (絶対パス)、`board_id` を返す。`capture --json ID` は端末の大きさや接続先を変えずに、現在の画面を文字で返す。
 
 ## 入れる
 
@@ -61,7 +61,7 @@ pitboard --skill > ~/.claude/skills/pitboard/SKILL.md
 AI に「pitboard に報告して」と頼むと、AI が報告を書き始め、開き方を伝えてくる。AI を動かしているディレクトリで、横のペインに開いたままにする。
 
 ```sh
-pitboard            # いちばん最近更新されたセッション
+pitboard            # 起動中の AI と最寄りの .pitboard/ にあるボードの一覧
 pitboard -s ID      # セッションを選ぶ (id は先頭数文字でよい)
 ```
 

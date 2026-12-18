@@ -58,7 +58,7 @@ The first message from the board includes a reminder of how to reply.
 If startup or approval seems stuck, capture reads the screen without typing
 or resizing it. With --json it returns id and text. Ask the person to use
 pitboard attach ID for interactive approval. The terminal viewer also has
-T to choose a topic (Enter for its board, a for its terminal) and Ctrl+T
+a topic list when started without a session or via T (Enter for its board, a for its terminal) and Ctrl+T
 for the current board's terminal. Ctrl+T detaches. Only one
 attachment can control a radio. A full spawn ID works even if another radio
 is unavailable. Otherwise names and unambiguous ID prefixes also work.
@@ -109,7 +109,7 @@ Manners, Reading 'changes', Thoughts, Send, Topics (read with
 'pitboard help TOPIC' when the situation named there comes up).
 
 Usage:
-  pitboard [-s SESSION] [view]     the viewer (without -s: the latest session; -s may follow the command)
+  pitboard [-s SESSION] [view]     open the topic list or a specified board (-s may follow view)
   pitboard [-s SESSION] serve      the same board in a browser (pitboard help browser)
   pitboard -s SESSION path         print the path of the session's report.md
   pitboard -s SESSION check        check report.md; prints problems with line numbers, exit 1 if any
@@ -128,7 +128,7 @@ Usage:
   pitboard -s SESSION wait [--timeout DURATION]
                                    wait for the person's send, then print what 'changes' prints
   pitboard spawn [-C DIR] [--name NAME] -- COMMAND   start a detached radio (macOS)
-  pitboard ps | attach ID | kill ID    list, connect (ctrl+t detaches), or stop it
+  pitboard ps | ls | attach ID | kill ID    list, connect (ctrl+t detaches), or stop it
   pitboard radio -- COMMAND        run the AI (COMMAND, e.g. claude, codex --no-daemon) inside
                                    pitboard, so that sends on its board are typed into its chat (macOS)
   pitboard -s SESSION link         inside pitboard radio: link this board to it (works in Codex's

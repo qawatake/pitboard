@@ -353,3 +353,64 @@ func TestTopicRoundTrip(t *testing.T) {
 	v.WaitCursorOn("項目E")
 	v.Quit()
 }
+
+func TestSpawnHomeFindsNearerBoards(t *testing.T) {
+	s := detachedSandbox(t)
+	s.session("outer").write(navReport)
+	s.dir += "/nested"
+	if err := os.Mkdir(s.dir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	v := s.view(100, 16)
+	v.WaitFor("outer")
+	child := s.spawn("inner", "read line")
+	s.session(child.BoardID).write("<Title>子の報告</Title>\n")
+	v.WaitFor(child.ID)
+	v.WaitGone("outer")
+	s.mustRun("kill", child.ID)
+	v.WaitFor(child.BoardID, "子の報告")
+	v.WaitGone(child.ID)
+	v.Quit()
+}
+
+func TestSpawnHome(t *testing.T) {
+	s := detachedSandbox(t)
+	saved := s.session("saved123")
+	saved.write("<Title>以前の報告</Title>\n")
+	child := s.spawn("happy", "echo ready-happy; read line")
+	if ps, ls := s.mustRun("ps", "--json"), s.mustRun("ls", "--json"); ps != ls || !strings.Contains(ls, child.ID) {
+		t.Fatalf("ps %q vs ls %q", ps, ls)
+	}
+	v := s.view(100, 20)
+	v.WaitFor("> "+child.ID, "happy", "依頼できます", "以前の報告", "a 端末")
+	if strings.Contains(v.Screen(), child.BoardID) {
+		t.Fatal("same board twice", v.Screen())
+	}
+	v.Keys("a")
+	v.WaitFor("ready-happy")
+	v.Keys("ctrl+t")
+	v.WaitFor("> " + child.ID)
+	v.Keys("enter")
+	v.WaitFor("m で依頼", "q 一覧へ")
+	v.Keys("m")
+	v.WaitFor("宛先なしのコメント")
+	v.Type("draft")
+	v.Keys("esc", "q")
+	v.WaitFor("> " + child.ID)
+	v.Keys("j")
+	v.WaitFor("> saved123")
+	other := s.spawn("next", "read line")
+	v.WaitFor("> saved123", other.ID)
+	v.Keys("k", "enter")
+	v.WaitFor("m で依頼")
+	v.Keys("m")
+	v.WaitFor("draft")
+	v.Keys("esc", "q")
+	v.WaitFor("> " + child.ID)
+	s.mustRun("kill", child.ID)
+	v.WaitGone(child.ID)
+	v.WaitFor("選択", child.BoardID)
+	v.Keys("enter", "a")
+	v.WaitFor("j / k でトピックを選択")
+	v.Quit()
+}
