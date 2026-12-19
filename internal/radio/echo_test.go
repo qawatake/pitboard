@@ -154,3 +154,10 @@ func TestIsLinkCommand(t *testing.T) {
 		}
 	}
 }
+
+func TestNewBoardBeforeTUIReady(t *testing.T) {
+	tm := newTerm(nil, []string{"sh", "-c", "sleep 3; exec codex --no-daemon"}, true)
+	if err := tm.typeIn("[board] hello"); err != errNotTaken {
+		t.Fatalf("unexpected error %v", err)
+	}
+}

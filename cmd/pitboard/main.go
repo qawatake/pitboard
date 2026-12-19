@@ -142,12 +142,18 @@ func run(args []string, out io.Writer) error {
 		return nil
 	}
 	if len(args) > 0 && args[0] == "radio" {
-		// Everything after "--" (or after radio) is the AI's command line.
 		argv := args[1:]
+		var newBoard string
+		if len(argv) > 0 && argv[0] == "--new-board" {
+			if len(argv) < 4 || !board.ReSession.MatchString(argv[1]) || argv[1] == "--" || argv[2] != "--" {
+				return errors.New("usage: pitboard radio --new-board ID -- COMMAND [ARGS...] (ID: A-Z a-z 0-9 _ -)")
+			}
+			newBoard, argv = argv[1], argv[2:]
+		}
 		if len(argv) > 0 && argv[0] == "--" {
 			argv = argv[1:]
 		}
-		code, err := radio.Run(argv, os.Stderr)
+		code, err := radio.Run(argv, newBoard)
 		if err != nil {
 			return err
 		}

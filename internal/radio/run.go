@@ -20,6 +20,8 @@ import (
 	"time"
 	"unicode"
 	"unsafe"
+
+	"github.com/qawatake/pitboard/internal/board"
 )
 
 const (
@@ -38,9 +40,53 @@ const Supported = true
 // paste.
 var pasteGap = 80 * time.Millisecond
 
+// A new board belongs to this launch, never to a previous session or
+// to an ancestor outside the child's workspace. Reject ids that a viewer
+// opened first would resolve to an existing board (including short ids).
+func prepareBoard(id, sock string) (string, func(), error) {
+	cwd, err := os.Getwd()
+	if err != nil {
+		return "", nil, err
+	}
+	if _, _, found, err := board.Locate(cwd, id); err != nil {
+		return "", nil, err
+	} else if found {
+		return "", nil, fmt.Errorf("radio: board %q already exists; choose a new id", id)
+	}
+	root := filepath.Join(cwd, ".pitboard")
+	err = os.Mkdir(root, 0700)
+	created := err == nil
+	if err != nil && !os.IsExist(err) {
+		return "", nil, err
+	}
+	if fi, err := os.Lstat(root); err != nil || !fi.IsDir() {
+		return "", nil, fmt.Errorf("radio: expected a directory at %s (no symlinks)", root)
+	}
+	st := board.Open(cwd, id)
+	if err := os.Mkdir(st.Dir, 0700); err != nil {
+		if created {
+			os.Remove(root)
+		}
+		return "", nil, err
+	}
+	link := filepath.Join(st.Dir, linkFile)
+	rollback := func() {
+		os.Remove(link)
+		os.Remove(st.Dir)
+		if created {
+			os.Remove(root)
+		}
+	}
+	if err := os.WriteFile(link, []byte(sock+"\n"), 0600); err != nil {
+		rollback()
+		return "", nil, err
+	}
+	return canonical(st.Dir), rollback, nil
+}
+
 // Run runs argv (the AI) in a pseudo-terminal and delivers what is sent on
 // the boards linked to it, until the AI ends. It gives the AI's exit code.
-func Run(argv []string, stderr io.Writer) (int, error) {
+func Run(argv []string, newBoard string) (int, error) {
 	if len(argv) == 0 {
 		return 2, errors.New("usage: pitboard radio -- COMMAND [ARGS...] (e.g. pitboard radio -- claude)")
 	}
@@ -48,7 +94,11 @@ func Run(argv []string, stderr io.Writer) (int, error) {
 	if err != nil {
 		return 1, err
 	}
-	sock := filepath.Join(dir, fmt.Sprintf("%d.sock", os.Getpid()))
+	name := fmt.Sprintf("%d.sock", os.Getpid())
+	if newBoard != "" {
+		name = fmt.Sprintf("%d.new.sock", os.Getpid())
+	}
+	sock := filepath.Join(dir, name)
 	os.Remove(sock)
 	ln, err := net.Listen("unix", sock)
 	if err != nil {
@@ -68,9 +118,23 @@ func Run(argv []string, stderr io.Writer) (int, error) {
 	cmd := exec.Command(argv[0], argv[1:]...)
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = slave, slave, slave
 	cmd.Env = append(os.Environ(), Env+"="+sock)
+	var fixedDir string
+	var rollback func()
+	if newBoard != "" {
+		fixedDir, rollback, err = prepareBoard(newBoard, sock)
+		if err != nil {
+			slave.Close()
+			return 1, err
+		}
+		cmd.Env = append(cmd.Env, "PITBOARD_SESSION="+newBoard,
+			"CODEX_THREAD_ID=", "CODEX_SESSION_ID=", "CLAUDE_CODE_SESSION_ID=")
+	}
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true, Setctty: true}
 	if err := cmd.Start(); err != nil {
 		slave.Close()
+		if rollback != nil {
+			rollback()
+		}
 		return 127, err
 	}
 	slave.Close()
@@ -81,11 +145,13 @@ func Run(argv []string, stderr io.Writer) (int, error) {
 		}
 	}
 
-	r := &term{master: master}
-	r.lead.escKeeps = agentOf(argv) == "codex"
+	r := newTerm(master, argv, fixedDir != "")
 	child := cmd.Process.Pid
 	st := newStation(r.typeIn, func(c net.Conn) peer { return peerOf(peerPID(c), child, slaveName) })
 	st.sock = sock
+	if fixedDir != "" {
+		st.board, st.fixed, st.introduce = fixedDir, true, true
+	}
 	go st.serve(ln)
 	// An AI whose sandbox stops it from connecting (Codex) links through
 	// files left beside the socket.
@@ -150,11 +216,20 @@ type term struct {
 
 	wmu sync.Mutex // one writer at a time: the person's keys or the board's line
 
-	mu        sync.Mutex
-	lead      lead // how the line in the input box starts, from the person's keys
-	pasteMode bool // the AI asked for bracketed paste
-	tail      []byte
-	echo      *bytes.Buffer // the AI's output since typeIn pasted, while it looks for its echo
+	mu           sync.Mutex
+	lead         lead // how the line in the input box starts, from the person's keys
+	pasteMode    bool // the AI asked for bracketed paste
+	waitForPaste bool // the AI may still be starting up
+	tail         []byte
+	echo         *bytes.Buffer // the AI's output since typeIn pasted, while it looks for its echo
+}
+
+func newTerm(master *os.File, argv []string, prelinked bool) *term {
+	// A wrapper may still be starting the AI. Its argv can't tell us
+	// whether the terminal is ready to accept input.
+	t := &term{master: master, waitForPaste: prelinked}
+	t.lead.escKeeps = agentOf(argv) == "codex"
+	return t
 }
 
 // input passes the person's keys to the AI.
@@ -215,6 +290,12 @@ func (t *term) output(w io.Writer) {
 func (t *term) typeIn(msg string) error {
 	t.mu.Lock()
 	paste := t.pasteMode
+	// Before the TUI starts, the terminal driver itself can echo a
+	// message. Never mistake that echo for acceptance by the AI.
+	if t.waitForPaste && !paste {
+		t.mu.Unlock()
+		return errNotTaken
+	}
 	t.echo = &bytes.Buffer{}
 	t.mu.Unlock()
 	defer func() {
