@@ -204,6 +204,11 @@ func run(args []string, out io.Writer) error {
 		if cmd == "serve" {
 			return runServe(base, st, args, out)
 		}
+		// A new radio may create .pitboard here while this viewer waits,
+		// even if the nearest .pitboard was in an ancestor at startup.
+		if session != "" {
+			base = cwd
+		}
 		code, err := viewer.Run(base, st)
 		if err == nil && code != 0 {
 			err = exitError(code)

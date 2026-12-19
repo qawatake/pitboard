@@ -66,3 +66,41 @@ func TestRadioNewBoardFailedExec(t *testing.T) {
 		t.Fatal("followed .pitboard symlink")
 	}
 }
+
+// The right pane can win the race, even below another project's boards.
+// Stand in for an AI that enables bracketed paste after a startup prompt.
+func TestRadioNewBoardFirstSend(t *testing.T) {
+	s := newSandbox(t)
+	s.session("parent")
+	dir := filepath.Join(s.dir, "work")
+	if err := os.Mkdir(dir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	right := s.viewIn(dir, 100, 16, "-s", "child")
+	right.WaitFor("セッション child の報告はまだありません")
+	left := s.viewIn(dir, 120, 16, "radio", "--new-board", "child", "--", "sh", "-ec", `
+		echo starting
+		read start
+		printf '\033[?2004hready\n'
+		IFS= read -r line
+		printf '%s\n' "$line" > received
+		read stop
+	`)
+	left.WaitFor("starting")
+	right.WaitFor("m で最初の依頼を書く", "あなたの番")
+	right.Keys("m")
+	right.Type("hello")
+	right.Keys("enter", "s")
+	right.WaitFor("送っていません")
+	left.Keys("enter")
+	left.WaitFor("ready")
+	right.Keys("s")
+	pollFile(t, filepath.Join(dir, "received"), "first request", func(line string) bool {
+		return strings.Contains(line, "[board]") && strings.Contains(line, "pitboard path") && strings.Contains(line, "hello")
+	})
+	right.WaitFor("AI の番")
+	left.Keys("enter")
+	if code := left.WaitExit(); code != 0 {
+		t.Fatalf("radio exit %d", code)
+	}
+}

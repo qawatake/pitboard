@@ -37,7 +37,7 @@ pitboard            # いちばん最近更新されたセッション
 pitboard -s ID      # セッションを選ぶ (id は先頭数文字でよい)
 ```
 
-セッションの id は、AI の道具がそのセッションに付けたもの (Claude Code なら `CLAUDE_CODE_SESSION_ID`、Codex なら `CODEX_THREAD_ID`)。`PITBOARD_SESSION` に入れておくと `-s` の代わりになる。AI を外から起動するときは `claude --session-id <uuid>` で id を先に決め、同じ id でビューアを開いておける。ボードができる前は「まだありません」と出て、できたら切り替わる。
+通常のセッションの id は、AI の道具がそのセッションに付けたもの (Claude Code なら `CLAUDE_CODE_SESSION_ID`、Codex なら `CODEX_THREAD_ID`)。`PITBOARD_SESSION` に入れておくと `-s` の代わりになる。AI を外から起動するときは `claude --session-id <uuid>` で id を先に決め、同じ id でビューアを開いておける。ボードができる前は「まだありません」と出て、できたら切り替わる。
 
 未読と反応待ちの問いを端末に一覧するには `pitboard -s ID unread`。緑の印は `unread`、黄色の問いは `awaiting` と出る。閉じた項目内の `<Look>` には、いまの `report.md` の行範囲と本文の冒頭が付く。一覧は何度でも読める。
 
@@ -56,6 +56,17 @@ pitboard radio -- codex --no-daemon    # Codex は --no-daemon を付ける (戻
 - いつでもすぐ打ち込む。人が入力欄に書きかけていれば、それとつながって一緒に送られる (カーソルの位置に、空白 1 つを空けて入る。人が何か打っていたと分かる時だけ空ける)。人が打った行が `!` (shell) か `/` (コマンド) で始まっていれば打ち込まず、送らなかったことにする (ctrl+u か Enter で空けてからもう一度 `s`)。ダイアログやメニューが開いていて文が入らなければ Enter は押さず、送らなかったことにする (閉じてからもう一度 `s`)
 - Codex は `--no-daemon` が要る。付けないと、コマンドが共有の background server の中で走り、radio の中にいることが AI のコマンドに伝わらない。sandbox の中からの `pitboard link` は、radio の socket の隣にファイルを置いて通る (承認は要らない。作りは docs/spec/radio.md)
 - いまは macOS だけ
+
+最初から左右のペインを用意したいときは、新しいボードの id を自分で決められる。同じディレクトリで、左右に同じ id を指定する。例の `topic-01` は毎回新しい値にする (起動側で `uuidgen` など)。
+
+```sh
+# 左
+pitboard radio --new-board topic-01 -- codex --no-daemon
+# 右
+pitboard -s topic-01
+```
+
+左は AI の起動前にここに `.pitboard/topic-01/` を作って送信先を固定する。AI は `pitboard path` で報告先がわかる。`link` は要らない。右が先に開いても自動で切り替わる。最初の依頼は右で `m` → 本文 → Enter → `s`。この方式は bracketed paste を有効にする AI 用。起動中で送れなければ、左の確認画面などを済ませてからもう一度 `s`。
 
 `radio` で動かせない AI には、止まる前に `pitboard wait` を裏で動かしてもらう。`s` で `wait` が終わり、AI が起きる。どちらも無いと `s` で送っても届かない (画面にそう出る。チャットで一言伝えれば読む)。
 

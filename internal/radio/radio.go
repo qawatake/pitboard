@@ -70,6 +70,17 @@ func Socket(dir string) string {
 	return strings.TrimSpace(string(b))
 }
 
+// NewBoardLive reports whether a --new-board socket is still present.
+// A regular manual link keeps the usual missing-report prompt.
+func NewBoardLive(dir string) bool {
+	sock := Socket(dir)
+	if !strings.HasSuffix(sock, ".new.sock") {
+		return false
+	}
+	fi, err := os.Lstat(sock)
+	return err == nil && fi.Mode()&os.ModeSocket != 0
+}
+
 // Link links the board in dir to the radio whose socket is sock (from
 // $PITBOARD_RADIO): the radio then delivers what is sent on it. Called by
 // the pitboard commands the AI runs; failing, it changes nothing.
