@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/qawatake/pitboard/internal/board"
+	"github.com/qawatake/pitboard/internal/radio"
 	"github.com/qawatake/pitboard/internal/report"
 )
 
@@ -106,6 +107,12 @@ func sentThoughts(evs []board.Event, prev, last int) []int {
 	return out
 }
 
+// AwaitingRequest distinguishes an empty board created at launch from
+// a missing report the AI already owes.
+func (b *Board) AwaitingRequest() bool {
+	return b.Store != nil && b.Report.Missing && b.SentAt.IsZero() && radio.NewBoardLive(b.Store.Dir)
+}
+
 // AITurn says whether it is the AI's turn (AI の番): report.md fails check
 // or is missing (the AI owes a fix, whatever else holds); the person sent,
 // the report was not rewritten since, and a thought that send carried is
@@ -114,7 +121,7 @@ func sentThoughts(evs []board.Event, prev, last int) []int {
 // it is the person's turn (あなたの番). Every screen reads the file as it
 // is now, so an open screen and one opened later agree.
 func (b *Board) AITurn() bool {
-	if b.State == nil {
+	if b.State == nil || b.AwaitingRequest() {
 		return false
 	}
 	if b.Report.Broken() && !b.NoSession {

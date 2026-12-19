@@ -108,9 +108,9 @@ events.jsonl, which you never edit). You read them with 'changes', rewrite
 the report yourself, and answer thoughts with 'settle'.
 
 Starting:
-  1. Your session id is the id your AI tool gives this session. When
-     $PITBOARD_SESSION is set (by whoever started you), it holds that id or its first 8 characters and stands
-     for -s: leave -s out. Otherwise read the id from your tool (Claude
+  1. If $PITBOARD_SESSION is set, it is your board id: leave -s out.
+     It can differ from your AI session id (radio --new-board ID).
+     Otherwise read the id from your tool (Claude
      Code: $CLAUDE_CODE_SESSION_ID; Codex: $CODEX_THREAD_ID) and give its
      first 8 characters with -s (ID below), e.g. -s 0a1b2c3d for
      0a1b2c3d-4e5f-... Never guess it from a path (a scratchpad, a temp
@@ -119,7 +119,8 @@ Starting:
      goes (the first call makes the board in the nearest .pitboard/ above,
      or here). Write that file with Edit/Write. Commands find the board
      from here upwards.
-  3. If $PITBOARD_RADIO is set, run 'pitboard link' once.
+  3. If $PITBOARD_RADIO is set, run 'pitboard link' once per session,
+     including on resume. With --new-board you are already linked.
   4. Ask the person to open the viewer beside the chat: pitboard -s ID
      If you open it yourself in a new pane or tab, type the id itself:
      the new shell does not have your $PITBOARD_SESSION. A viewer opened
@@ -291,8 +292,8 @@ Thoughts:
 Send:
   The person answers at their own pace, then sends it all at once (s on the
   board). How it reaches you:
-  1. Inside pitboard radio ($PITBOARD_RADIO is set, and you ran 'pitboard
-     link'), by itself: the radio types it into your chat. A chat message
+  1. Inside a linked pitboard radio ($PITBOARD_RADIO is set), the radio
+     types it into your chat. A chat message
      starting with "{typedHead}" is what the person sent: act on it as on
      'changes'. Nothing to run before you stop.
   2. Otherwise, before every stop, run 'pitboard -s ID wait' in the
@@ -633,14 +634,27 @@ For the person (setting it up): start the AI inside pitboard radio, e.g.
   pitboard radio -- codex --no-daemon
   pitboard radio -- codex resume --last --no-daemon   (back to the last one)
 
+To open both panes together, choose a fresh board id (e.g. uuidgen).
+In the same working directory, using the same id in both panes:
+
+  pitboard radio --new-board ID -- codex --no-daemon
+  pitboard -s ID
+
+The radio creates .pitboard/ID here and links it before starting the AI.
+An existing board or an id that resolves to one is refused. The AI gets
+$PITBOARD_SESSION and uses 'pitboard path' without -s. The link is fixed.
+The viewer can start first. Send the first request with m, Enter, s.
+The first delivery includes a short setup hint. This mode requires an AI
+that enables bracketed paste. If still starting, try s again once ready.
+
 Codex needs --no-daemon: without it, Codex runs its commands in a shared
 background server that neither has $PITBOARD_RADIO nor runs under the
 radio, so the AI cannot link its board.
 
 The AI runs as it does on its own (the same screen, keys and ctrl+c), and
 what you send on its board (s), from the terminal viewer or the browser
-board alike, is typed into the AI's chat as your own message. The AI links
-its board to the radio itself (it runs 'pitboard link'). macOS only for
+board alike, is typed into the AI's chat as your own message. Without --new-board,
+the AI links its board with 'pitboard link'. macOS only for
 now. An AI the radio cannot run can run 'pitboard wait' instead (below).
 With neither, a send is recorded and the board asks you to tell the AI in
 the chat.
@@ -651,7 +665,8 @@ events.jsonl). 'changes' delivers only what comes before the latest send;
 what the person does after it waits for the next send. How you are woken:
 
 1. Inside pitboard radio ($PITBOARD_RADIO is set): run 'pitboard link'
-   once, and nothing else. In Codex, run it as any command, in the
+   once on start or resume unless --new-board already linked you.
+   In Codex, run it as any command, in the
    sandbox: where the sandbox stops it from reaching the radio's socket,
    it leaves its request in a file beside the socket and the radio
    answers there (nothing to approve). The radio types what was sent

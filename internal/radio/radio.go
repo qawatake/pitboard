@@ -70,6 +70,17 @@ func Socket(dir string) string {
 	return strings.TrimSpace(string(b))
 }
 
+// NewBoardLive reports whether a --new-board socket is still present.
+// A regular manual link keeps the usual missing-report prompt.
+func NewBoardLive(dir string) bool {
+	sock := Socket(dir)
+	if !strings.HasSuffix(sock, ".new.sock") {
+		return false
+	}
+	fi, err := os.Lstat(sock)
+	return err == nil && fi.Mode()&os.ModeSocket != 0
+}
+
 // Link links the board in dir to the radio whose socket is sock (from
 // $PITBOARD_RADIO): the radio then delivers what is sent on it. Called by
 // the pitboard commands the AI runs; failing, it changes nothing.
@@ -234,8 +245,10 @@ type station struct {
 	// sock is the radio's own socket ("" in tests that need none).
 	sock string
 
-	mu    sync.Mutex
-	board string // the board linked: the latest link wins
+	mu        sync.Mutex
+	board     string
+	fixed     bool // --new-board keeps its original board across /clear
+	introduce bool // explain reporting on the first successful delivery
 }
 
 // peer is where a request on the socket comes from, as the process tree
@@ -339,10 +352,11 @@ func (s *station) handle(line string, from peer) string {
 			return ReplyError + " an agent started by the AI cannot link its board here"
 		}
 		s.mu.Lock()
-		if s.board != dir {
-			s.board = dir
+		defer s.mu.Unlock()
+		if s.fixed && s.board != dir {
+			return ReplyError + " this radio already has a board; use pitboard path without -s"
 		}
-		s.mu.Unlock()
+		s.board = dir
 		return ReplyOK
 	case "deliver":
 		if from.inside || from.unknown {
@@ -393,7 +407,12 @@ func (s *station) deliver(dir string) string {
 		}
 		return ReplyOK
 	}
-	if err := s.typeIn(board.TypedLine(st, typed)); err != nil {
+	line := board.TypedLine(st, typed)
+	if s.introduce {
+		const intro = " (Use pitboard -h and pitboard path without -s. Already linked.)"
+		line = board.TypedHead + intro + strings.TrimPrefix(line, board.TypedHead)
+	}
+	if err := s.typeIn(line); err != nil {
 		if errors.Is(err, errNotTaken) {
 			return ReplyRefused
 		}
@@ -402,6 +421,7 @@ func (s *station) deliver(dir string) string {
 		}
 		return ReplyError + " " + oneLine(err.Error())
 	}
+	s.introduce = false
 	if _, err := st.SendTyped(board.SendTime(), typed); err != nil {
 		return ReplyTypedUnrecorded + " " + oneLine(err.Error())
 	}

@@ -8,6 +8,12 @@
 - **link**: AI が `pitboard -s ID link` で「このボードは自分のもの」と radio に名乗る。radio は最後に link されたボードを 1 つ覚える (`/clear` や新しいセッションで別のボードに移ったら、古いボードへの送信には「別のボードに移った」と返す)。ボードの dir に `radio` ファイル (socket の場所) を書く
 - **deliver**: viewer (端末・ブラウザ) が `radio` ファイルから socket を見つけ、`deliver <dir>` を頼む。socket が運ぶのはボードの dir だけで、打ち込む文は radio がボードから組み立てる
 
+## 起動時にボードを決める場合
+
+`pitboard radio --new-board ID -- COMMAND` は、AI の会話 id と独立した新しいボードを、起動したディレクトリの `.pitboard/ID` に作る。通常の `-s ID` で既存のボードが見つかるときは断る。起動前に socket (`<pid>.new.sock`) を記録し、子に `PITBOARD_SESSION=ID` を渡す。この radio は別のボードへの link を断る。AI が終了してもボードは残る。
+
+同じ場所の `pitboard -s ID` は、先に開いてもボードの作成を検知する。socket があり、初回の送信も報告もまだなら「あなたの番」と依頼の書き方を示す。起動中の端末によるエコーを AI の入力と取り違えないよう、bracketed paste が有効になるまでは打ち込まず未送信のままにする。最初に届く文にだけ、報告先を調べる方法を添える。
+
 ## 守り
 
 - **link できるのは radio が起こした AI だけ**: 頼んだプロセスの親をたどって radio の子 (AI) に着くか、同じ session・端末にいるか。外のシェルからの link は断る (`only the AI this radio runs can link a board`)

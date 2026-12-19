@@ -29,7 +29,7 @@ What only some situations need is in ` + "`" + `pitboard help TOPIC` + "`" + `; 
 | keys typed after a Japanese comment are composed by the input method | ` + "`" + `pitboard help ime` + "`" + ` |
 
 In short: the person answers on the board and then sends it all at once.
-Inside ` + "`" + `pitboard radio` + "`" + ` ($PITBOARD_RADIO is set) it is typed into your chat by itself once you have run ` + "`" + `pitboard link` + "`" + `; otherwise, before you stop, run ` + "`" + `pitboard -s SESSION wait` + "`" + ` in the background (it ends with what was sent, and you are woken).
+Inside ` + "`" + `pitboard radio` + "`" + ` ($PITBOARD_RADIO is set) it is typed into your chat once linked, either at launch or by ` + "`" + `pitboard link` + "`" + `; otherwise, before you stop, run ` + "`" + `pitboard -s SESSION wait` + "`" + ` in the background (it ends with what was sent, and you are woken).
 When a line starting with "pitboard:" arrives in the chat instead, run the command it gives.
 Settle every thought (the board calls them comments), with ` + "`" + `--doing` + "`" + ` / ` + "`" + `--hold` + "`" + ` while it is not done.
 A report that fails ` + "`" + `check` + "`" + ` is not shown to the person (they keep seeing the last good one), so fix what ` + "`" + `check` + "`" + `, ` + "`" + `wait` + "`" + ` and ` + "`" + `changes` + "`" + ` report.
