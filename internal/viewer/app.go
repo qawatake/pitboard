@@ -275,6 +275,13 @@ func (a *app) loop() os.Signal {
 	tick := time.NewTicker(500 * time.Millisecond)
 	defer tick.Stop()
 	a.render()
+	// drawLater: characters typed into the editor are in, not yet drawn.
+	// What an input method commits comes in one read; drawing after each of
+	// its characters shows the text coming in a character at a time, so the
+	// characters of one read are drawn once, after the last. Only typed
+	// characters wait: other keys (j, the arrows, ...) are taken against
+	// the screen as last drawn, so the screen is drawn before each of them.
+	drawLater := false
 	for {
 		select {
 		case sig := <-a.t.stop:
@@ -283,7 +290,15 @@ func (a *app) loop() os.Signal {
 			if !ok {
 				return nil
 			}
+			if drawLater && !a.typing(k) {
+				a.render()
+				drawLater = false
+			}
 			if !k.at.IsZero() && k.at.Before(a.dropBefore) {
+				if drawLater && !k.more {
+					a.render()
+					drawLater = false
+				}
 				continue
 			}
 			quit := false
@@ -293,6 +308,11 @@ func (a *app) loop() os.Signal {
 			if quit {
 				return nil
 			}
+			if k.more && a.typing(k) {
+				drawLater = true
+				continue // drawn after the last key of the read
+			}
+			drawLater = false
 		case <-a.topExpiry():
 			// g g ran out: drawn again below, g 先頭 gone from the list.
 		case <-a.t.winch:
@@ -393,4 +413,10 @@ func abs(x int) int {
 		return -x
 	}
 	return x
+}
+
+// typing says whether k is a character typed into the open editor, which
+// goes in without needing the screen drawn first.
+func (a *app) typing(k key) bool {
+	return a.in != nil && !a.help && a.finding == nil && k.name == "" && k.r != 0
 }

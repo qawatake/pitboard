@@ -69,6 +69,11 @@ type key struct {
 	r    rune
 	s    string
 	at   time.Time // when it was read (zero in tests)
+	// more: further keys of the same read follow this one. Characters
+	// typed into the editor are drawn once after the last of them (see
+	// loop), so what an input method commits does not appear a character
+	// at a time.
+	more bool
 }
 
 type term struct {
@@ -273,10 +278,16 @@ func (t *term) readKeys() {
 		at := time.Now()
 		var ks []key
 		ks, buf = decodeKeys(buf, &pasting)
-		for _, k := range ks {
-			k.at = at
-			t.keys <- k
-		}
+		sendKeys(t.keys, ks, at)
+	}
+}
+
+// sendKeys sends the keys of one read, all but the last marked more.
+func sendKeys(c chan<- key, ks []key, at time.Time) {
+	for i, k := range ks {
+		k.at = at
+		k.more = i < len(ks)-1
+		c <- k
 	}
 }
 
