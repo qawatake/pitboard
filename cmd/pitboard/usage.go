@@ -30,7 +30,41 @@ var topics = []helpTopic{
 	{"send", "pitboard radio and wait in detail; read when a send does not reach you or the person asks how it does", sendText},
 	{"browser", "pitboard serve; read when the person would rather see the board in a browser", browserText},
 	{"ime", "PITBOARD_IME_OFF; read when the person's input method composes the viewer's keys after a comment", imeText},
+	{"spawn", "read when starting or monitoring a topic without opening tabs (macOS)", spawnText},
 }
+
+const spawnText = `pitboard help spawn: starting a topic on macOS
+
+Keep the person's focus. Start an independent radio per topic. Leave opening
+the terminal or switching boards to the person. Run these commands where
+local Unix sockets are available, outside a restricted sandbox if needed.
+The coordinating agent (e.g. pitwall) can itself be started the same way.
+
+  pitboard spawn --json --name auth -C /path/to/worktree -- codex --no-daemon "Read /path/to/BRIEF.md and report using pitboard path."
+  pitboard spawn --json --name docs -- claude "Read /path/to/BRIEF.md and report using pitboard path."
+  pitboard ps --json
+  pitboard capture [--json] [--before-resize] ID
+
+Keep the returned id in the topic ledger. pid belongs to radio. A successful
+spawn returns board (absolute directory) and board_id (its basename) as
+soon as the command starts. The agent may still be starting or waiting for
+approval. Look for the same id in ps. unavailable means no radio response.
+Each spawn creates a new board under the working directory, even for a
+reused name. It stays linked across /clear. Read report.md for progress.
+Only the child consumes its changes. In that child use pitboard path,
+check and settle without -s. PITBOARD_SESSION already names the board.
+The first message from the board includes a reminder of how to reply.
+
+If startup or approval seems stuck, capture reads the screen without typing
+or resizing it. With --json it returns id and text. Ask the person to use
+pitboard attach ID for interactive approval. The terminal viewer also has
+a topic list when started without a session or via T (Enter for its board, a for its terminal) and Ctrl+T
+for the current board's terminal. Ctrl+T detaches. Only one
+attachment can control a radio. A full spawn ID works even if another radio
+is unavailable. Otherwise names and unambiguous ID prefixes also work.
+After the person agrees to close a topic, pitboard kill ID forcibly stops
+the agent's process group. A missing process alone does not prove completion.
+`
 
 var filler = strings.NewReplacer("{viewerKeys}", report.ViewerKeyList(),
 	"{typedHead}", board.TypedHead, "{deliveredNote}", board.DeliveredNote)
@@ -75,7 +109,7 @@ Manners, Reading 'changes', Thoughts, Send, Topics (read with
 'pitboard help TOPIC' when the situation named there comes up).
 
 Usage:
-  pitboard [-s SESSION] [view]     the viewer (without -s: the latest session; -s may follow the command)
+  pitboard [-s SESSION] [view]     open the topic list or a specified board (-s may follow view)
   pitboard [-s SESSION] serve      the same board in a browser (pitboard help browser)
   pitboard -s SESSION path         print the path of the session's report.md
   pitboard -s SESSION check        check report.md; prints problems with line numbers, exit 1 if any
@@ -93,6 +127,8 @@ Usage:
   pitboard -s SESSION open         list the thoughts still --doing or --hold (nothing if none)
   pitboard -s SESSION wait [--timeout DURATION]
                                    wait for the person's send, then print what 'changes' prints
+  pitboard spawn [-C DIR] [--name NAME] -- COMMAND   start a detached radio (macOS)
+  pitboard ps | ls | attach ID | kill ID    list, connect (ctrl+t detaches), or stop it
   pitboard radio -- COMMAND        run the AI (COMMAND, e.g. claude, codex --no-daemon) inside
                                    pitboard, so that sends on its board are typed into its chat (macOS)
   pitboard -s SESSION link         inside pitboard radio: link this board to it (works in Codex's
@@ -108,9 +144,8 @@ events.jsonl, which you never edit). You read them with 'changes', rewrite
 the report yourself, and answer thoughts with 'settle'.
 
 Starting:
-  1. Your session id is the id your AI tool gives this session. When
-     $PITBOARD_SESSION is set (by whoever started you), it holds that id or its first 8 characters and stands
-     for -s: leave -s out. Otherwise read the id from your tool (Claude
+  1. When $PITBOARD_SESSION is set, omit -s. With spawn this is the
+     topic's own board ID. Otherwise read the id from your tool (Claude
      Code: $CLAUDE_CODE_SESSION_ID; Codex: $CODEX_THREAD_ID) and give its
      first 8 characters with -s (ID below), e.g. -s 0a1b2c3d for
      0a1b2c3d-4e5f-... Never guess it from a path (a scratchpad, a temp
@@ -119,8 +154,10 @@ Starting:
      goes (the first call makes the board in the nearest .pitboard/ above,
      or here). Write that file with Edit/Write. Commands find the board
      from here upwards.
-  3. If $PITBOARD_RADIO is set, run 'pitboard link' once.
-  4. Ask the person to open the viewer beside the chat: pitboard -s ID
+  3. With spawn the board is already linked. With foreground radio run
+     'pitboard link' once if path asks you to.
+  4. For spawn the viewer can already open the board. Otherwise suggest
+     pitboard -s ID beside the chat.
      If you open it yourself in a new pane or tab, type the id itself:
      the new shell does not have your $PITBOARD_SESSION. A viewer opened
      before the board exists says so, and shows the board once it is made.
@@ -291,8 +328,8 @@ Thoughts:
 Send:
   The person answers at their own pace, then sends it all at once (s on the
   board). How it reaches you:
-  1. Inside pitboard radio ($PITBOARD_RADIO is set, and you ran 'pitboard
-     link'), by itself: the radio types it into your chat. A chat message
+  1. Inside pitboard radio ($PITBOARD_RADIO is set, and linked by spawn or
+     pitboard link), by itself: the radio types it into your chat. A chat message
      starting with "{typedHead}" is what the person sent: act on it as on
      'changes'. Nothing to run before you stop.
   2. Otherwise, before every stop, run 'pitboard -s ID wait' in the
@@ -650,8 +687,8 @@ they send it: s on the board marks everything so far as sent (a "send" in
 events.jsonl). 'changes' delivers only what comes before the latest send;
 what the person does after it waits for the next send. How you are woken:
 
-1. Inside pitboard radio ($PITBOARD_RADIO is set): run 'pitboard link'
-   once, and nothing else. In Codex, run it as any command, in the
+1. Inside pitboard radio ($PITBOARD_RADIO is set): spawn already linked
+   the board. For foreground radio run 'pitboard link' once. In Codex, run it as any command, in the
    sandbox: where the sandbox stops it from reaching the radio's socket,
    it leaves its request in a file beside the socket and the radio
    answers there (nothing to approve). The radio types what was sent

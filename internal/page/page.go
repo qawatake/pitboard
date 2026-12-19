@@ -283,6 +283,9 @@ func (b *Board) Page(showHidden bool) *Page {
 	p.Summary = b.Summary(showHidden)
 	if r.Missing {
 		p.Message = MsgNoReport
+		if b.AwaitingRequest() {
+			p.Message = "コメントに最初の依頼を書いて送信できます"
+		}
 		return p
 	}
 	p.Err, p.ReadErr = r.Err, r.ReadErr

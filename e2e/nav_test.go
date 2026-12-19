@@ -387,6 +387,11 @@ func TestJumpMarkedTitleWidths(t *testing.T) {
 		v, _ := open(t, b.String(), w, 24, "012345")
 		v.Keys("g")
 		v.WaitFor("esc やめる")
+		// The PTY can split the guide across reads. Its heading appears
+		// before the last two rows, so wait for draw's final cursor command.
+		v.Until("complete jump guide", func() bool {
+			return strings.HasSuffix(v.Raw(), "\x1b[?25l")
+		})
 		guide := strings.Join(v.Lines()[21:], " ")
 		titles := regexp.MustCompile(`[a-z] ([0-9]+…)`).FindAllStringSubmatch(guide, -1)
 		if len(titles) == 0 {

@@ -551,7 +551,7 @@ func atoiPart(s string) int {
 // ctrlKeys are the control keys the viewer reads, by their byte.
 var ctrlKeys = map[byte]string{
 	1: "ctrl+a", 2: "ctrl+b", 4: "ctrl+d", 5: "ctrl+e", 6: "ctrl+f", 7: "ctrl+g",
-	11: "ctrl+k", 14: "ctrl+n", 15: "ctrl+o", 16: "ctrl+p", 19: "ctrl+s", 21: "ctrl+u", 22: "ctrl+v", 23: "ctrl+w", 25: "ctrl+y",
+	11: "ctrl+k", 14: "ctrl+n", 15: "ctrl+o", 16: "ctrl+p", 19: "ctrl+s", 20: "ctrl+t", 21: "ctrl+u", 22: "ctrl+v", 23: "ctrl+w", 25: "ctrl+y",
 }
 
 // runeWidth is the number of terminal cells a rune takes: 2 for CJK, kana,

@@ -141,6 +141,12 @@ func run(args []string, out io.Writer) error {
 		// now). Settings that still run them get nothing and no error.
 		return nil
 	}
+	if len(args) > 0 {
+		switch args[0] {
+		case "spawn", "ps", "ls", "attach", "kill", "capture", "_radio":
+			return runSession(args, out)
+		}
+	}
 	if len(args) > 0 && args[0] == "radio" {
 		// Everything after "--" (or after radio) is the AI's command line.
 		argv := args[1:]
@@ -190,13 +196,17 @@ func run(args []string, out io.Writer) error {
 		st = board.Open(b, name)
 	}
 	if cmd == "view" || cmd == "serve" {
-		if st == nil {
+		if cmd == "serve" && st == nil {
 			if ss := board.Sessions(base); len(ss) > 0 {
 				st = board.Open(base, ss[0])
 			}
 		}
 		if cmd == "serve" {
 			return runServe(base, st, args, out)
+		}
+		if st == nil {
+			// A spawn here can create a nearer .pitboard while the list is open.
+			base = cwd
 		}
 		code, err := viewer.Run(base, st)
 		if err == nil && code != 0 {

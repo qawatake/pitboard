@@ -131,11 +131,14 @@ func newInput(id, title, label string) *input {
 }
 
 type app struct {
-	t    *term
-	base string
-	st   *board.Store // nil until a session exists
-	rep  *view
-	msg  string // shown on the bottom line until the next key
+	topics   *topicList
+	previous *app           // the full viewer state to return to after visiting a topic
+	saved    map[string]app // visited boards, indexed by absolute directory
+	t        *term
+	base     string
+	st       *board.Store // nil until a session exists
+	rep      *view
+	msg      string // shown on the bottom line until the next key
 	// msgLines is how many lines msg may take (0: one). Only what says why
 	// sending failed and how to fix it takes two.
 	msgLines int
@@ -208,8 +211,7 @@ type app struct {
 	finding    *finder
 }
 
-// Run opens the board of st, or (st nil) waits for the first session
-// to appear under base and opens it.
+// Run opens an explicit board, or the topic list if none was requested.
 // When a signal stops it, exit is the code to end the program with.
 func Run(base string, st *board.Store) (exit int, err error) {
 	t, err := openTerm()
@@ -219,6 +221,9 @@ func Run(base string, st *board.Store) (exit int, err error) {
 	defer t.close()
 	a := &app{t: t, base: base, lopen: map[int]bool{}}
 	a.setStore(st)
+	if st == nil {
+		a.listTopics()
+	}
 	if sig := a.loop(); sig != nil {
 		// Stopped by a signal: the terminal is given back by the deferred
 		// close, then the exit code says which signal it was.
@@ -315,14 +320,16 @@ func (a *app) loop() os.Signal {
 			drawLater = false
 		case <-a.topExpiry():
 			// g g ran out: drawn again below, g 先頭 gone from the list.
+		case update := <-a.topics.updates():
+			a.updateTopics(update)
 		case <-a.t.winch:
 			a.t.resize()
 			a.keepCursor()
 		case <-tick.C:
+			if a.topics != nil && !time.Now().Before(a.topics.nextCheck) {
+				a.topics.refresh()
+			}
 			if a.st == nil {
-				if ss := board.Sessions(a.base); len(ss) > 0 {
-					a.setStore(board.Open(a.base, ss[0]))
-				}
 				break
 			}
 			if a.b.NoSession {

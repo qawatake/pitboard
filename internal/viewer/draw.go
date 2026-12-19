@@ -26,6 +26,10 @@ func (a *app) textWidth() int {
 }
 
 func (a *app) draw() {
+	if a.topics != nil {
+		a.drawTopics()
+		return
+	}
 	if a.in != nil && !a.help {
 		a.drawEditing()
 		return

@@ -25,6 +25,13 @@ func (a *app) handle(k key) (quit bool) {
 	if a.in == nil && a.finding == nil {
 		k = imeFree(k)
 	}
+	if a.topics != nil {
+		if a.st == nil && (k.name == "esc" || k.r == 'q') {
+			return true
+		}
+		a.handleTopics(k)
+		return false
+	}
 	if a.finding != nil {
 		a.handleFind(k)
 		if a.finding == nil {
@@ -83,6 +90,14 @@ func (a *app) handle(k key) (quit bool) {
 		a.findReport(d)
 	case a.reportFind != "" && k.name == "esc":
 		a.reportFind = ""
+	case k.r == 'T':
+		a.listTopics()
+	case k.name == "ctrl+t":
+		a.attachCurrent()
+	case a.previous != nil && (k.r == 'q' || k.name == "esc" && a.b.AnswerOf(pv.nodeAt(pv.cur)) == ""):
+		a.saveBoard()
+		*a = *a.previous
+		a.refreshBoard()
 	case k.r == 'q':
 		return true
 	case k.r == 'g':

@@ -326,3 +326,25 @@ func TestLinkThroughFileOverStaleRadio(t *testing.T) {
 		t.Error("a refused link changed the board's link")
 	}
 }
+
+func TestSpawnRefusedKeepsFirstMessage(t *testing.T) {
+	st := newBoard(t)
+	attempts := 0
+	s := newStation(func(text string) error {
+		attempts++
+		if !strings.Contains(text, "pitboard path") || !strings.HasSuffix(text, "hello") {
+			t.Fatalf("missing instructions or user input: %q", text)
+		}
+		if attempts == 1 {
+			return errNotTaken
+		}
+		return nil
+	}, nil)
+	s.board, s.fixed, s.introduce = canonical(st.Dir), true, true
+	if got := s.handle("deliver "+st.Dir, peer{}); got != ReplyRefused || st.LastSend() != 0 {
+		t.Fatal(got)
+	}
+	if got := s.handle("deliver "+st.Dir, peer{}); got != ReplyOK || attempts != 2 || s.introduce {
+		t.Fatal(got)
+	}
+}

@@ -60,6 +60,19 @@ const (
 // Timeout bounds one request on the socket.
 var Timeout = 5 * time.Second
 
+// Session identifies a live detached radio and its canonical board directory.
+type Session struct {
+	ID          string `json:"id"`
+	Name        string `json:"name"`
+	PID         int    `json:"pid"`
+	Agent       string `json:"agent"`
+	Dir         string `json:"dir"`
+	Board       string `json:"board"`
+	BoardID     string `json:"board_id"`
+	Attached    bool   `json:"attached"`
+	Unavailable bool   `json:"unavailable"`
+}
+
 // Socket is the socket of the radio the board in dir is linked to, or ""
 // when it is linked to none.
 func Socket(dir string) string {
@@ -226,6 +239,7 @@ func writeAtomic(path, s string) error {
 // station is the radio's side: the board linked to it and how to type
 // into the AI's terminal.
 type station struct {
+	control func(net.Conn, string) bool // detached sessions only
 	// typeIn types one line into the AI's input box and presses Enter.
 	typeIn func(msg string) error
 	// who says where a request comes from (see peer).
@@ -234,8 +248,10 @@ type station struct {
 	// sock is the radio's own socket ("" in tests that need none).
 	sock string
 
-	mu    sync.Mutex
-	board string // the board linked: the latest link wins
+	mu        sync.Mutex
+	board     string
+	fixed     bool // spawned radios keep their own board, even across /clear
+	introduce bool // include setup instructions in the first successful delivery
 }
 
 // peer is where a request on the socket comes from, as the process tree
@@ -319,7 +335,11 @@ func (s *station) serve(ln net.Listener) {
 			if err != nil {
 				return
 			}
-			fmt.Fprintln(c, s.handle(strings.TrimSpace(line), s.who(c)))
+			line = strings.TrimSpace(line)
+			if s.control != nil && s.control(c, line) {
+				return
+			}
+			fmt.Fprintln(c, s.handle(line, s.who(c)))
 		}()
 	}
 }
@@ -339,10 +359,11 @@ func (s *station) handle(line string, from peer) string {
 			return ReplyError + " an agent started by the AI cannot link its board here"
 		}
 		s.mu.Lock()
-		if s.board != dir {
-			s.board = dir
+		defer s.mu.Unlock()
+		if s.fixed && s.board != dir {
+			return ReplyError + " spawned radio already has a board; use pitboard path without -s"
 		}
-		s.mu.Unlock()
+		s.board = dir
 		return ReplyOK
 	case "deliver":
 		if from.inside || from.unknown {
@@ -393,7 +414,12 @@ func (s *station) deliver(dir string) string {
 		}
 		return ReplyOK
 	}
-	if err := s.typeIn(board.TypedLine(st, typed)); err != nil {
+	line := board.TypedLine(st, typed)
+	if s.introduce {
+		const intro = " (Read pitboard -h. Use pitboard path without -s to report and settle comments. Already linked.)"
+		line = board.TypedHead + intro + strings.TrimPrefix(line, board.TypedHead)
+	}
+	if err := s.typeIn(line); err != nil {
 		if errors.Is(err, errNotTaken) {
 			return ReplyRefused
 		}
@@ -402,6 +428,7 @@ func (s *station) deliver(dir string) string {
 		}
 		return ReplyError + " " + oneLine(err.Error())
 	}
+	s.introduce = false
 	if _, err := st.SendTyped(board.SendTime(), typed); err != nil {
 		return ReplyTypedUnrecorded + " " + oneLine(err.Error())
 	}
