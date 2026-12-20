@@ -50,6 +50,9 @@ export function draw(cx, t) {
   const b = el('button', 'copybtn', cx.words('copy'));
   b.type = 'button';
   b.dataset.copy = (t.Code || []).join('\n');
+  // Read out with what it copies: its first line that is not blank, cut.
+  const head = ((t.Code || []).find((l) => l.trim() !== '') || '').trim();
+  b.setAttribute('aria-label', cx.words('copy') + ': ' + (head.length > 40 ? head.slice(0, 39) + '…' : head));
   pre.appendChild(b);
   return pre;
 }

@@ -367,7 +367,9 @@ function copyKeys(cx) {
     if (!box) continue;
     const mark = el('span', 'jumpkey copykey', c.Letter);
     if (c.Span < 0) {
-      const first = box.querySelector('.cl');
+      // The first line that is not blank, as the terminal's (a blank
+      // line has no row to carry it).
+      const first = [...box.querySelectorAll('.cl')].find((l) => l.textContent.trim() !== '');
       if (first) first.prepend(mark);
       continue;
     }

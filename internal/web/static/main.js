@@ -270,6 +270,8 @@ let urlCur = '';
 // moved by j / k (d 1 / -1), with the look-ahead past it on that side
 // (reveal). It says whether the page scrolled.
 function setCursor(key, how, focus = true, d = 0) {
+  // While y waits, its letters belong to the line it was pressed on.
+  if (ui.mode === 'copy') ui = S.endCopy(ui);
   ui = S.setCursor(ui, page, key, how, now());
   draw('cursor');
   const mv = d && focus ? { key, d, y: NaN } : null;
@@ -396,7 +398,8 @@ function goUp() {
 
 function toggle(key) {
   if (key.startsWith('#')) { goToComment(Number(key.slice(3))); return; }
-  set(S.toggle(ui, page, key));
+  // Opening or closing changes what y's letters are on: it leaves y.
+  set(S.toggle(S.endCopy(ui), page, key));
   const b = navOf(key);
   if (b) b.focus({ preventScroll: true });
   // Opened, what it holds comes into view below it as j's look-ahead
@@ -1014,6 +1017,9 @@ function start() {
   app.addEventListener('click', (e) => {
     const tg = e.target;
     if (!tg.closest) return;
+    // A click while y waits leaves it (as any key but a letter does),
+    // unless it is on the bar's own buttons for it.
+    if (ui.mode === 'copy' && !tg.closest('[data-act="copyTo"], [data-act="endCopy"]')) set(S.endCopy(ui));
     const un = tg.closest('[data-unimage]');
     if (un) { e.stopPropagation(); unimage(Number(un.dataset.unimage)); return; }
     const img = tg.closest('[data-image]');

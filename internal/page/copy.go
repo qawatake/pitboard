@@ -36,9 +36,8 @@ const (
 	WordCopy = "コピー"
 	// MsgNoCode refuses y on a line with no code (on screen).
 	MsgNoCode = "この行にコピーできるコードはありません"
-	// MsgCopyLetter is said while y waits for the letter of a piece.
-	MsgCopyLetter = "コピーするコードの字を押してください (esc やめる)"
-	// MsgCopyFailed heads why copying failed.
+	// MsgCopyFailed heads why the browser could not copy (its clipboard
+	// refused). The terminal always says MsgCopied: OSC 52 went.
 	MsgCopyFailed = "コピーできませんでした: "
 )
 
@@ -54,8 +53,8 @@ func MsgCopied(text string) string {
 // BlockText is what copying Code block n puts on the clipboard.
 func BlockText(n *report.Node) string { return strings.Join(n.Code, "\n") }
 
-// CodesOf is the code y copies on n, lettered,, the cursor's line, in the order it is
-// drawn: on a row (an Item, Ask, Door, Notice or Fold), the code in its
+// CodesOf is the code y copies on n, the cursor's line, lettered, in the
+// order it is drawn: on a row (an Item, Ask, Door, Notice or Fold), the code in its
 // title, then in the lines it holds (Inner; the same lines whose links g
 // numbers: page.LinkRow); on any other line, a Code block or a line of
 // text, its own only. The lines of its contents the person hid have none
@@ -75,9 +74,18 @@ func (b *Board) CodesOf(n *report.Node, showHidden bool) []Code {
 		}
 	}
 	add(n, false)
-	if !part(n) {
-		return out
+	if part(n) {
+		b.walkCodes(n, showHidden, add)
 	}
+	for i := range out[:min(len(out), MaxJumps)] {
+		out[i].Letter = JumpLetter(i)
+	}
+	return out
+}
+
+// walkCodes gives add the lines row n holds (its contents, a Fold's own
+// text, an Ask's options), as on screen.
+func (b *Board) walkCodes(n *report.Node, showHidden bool, add func(line *report.Node, inner bool)) {
 	var walk func(ns []*report.Node)
 	walk = func(ns []*report.Node) {
 		for _, c := range ns {
@@ -93,10 +101,6 @@ func (b *Board) CodesOf(n *report.Node, showHidden bool) []Code {
 	}
 	walk(n.Body)
 	walk(n.Kids)
-	for i := range out[:min(len(out), MaxJumps)] {
-		out[i].Letter = JumpLetter(i)
-	}
-	return out
 }
 
 // CodeSpans is the text of each inline code span of n's line, in order, as

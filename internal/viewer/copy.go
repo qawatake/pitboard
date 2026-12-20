@@ -4,11 +4,11 @@ import (
 	"context"
 	"encoding/base64"
 	"fmt"
-	"io"
 	"os"
 	"os/exec"
 	"runtime"
 	"strings"
+	"time"
 
 	"github.com/qawatake/pitboard/internal/page"
 	"github.com/qawatake/pitboard/internal/report"
@@ -35,12 +35,21 @@ var clipboardWrite = func(ctx context.Context, text string) error {
 		if _, err := exec.LookPath(c[0]); err != nil {
 			continue
 		}
-		cmd := exec.CommandContext(ctx, c[0], c[1:]...)
-		cmd.Stdin = strings.NewReader(text)
-		cmd.Stdout, cmd.Stderr = io.Discard, io.Discard
-		return cmd.Run()
+		return runClip(ctx, c, text)
 	}
 	return nil
+}
+
+// runClip runs command c with text on its stdin. Its stdout and stderr go
+// to the null device, not to a pipe: xclip and wl-copy fork a child that
+// stays to serve the selection, and a pipe it held would keep Run from
+// returning. WaitDelay bounds the wait for what is left once c exits or
+// ctx is done.
+func runClip(ctx context.Context, c []string, text string) error {
+	cmd := exec.CommandContext(ctx, c[0], c[1:]...)
+	cmd.Stdin = strings.NewReader(text)
+	cmd.WaitDelay = 500 * time.Millisecond
+	return cmd.Run()
 }
 
 // osc52 is the escape that asks the terminal to put text on the clipboard
@@ -99,7 +108,9 @@ func (a *app) handleCopy(k key) {
 }
 
 // copyText puts text on the clipboard: OSC 52 to the terminal, and the
-// system's own command, and says so.
+// system's own command, and says so. OSC 52 always goes, and the terminal
+// that takes it has the text: a command that fails, takes too long or is
+// not there is not a failure to copy.
 func (a *app) copyText(text string) {
 	out := a.t.out
 	if out == nil {
@@ -108,10 +119,7 @@ func (a *app) copyText(text string) {
 	fmt.Fprint(out, osc52(text))
 	ctx, cancel := context.WithTimeout(context.Background(), clipTimeout)
 	defer cancel()
-	if err := clipboardWrite(ctx, text); err != nil {
-		a.msg = page.MsgCopyFailed + err.Error()
-		return
-	}
+	_ = clipboardWrite(ctx, text)
 	a.msg = page.MsgCopied(text)
 }
 

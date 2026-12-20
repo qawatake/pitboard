@@ -6,8 +6,10 @@ import (
 	"encoding/base64"
 	"errors"
 	"os"
+	"os/exec"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/qawatake/pitboard/internal/page"
 )
@@ -152,7 +154,8 @@ func TestCopyCodeLine(t *testing.T) {
 	}
 }
 
-// No code: y says so and copies nothing; a failing command is said.
+// No code: y says so and copies nothing. A failing command is no failure
+// to copy: OSC 52 went.
 func TestCopyNoneAndFailure(t *testing.T) {
 	a := copyApp(t)
 	got, out := copied(t, a)
@@ -164,30 +167,57 @@ func TestCopyNoneAndFailure(t *testing.T) {
 	clipboardWrite = func(context.Context, string) error { return errors.New("exit status 1") }
 	a.top().cur = "one"
 	a.handle(key{r: 'y'})
-	if a.msg != page.MsgCopyFailed+"exit status 1" {
-		t.Errorf("msg %q", a.msg)
+	if a.msg != "コピーしました (1 行)" || !strings.Contains(out.String(), "\x1b]52;c;") {
+		t.Errorf("msg %q, out %q", a.msg, out.String())
 	}
 }
 
-// A shell Code block is drawn in colored runs (page.CodeLines); y copies
-// it as written (n.Code): no escapes, tabs and quotes as they are.
-func TestCopyShellBlockAsWritten(t *testing.T) {
+// A command that forks a child keeping its output (as xclip and wl-copy
+// do) does not hold the viewer: runClip returns once the command exits;
+// one that does not exit is stopped at the timeout.
+func TestRunClipReturns(t *testing.T) {
+	if _, err := exec.LookPath("sh"); err != nil {
+		t.Skip("no sh")
+	}
+	start := time.Now()
+	if err := runClip(context.Background(), []string{"sh", "-c", "sleep 5 & exit 0"}, "x"); err != nil {
+		t.Errorf("forking command: %v", err)
+	}
+	if d := time.Since(start); d > 2*time.Second {
+		t.Errorf("forking command held runClip for %v", d)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
+	defer cancel()
+	start = time.Now()
+	runClip(ctx, []string{"sh", "-c", "sleep 5"}, "x")
+	if d := time.Since(start); d > 2*time.Second {
+		t.Errorf("hanging command held runClip for %v", d)
+	}
+}
+
+// A paragraph with two code spans: y letters them, and the letter picks.
+func TestCopyParagraphPicks(t *testing.T) {
 	st := testStore(t)
-	src := "<Title>題</Title>\n<Item id=\"sh\">流す\n  <Code lang=\"sh\">\n  # build it\n  if [ -n \"$X\" ]; then\n  \techo 'hi' | grep -v x\n  fi\n  </Code>\n</Item>\n"
-	os.WriteFile(st.ReportPath(), []byte(src), 0o644)
+	os.WriteFile(st.ReportPath(), []byte("<Title>t</Title>\n<Section title=\"s\">\n`make` か `make i` で入れる。\n</Section>\n"), 0o644)
 	a := testApp(t, st)
-	pv := a.top()
-	pv.cur = "sh"
-	pv.open["sh"] = true
 	a.render()
 	got, _ := copied(t, a)
-	ls, _ := screen(t, a)
-	if all := strings.Join(ls, "\n"); !strings.Contains(all, "echo") || !strings.Contains(all, "\x1b[") {
-		t.Fatalf("the block is not drawn colored:\n%s", all)
+	pv := a.top()
+	for _, k := range pv.navKeys() {
+		if n := pv.nodeAt(k); n != nil && strings.Contains(n.Text, "make i") {
+			pv.cur = k
+		}
 	}
 	a.handle(key{r: 'y'})
-	want := "# build it\nif [ -n \"$X\" ]; then\n\techo 'hi' | grep -v x\nfi"
-	if len(*got) != 1 || (*got)[0] != want {
-		t.Errorf("copied %q, want %q", *got, want)
+	if len(a.copying) != 2 || len(*got) != 0 {
+		t.Fatalf("pieces %d, copied %q", len(a.copying), *got)
+	}
+	ls, _ := screen(t, a)
+	if i := rowOf(ls, "で入れる"); i < 0 || !strings.Contains(ls[i], "amake か bmake i") {
+		t.Errorf("no letters:\n%s", plainLines(ls))
+	}
+	a.handle(key{r: 'b'})
+	if len(*got) != 1 || (*got)[0] != "make i" {
+		t.Errorf("copied %q", *got)
 	}
 }

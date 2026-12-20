@@ -291,7 +291,8 @@
            {
             "Key": "many/c1:func main() {\n\tfmt.Println(\"hi\")\n}",
             "Span": -1,
-            "Text": "func main() {\n\tfmt.Println(\"hi\")\n}"
+            "Text": "func main() {\n\tfmt.Println(\"hi\")\n}",
+            "Letter": "a"
            }
           ],
           "Row": "many"
@@ -355,7 +356,6 @@
      "copied": "コピーしました (%d 行)",
      "copy": "コピー",
      "copyFailed": "コピーできませんでした: ",
-     "copyLetter": "コピーするコードの字を押してください (esc やめる)",
      "go": "行へ",
      "gone": "この pitboard は見つからなくなりました。そのディレクトリで pitboard serve をもう一度動かすと戻ります",
      "imageTooLarge": "画像が大きすぎるので貼りませんでした (20 MiB まで)",
@@ -1623,7 +1623,6 @@
      "copied": "コピーしました (%d 行)",
      "copy": "コピー",
      "copyFailed": "コピーできませんでした: ",
-     "copyLetter": "コピーするコードの字を押してください (esc やめる)",
      "go": "行へ",
      "gone": "この pitboard は見つからなくなりました。そのディレクトリで pitboard serve をもう一度動かすと戻ります",
      "imageTooLarge": "画像が大きすぎるので貼りませんでした (20 MiB まで)",
@@ -2588,7 +2587,8 @@
        {
         "Key": "p1:inbox を広げた pitboard を作る。いまは **報告の書き方** を決めている。`report.md` は [仕様](https://example.com/spec) のとおり。\u003ckbd\u003ecmd+2\u003c/kbd\u003e で確認し、\u003cok\u003e通過\u003c/ok\u003e・\u003cwarn\u003e注意\u003c/warn\u003e・\u003cbad\u003e失敗\u003c/bad\u003eを記録する。\u003cquiet\u003e前回と同じ手順。\u003c/quiet\u003e",
         "Span": 0,
-        "Text": "report.md"
+        "Text": "report.md",
+        "Letter": "a"
        }
       ],
       "Dest": {
@@ -2833,7 +2833,8 @@
            {
             "Key": "hook/p1:入れると、書いたことが AI の作業中にも届く。`~/.claude/settings.json` を触る。",
             "Span": 0,
-            "Text": "~/.claude/settings.json"
+            "Text": "~/.claude/settings.json",
+            "Letter": "a"
            }
           ],
           "Row": "hook"
@@ -3503,7 +3504,8 @@
            {
             "Key": "olddiff/c1:@@ -1,3 +1,3 @@\n-  .row.cur { outline: 1px solid var(--accent); }\n+  .row.cur \u003e .rowbtn \u003e .gut::before { content: \"\u003e\"; }",
             "Span": -1,
-            "Text": "@@ -1,3 +1,3 @@\n-  .row.cur { outline: 1px solid var(--accent); }\n+  .row.cur \u003e .rowbtn \u003e .gut::before { content: \"\u003e\"; }"
+            "Text": "@@ -1,3 +1,3 @@\n-  .row.cur { outline: 1px solid var(--accent); }\n+  .row.cur \u003e .rowbtn \u003e .gut::before { content: \"\u003e\"; }",
+            "Letter": "a"
            }
           ],
           "Row": "olddiff"
@@ -3606,7 +3608,8 @@
            {
             "Key": "shcmd/c1:cd \"$dir\" \u0026\u0026 pitboard -s ID set c-plan --add \"- 直した所\"   # 既にある行を直す",
             "Span": -1,
-            "Text": "cd \"$dir\" \u0026\u0026 pitboard -s ID set c-plan --add \"- 直した所\"   # 既にある行を直す"
+            "Text": "cd \"$dir\" \u0026\u0026 pitboard -s ID set c-plan --add \"- 直した所\"   # 既にある行を直す",
+            "Letter": "a"
            }
           ],
           "Row": "shcmd"
@@ -3939,7 +3942,8 @@
          {
           "Key": "c1:go test ./...",
           "Span": -1,
-          "Text": "go test ./..."
+          "Text": "go test ./...",
+          "Letter": "a"
          }
         ]
        },
@@ -4385,7 +4389,6 @@
      "copied": "コピーしました (%d 行)",
      "copy": "コピー",
      "copyFailed": "コピーできませんでした: ",
-     "copyLetter": "コピーするコードの字を押してください (esc やめる)",
      "go": "行へ",
      "gone": "この pitboard は見つからなくなりました。そのディレクトリで pitboard serve をもう一度動かすと戻ります",
      "imageTooLarge": "画像が大きすぎるので貼りませんでした (20 MiB まで)",
@@ -8624,7 +8627,6 @@
      "copied": "コピーしました (%d 行)",
      "copy": "コピー",
      "copyFailed": "コピーできませんでした: ",
-     "copyLetter": "コピーするコードの字を押してください (esc やめる)",
      "go": "行へ",
      "gone": "この pitboard は見つからなくなりました。そのディレクトリで pitboard serve をもう一度動かすと戻ります",
      "imageTooLarge": "画像が大きすぎるので貼りませんでした (20 MiB まで)",
@@ -9698,7 +9700,6 @@
      "copied": "コピーしました (%d 行)",
      "copy": "コピー",
      "copyFailed": "コピーできませんでした: ",
-     "copyLetter": "コピーするコードの字を押してください (esc やめる)",
      "go": "行へ",
      "gone": "この pitboard は見つからなくなりました。そのディレクトリで pitboard serve をもう一度動かすと戻ります",
      "imageTooLarge": "画像が大きすぎるので貼りませんでした (20 MiB まで)",
@@ -10941,7 +10942,6 @@
      "copied": "コピーしました (%d 行)",
      "copy": "コピー",
      "copyFailed": "コピーできませんでした: ",
-     "copyLetter": "コピーするコードの字を押してください (esc やめる)",
      "go": "行へ",
      "gone": "この pitboard は見つからなくなりました。そのディレクトリで pitboard serve をもう一度動かすと戻ります",
      "imageTooLarge": "画像が大きすぎるので貼りませんでした (20 MiB まで)",
@@ -12078,7 +12078,6 @@
      "copied": "コピーしました (%d 行)",
      "copy": "コピー",
      "copyFailed": "コピーできませんでした: ",
-     "copyLetter": "コピーするコードの字を押してください (esc やめる)",
      "go": "行へ",
      "gone": "この pitboard は見つからなくなりました。そのディレクトリで pitboard serve をもう一度動かすと戻ります",
      "imageTooLarge": "画像が大きすぎるので貼りませんでした (20 MiB まで)",
@@ -13068,7 +13067,8 @@
            {
             "Key": "url/c1:const veryLongLine = \"a code line that is much longer than the box it sits in, and scrolls inside its own box only, never clipped\";",
             "Span": -1,
-            "Text": "const veryLongLine = \"a code line that is much longer than the box it sits in, and scrolls inside its own box only, never clipped\";"
+            "Text": "const veryLongLine = \"a code line that is much longer than the box it sits in, and scrolls inside its own box only, never clipped\";",
+            "Letter": "a"
            }
           ],
           "Row": "url"
@@ -13328,7 +13328,6 @@
      "copied": "コピーしました (%d 行)",
      "copy": "コピー",
      "copyFailed": "コピーできませんでした: ",
-     "copyLetter": "コピーするコードの字を押してください (esc やめる)",
      "go": "行へ",
      "gone": "この pitboard は見つからなくなりました。そのディレクトリで pitboard serve をもう一度動かすと戻ります",
      "imageTooLarge": "画像が大きすぎるので貼りませんでした (20 MiB まで)",
@@ -14024,7 +14023,6 @@
      "copied": "コピーしました (%d 行)",
      "copy": "コピー",
      "copyFailed": "コピーできませんでした: ",
-     "copyLetter": "コピーするコードの字を押してください (esc やめる)",
      "go": "行へ",
      "gone": "この pitboard は見つからなくなりました。そのディレクトリで pitboard serve をもう一度動かすと戻ります",
      "imageTooLarge": "画像が大きすぎるので貼りませんでした (20 MiB まで)",
@@ -14200,7 +14198,6 @@
      "copied": "コピーしました (%d 行)",
      "copy": "コピー",
      "copyFailed": "コピーできませんでした: ",
-     "copyLetter": "コピーするコードの字を押してください (esc やめる)",
      "go": "行へ",
      "gone": "この pitboard は見つからなくなりました。そのディレクトリで pitboard serve をもう一度動かすと戻ります",
      "imageTooLarge": "画像が大きすぎるので貼りませんでした (20 MiB まで)",
@@ -15258,7 +15255,6 @@
      "copied": "コピーしました (%d 行)",
      "copy": "コピー",
      "copyFailed": "コピーできませんでした: ",
-     "copyLetter": "コピーするコードの字を押してください (esc やめる)",
      "go": "行へ",
      "gone": "この pitboard は見つからなくなりました。そのディレクトリで pitboard serve をもう一度動かすと戻ります",
      "imageTooLarge": "画像が大きすぎるので貼りませんでした (20 MiB まで)",
@@ -16180,7 +16176,6 @@
      "copied": "コピーしました (%d 行)",
      "copy": "コピー",
      "copyFailed": "コピーできませんでした: ",
-     "copyLetter": "コピーするコードの字を押してください (esc やめる)",
      "go": "行へ",
      "gone": "この pitboard は見つからなくなりました。そのディレクトリで pitboard serve をもう一度動かすと戻ります",
      "imageTooLarge": "画像が大きすぎるので貼りませんでした (20 MiB まで)",

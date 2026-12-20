@@ -85,3 +85,23 @@ func TestCodesOfShellBlock(t *testing.T) {
 		t.Errorf("codes %+v, want %q", cs, want)
 	}
 }
+
+// A line of text in no part (a paragraph) with two code spans: both
+// lettered, so y can pick one.
+func TestCodesOfParagraph(t *testing.T) {
+	b := open(t, "<Title>t</Title>\n<Section title=\"s\">\n`make` か `make i` で入れる。\n</Section>\n")
+	var para *Thing
+	for _, th := range b.Page(false).Things {
+		for _, k := range th.Kids {
+			if k.Kind == KindPara {
+				para = k
+			}
+		}
+	}
+	if para == nil {
+		t.Fatal("no paragraph")
+	}
+	if got := texts(ShownCodes(para.Codes, false)); len(got) != 2 || got[0] != "a:make" || got[1] != "b:make i" {
+		t.Errorf("paragraph: %q", got)
+	}
+}
