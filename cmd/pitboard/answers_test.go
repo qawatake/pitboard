@@ -105,6 +105,9 @@ func linkTo(t *testing.T, st *board.Store) {
 		t.Fatal("the link file is not where radio.Socket reads it")
 	}
 	t.Setenv(radio.Env, sock)
+	prev := theAI
+	theAI = func(string, int) bool { return true }
+	t.Cleanup(func() { theAI = prev })
 }
 
 // The Stop hook holds the AI back once after a send with a thought and no
@@ -186,6 +189,15 @@ func TestHookStop(t *testing.T) {
 	if got := hookOut(t, "s1", "{}"); got != "" {
 		t.Errorf("an answer only: %q", got)
 	}
+	// An agent the AI started (it inherits the radio's environment):
+	// nothing.
+	st.Append(board.Event{Op: "thought", Text: "子"})
+	deliver()
+	theAI = func(string, int) bool { return false }
+	if got := hookOut(t, "s1", "{}"); got != "" {
+		t.Errorf("a nested agent: %q", got)
+	}
+	theAI = func(string, int) bool { return true }
 	// Linked to another radio: nothing.
 	st.Append(board.Event{Op: "thought", Text: "別"})
 	deliver()

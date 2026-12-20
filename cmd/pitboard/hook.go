@@ -40,13 +40,19 @@ func runHook(args []string, session string, in io.Reader, out io.Writer) error {
 	return json.NewEncoder(out).Encode(map[string]string{"decision": "block", "reason": board.StopNudge})
 }
 
+// theAI says whether the hook runs for the AI the radio started (not for
+// an agent that AI started, which inherits its environment). A variable
+// for tests.
+var theAI = radio.TheAI
+
 // radioBoard is the board the AI runs with inside pitboard radio: the one
 // named by session ($PITBOARD_SESSION or -s), or else the one linked to
 // this radio ($PITBOARD_RADIO) among the boards found from here. Nil
-// outside a radio, or when the board is not linked to it.
+// outside a radio, under an agent the radio's AI started, or when the
+// board is not linked to it.
 func radioBoard(session string) *board.Store {
 	sock := os.Getenv(radio.Env)
-	if sock == "" {
+	if sock == "" || !theAI(sock, os.Getpid()) {
 		return nil
 	}
 	cwd, err := os.Getwd()

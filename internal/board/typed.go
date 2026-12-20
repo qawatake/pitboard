@@ -165,9 +165,14 @@ const TypedHead = "[board]"
 // nothing on the board), then the thoughts are settled.
 func TypedLine(st *Store, typed Typed) string {
 	parts := typedParts(typed.Lines)
-	if u := append(slices.Clone(typed.Thoughts), typed.Unsettled...); len(u) > 0 {
-		slices.Sort(u)
-		u = slices.Compact(u)
+	// This send's thoughts first: past openMax, the older ones give way.
+	u := slices.Clone(typed.Thoughts)
+	for _, n := range typed.Unsettled {
+		if !slices.Contains(u, n) {
+			u = append(u, n)
+		}
+	}
+	if len(u) > 0 {
 		ns := make([]string, 0, min(len(u), openMax)+1)
 		for _, n := range u[:min(len(u), openMax)] {
 			ns = append(ns, strconv.Itoa(n))
