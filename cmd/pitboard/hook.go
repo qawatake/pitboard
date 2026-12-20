@@ -9,12 +9,14 @@ import (
 	"github.com/qawatake/pitboard/internal/radio"
 )
 
-// runHook is 'pitboard hook EVENT', run by the AI's tool (Claude Code,
-// Codex) as a hook. Only stop does something; any other (the hooks of
-// older versions) gets nothing and no error. A hook never fails the AI's
+// runHook is 'pitboard hook NAME', run by the AI's tool (Claude Code,
+// Codex) as a hook. Only nudge (a Stop hook) does something; any other
+// gets nothing and no error. Older versions had hooks of their own, hook
+// stop among them (run async, it waited for a send): settings that still
+// run them must not hold the AI back. A hook never fails the AI's
 // turn: whatever goes wrong, it lets it go on as without the hook.
 func runHook(args []string, session string, in io.Reader, out io.Writer) error {
-	if len(args) == 0 || args[0] != "stop" {
+	if len(args) == 0 || args[0] != "nudge" {
 		return nil
 	}
 	var input struct {

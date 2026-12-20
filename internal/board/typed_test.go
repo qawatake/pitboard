@@ -85,7 +85,7 @@ func TestTypedLineRemindsOfUnsettled(t *testing.T) {
 	st.Append(Event{Op: "thought", Text: "one"})
 	st.Append(Event{Op: "thought", Text: "two"})
 	typed := st.Preview()
-	if got := TypedLine(st, typed); got != "[board] thought 1: one / thought 2: two / (AI: answer on the board as rows (pitboard new or set), then settle thoughts 1 2 with pitboard -s s1 settle)" {
+	if got := TypedLine(st, typed); got != "[board] (AI: answer on the board as rows (pitboard new, set or ask), then settle thoughts 1 2 with pitboard -s s1 settle) / thought 1: one / thought 2: two" {
 		t.Errorf("first: %q", got)
 	}
 	st.SendTyped(SendTime(), typed)
@@ -95,7 +95,7 @@ func TestTypedLineRemindsOfUnsettled(t *testing.T) {
 	}
 	st.Append(Event{Op: "react", ID: "q", Value: "a", Title: "Push?", Option: "ok"})
 	typed = st.Preview()
-	if got := TypedLine(st, typed); got != `[board] answer to "Push?": ok / (AI: answer on the board as rows (pitboard new or set), then settle thoughts 1 with pitboard -s s1 settle)` {
+	if got := TypedLine(st, typed); got != `[board] (AI: answer on the board as rows (pitboard new, set or ask), then settle thoughts 1 with pitboard -s s1 settle) / answer to "Push?": ok` {
 		t.Errorf("forgotten: %q", got)
 	}
 	st.SendTyped(SendTime(), typed)

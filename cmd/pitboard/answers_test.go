@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/qawatake/pitboard/internal/board"
 	"github.com/qawatake/pitboard/internal/radio"
@@ -82,11 +83,11 @@ func TestSettleRowsAcrossSettles(t *testing.T) {
 	}
 }
 
-// hookOut runs 'pitboard hook stop' with stdin in.
+// hookOut runs 'pitboard hook nudge' with stdin in.
 func hookOut(t *testing.T, session, in string) string {
 	t.Helper()
 	var out strings.Builder
-	if err := runHook([]string{"stop"}, session, strings.NewReader(in), &out); err != nil {
+	if err := runHook([]string{"nudge"}, session, strings.NewReader(in), &out); err != nil {
 		t.Fatal(err)
 	}
 	return out.String()
@@ -168,6 +169,17 @@ func TestHookStop(t *testing.T) {
 	if got := hookOut(t, "s1", "{}"); got != "" {
 		t.Errorf("answered: %q", got)
 	}
+	// A new thought answered by rewriting report.md (not a row command):
+	// let go.
+	st.Append(board.Event{Op: "thought", Text: "編集で"})
+	deliver()
+	later := time.Now().Add(2 * time.Second)
+	if err := os.Chtimes(st.ReportPath(), later, later); err != nil {
+		t.Fatal(err)
+	}
+	if got := hookOut(t, "s1", "{}"); got != "" {
+		t.Errorf("report.md rewritten: %q", got)
+	}
 	// A send of an answer only: nothing to write.
 	st.Append(board.Event{Op: "react", ID: "unit", Value: "a", Option: "セッションごと"})
 	deliver()
@@ -180,5 +192,28 @@ func TestHookStop(t *testing.T) {
 	t.Setenv(radio.Env, filepath.Join(t.TempDir(), "other.sock"))
 	if got := hookOut(t, "s1", "{}"); got != "" {
 		t.Errorf("another radio: %q", got)
+	}
+}
+
+// An edit taken back leaves the thought as it was: its earlier settle's
+// rows stay.
+func TestSettleRowsKeepThroughAnUndoneEdit(t *testing.T) {
+	st := testStore(t)
+	t.Chdir(st.Base)
+	must := func(args ...string) {
+		t.Helper()
+		if out, err := runOut(t, args...); err != nil {
+			t.Fatalf("%v: %v %s", args, err, out)
+		}
+	}
+	th, _ := st.Append(board.Event{Op: "thought", Text: "one"})
+	sendAll(st)
+	must("new", "x", "X", "--in", "あなたへ")
+	must("settle", "--doing", strconv.Itoa(th.N), "looking")
+	ed, _ := st.Append(board.Event{Op: "edit", Thought: th.N, Text: "uno"})
+	st.Append(board.Event{Op: "undo", Undo: ed.N})
+	must("settle", strconv.Itoa(th.N), "done")
+	if got := settledRows(st, th.N); !slices.Equal(got, []string{"x"}) {
+		t.Errorf("rows: %v", got)
 	}
 }

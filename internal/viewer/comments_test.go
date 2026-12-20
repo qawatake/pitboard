@@ -9,6 +9,7 @@ import (
 
 	"github.com/qawatake/pitboard/internal/board"
 	"github.com/qawatake/pitboard/internal/page"
+	"github.com/qawatake/pitboard/internal/report"
 )
 
 func listText(a *app) string {
@@ -517,6 +518,19 @@ func TestCommentShowsAndGoesToItsAnswers(t *testing.T) {
 	if h := strings.Join(a.bottomLines(0), "\n"); !strings.Contains(reEsc.ReplaceAllString(h, ""), "1-2") {
 		t.Errorf("g hints: %q", h)
 	}
+	// A hidden answer: refused, on the comments screen.
+	a.handle(key{name: "esc"}) // leaves g
+	st.Append(board.Event{Op: "hide", Key: report.HideKey(report.ByID(a.b.Report.Nodes, "two"))})
+	a.loadEvents()
+	a.render()
+	a.handle(key{r: 'g'})
+	a.handle(key{r: '2'})
+	a.render()
+	if a.view != viewComments || a.msg != page.MsgLinkHidden {
+		t.Errorf("g 2 on a hidden row: view %d msg %q", a.view, a.msg)
+	}
+	a.handle(key{r: 'g'})
+	a.render()
 	a.handle(key{r: '1'})
 	a.render()
 	if a.view != viewReport || pv.nodeAt(pv.cur) == nil || pv.nodeAt(pv.cur).ID != "deep" || !pv.curShown {

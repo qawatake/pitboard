@@ -147,9 +147,9 @@ func NeedsAI(evs []Event) bool {
 	return false
 }
 
-// TypedReminder ends a typed line that brings thoughts (see TypedLine):
+// TypedReminder begins a typed line that brings thoughts (see TypedLine):
 // the thoughts' numbers, then the board's id.
-const TypedReminder = "(AI: answer on the board as rows (pitboard new or set), then settle thoughts %s with pitboard -s %s settle)"
+const TypedReminder = "(AI: answer on the board as rows (pitboard new, set or ask), then settle thoughts %s with pitboard -s %s settle)"
 
 // TypedHead starts what is typed into the AI's chat: it comes from the
 // board.
@@ -160,7 +160,7 @@ const TypedHead = "[board]"
 // Only the person's words and what they answer: a message of several lines
 // reaches the AI as pasted text, which it does not take as the person's own
 // words as surely. When it brings thoughts, or the AI left thoughts of
-// earlier sends unsettled, a short reminder ends the line: the answer
+// earlier sends unsettled, a short reminder begins it: the answer
 // goes on the board as rows (an AI answering in the chat alone leaves
 // nothing on the board), then the thoughts are settled.
 func TypedLine(st *Store, typed Typed) string {
@@ -175,7 +175,10 @@ func TypedLine(st *Store, typed Typed) string {
 		if len(u) > openMax {
 			ns = append(ns, "…")
 		}
-		parts = append(parts, fmt.Sprintf(TypedReminder, strings.Join(ns, " "), ShortSession(st)))
+		// First: the radio tells that the AI took the line by its head
+		// and its last characters (echoMarks), which must be the
+		// person's words, not the same reminder every time.
+		parts = append([]string{fmt.Sprintf(TypedReminder, strings.Join(ns, " "), ShortSession(st))}, parts...)
 	}
 	return TypedHead + " " + strings.Join(parts, " / ")
 }

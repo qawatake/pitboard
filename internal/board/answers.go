@@ -70,18 +70,29 @@ func lastEventN(evs []Event) int {
 
 // appendAI adds r to ai.jsonl, numbered after the latest event.
 func (s *Store) appendAI(r AIRecord) error {
+	return s.lockedAI(func([]AIRecord) (AIRecord, bool) { return r, true })
+}
+
+// lockedAI runs f with ai.jsonl locked and what it holds; the record f
+// returns, when ok, is added (numbered after the latest event) before the
+// lock is let go.
+func (s *Store) lockedAI(f func(recs []AIRecord) (AIRecord, bool)) error {
 	if _, err := os.Stat(s.Dir); err != nil {
 		return err
 	}
-	f, err := os.OpenFile(s.aiPath(), os.O_WRONLY|os.O_CREATE|os.O_APPEND, 0o644)
+	file, err := os.OpenFile(s.aiPath(), os.O_WRONLY|os.O_CREATE|os.O_APPEND, 0o644)
 	if err != nil {
 		return err
 	}
-	defer f.Close()
-	if err := syscall.Flock(int(f.Fd()), syscall.LOCK_EX); err != nil {
+	defer file.Close()
+	if err := syscall.Flock(int(file.Fd()), syscall.LOCK_EX); err != nil {
 		return err
 	}
-	defer syscall.Flock(int(f.Fd()), syscall.LOCK_UN)
+	defer syscall.Flock(int(file.Fd()), syscall.LOCK_UN)
+	r, ok := f(s.AIRecords())
+	if !ok {
+		return nil
+	}
 	r.At = lastEventN(s.Events())
 	if r.T == "" {
 		r.T = time.Now().Format(time.RFC3339)
@@ -90,7 +101,7 @@ func (s *Store) appendAI(r AIRecord) error {
 	if err != nil {
 		return err
 	}
-	_, err = f.Write(append(j, '\n'))
+	_, err = file.Write(append(j, '\n'))
 	return err
 }
 
@@ -124,15 +135,22 @@ func rowsSince(recs []AIRecord, from int) []string {
 	return out
 }
 
-// deliveredAt is the number of the send that delivered thought n as it
-// now reads (the first send after it and its latest edit; 0: not sent).
-func deliveredAt(evs []Event, n int) int {
+// lastWritten is the number of thought n as it now reads: its latest edit
+// not taken back, or the thought itself.
+func lastWritten(evs []Event, undone map[int]Event, n int) int {
 	last := n
 	for _, e := range evs {
-		if e.Op == "edit" && e.Thought == n {
+		if _, gone := undone[e.N]; !gone && e.Op == "edit" && e.Thought == n {
 			last = max(last, e.N)
 		}
 	}
+	return last
+}
+
+// deliveredAt is the number of the send that delivered thought n as it
+// now reads (the first send after lastWritten; 0: not sent).
+func deliveredAt(evs []Event, undone map[int]Event, n int) int {
+	last := lastWritten(evs, undone, n)
 	for _, e := range evs {
 		if e.Op == "send" && e.N > last {
 			return e.N
@@ -147,10 +165,14 @@ func deliveredAt(evs []Event, n int) int {
 // since the latest settle of any thought (the rows before it went with
 // that one), less those removed since.
 func answerRows(evs []Event, recs []AIRecord, n int) []string {
-	from := max(deliveredAt(evs, n), n)
+	undone := undoneBy(evs)
+	from := max(deliveredAt(evs, undone, n), lastWritten(evs, undone, n))
 	var before []string
 	lastSettle := 0
 	for _, e := range evs {
+		if _, gone := undone[e.N]; gone {
+			continue
+		}
 		switch {
 		case e.Op == "settle":
 			lastSettle = e.N
@@ -206,22 +228,38 @@ func (s *Store) StopCheck() (bool, error) {
 	if send == 0 {
 		return false, nil
 	}
-	wrote := false
-	for _, r := range s.AIRecords() {
-		if (r.Op == "stop" || r.Op == "pass") && r.Send == send {
-			return false, nil
+	// A rewrite of report.md (the Edit tool, not a row command) is
+	// writing too: it shows in report.md's time, a second after the send
+	// at least (a send's time may be in whole seconds).
+	sentAt := time.Time{}
+	for _, e := range evs {
+		if e.N == send {
+			sentAt, _ = time.Parse(time.RFC3339Nano, e.T)
 		}
-		if r.Op == "row" && r.At >= send {
-			wrote = true
+	}
+	rewritten := false
+	if fi, err := os.Stat(s.ReportPath()); err == nil && !sentAt.IsZero() && fi.ModTime().Truncate(time.Second).After(sentAt.Truncate(time.Second)) {
+		rewritten = true
+	}
+	hold := false
+	// Two hooks at once (the same entry twice) must not both hold.
+	err := s.lockedAI(func(recs []AIRecord) (AIRecord, bool) {
+		wrote := rewritten
+		for _, r := range recs {
+			if (r.Op == "stop" || r.Op == "pass") && r.Send == send {
+				return AIRecord{}, false
+			}
+			if r.Op == "row" && r.At >= send {
+				wrote = true
+			}
 		}
-	}
-	if wrote {
-		return false, s.appendAI(AIRecord{Op: "pass", Send: send})
-	}
-	if err := s.appendAI(AIRecord{Op: "stop", Send: send}); err != nil {
-		return false, err
-	}
-	return true, nil
+		if wrote {
+			return AIRecord{Op: "pass", Send: send}, true
+		}
+		hold = true
+		return AIRecord{Op: "stop", Send: send}, true
+	})
+	return hold && err == nil, err
 }
 
 // broughtThought says whether the send at n brought a thought (one written

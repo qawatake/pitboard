@@ -93,7 +93,7 @@ Usage:
   pitboard -s SESSION open         list the thoughts still --doing or --hold (nothing if none)
   pitboard -s SESSION wait [--timeout DURATION]
                                    wait for the person's send, then print what 'changes' prints
-  pitboard hook stop               the AI's Stop hook: inside a radio, hold it back once when it
+  pitboard hook nudge              the AI's Stop hook: inside a radio, hold it back once when it
                                    got comments and wrote no row since (pitboard help send)
   pitboard radio -- COMMAND        run the AI (COMMAND, e.g. claude, codex --no-daemon) inside
                                    pitboard, so that sends on its board are typed into its chat (macOS)
@@ -686,9 +686,9 @@ what the person does after it waits for the next send. How you are woken:
    It is the person's own message: act on it as you would on 'changes'
    (answer its thoughts on the board and settle them as usual). When it
    brings thoughts, or thoughts sent before are still not settled at all,
-   it ends with a reminder:
-   " / (AI: answer on the board as rows (pitboard new or set), then
-   settle thoughts 12 15 with pitboard -s ID settle)".
+   a reminder follows "{typedHead}":
+   "(AI: answer on the board as rows (pitboard new, set or ask), then
+   settle thoughts 12 15 with pitboard -s ID settle) / ".
    It counts as delivered: 'changes' does not give it again, and a
    waiting 'wait' ends printing only:
 
@@ -719,14 +719,15 @@ the first. The radio does not type a send of only hide / unhide (nothing
 to wake you for): it goes with the next delivery.
 
 The Stop hook (for the person, optional): inside a radio, 'pitboard hook
-stop' holds the AI back once when it is about to stop after a send that
+nudge' holds the AI back once when it is about to stop after a send that
 brought comments without writing a row since (new, set or ask, -q or
-not): it tells it to write its answer on the board. The next stop goes
-through, and so do the turns after it until the next such send. Outside a radio, or on a board not linked to it, it does
-nothing. Claude Code (~/.claude/settings.json) and Codex
+not, or report.md rewritten): it tells it to write its answer on the
+board. The next stop goes through, and so do the turns after it until
+the next such send. Outside a radio, or on a board not linked to it, it
+does nothing. Claude Code (~/.claude/settings.json) and Codex
 (~/.codex/hooks.json) take the same entry under "hooks":
 
-  "Stop": [{"hooks": [{"type": "command", "command": "pitboard hook stop"}]}]
+  "Stop": [{"hooks": [{"type": "command", "command": "pitboard hook nudge"}]}]
 `
 
 const browserText = `pitboard help browser: the board in a browser

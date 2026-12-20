@@ -21,8 +21,8 @@ func TestHelpListsViewerKeys(t *testing.T) {
 	}
 }
 
-// oldHook is a hook of older versions (only hook stop is left).
-var oldHook = regexp.MustCompile(`pitboard hook (?:[^s]|s[^t])`)
+// oldHook is a hook of older versions (only hook nudge is new).
+var oldHook = regexp.MustCompile(`pitboard hook (?:[^n]|n[^u])`)
 
 // -h is what every session reads in full: it stays small, starts with its
 // contents and ends with the topics, each of which 'pitboard help' prints.
