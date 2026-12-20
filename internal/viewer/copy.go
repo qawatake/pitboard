@@ -65,14 +65,17 @@ func runClip(ctx context.Context, c []string, text string) error {
 	cmd.WaitDelay = 500 * time.Millisecond
 	// pbcopy reads its stdin in the locale's encoding: without a UTF-8
 	// one (tmux from launchd, ssh with no LANG) Japanese would be garbled.
-	// LC_ALL would win over LC_CTYPE, so it goes.
-	env := []string{"LC_CTYPE=UTF-8"}
-	for _, e := range os.Environ() {
-		if !strings.HasPrefix(e, "LC_ALL=") && !strings.HasPrefix(e, "LC_CTYPE=") {
-			env = append(env, e)
+	// LC_ALL would win over LC_CTYPE, so it goes. (Only pbcopy: on
+	// Linux, "UTF-8" is no locale name.)
+	if c[0] == "pbcopy" {
+		env := []string{"LC_CTYPE=UTF-8"}
+		for _, e := range os.Environ() {
+			if !strings.HasPrefix(e, "LC_ALL=") && !strings.HasPrefix(e, "LC_CTYPE=") {
+				env = append(env, e)
+			}
 		}
+		cmd.Env = env
 	}
-	cmd.Env = env
 	return cmd.Run()
 }
 

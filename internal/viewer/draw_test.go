@@ -422,9 +422,9 @@ func TestInlineCodeColored(t *testing.T) {
 	}
 	s := strings.Join(raw, "\n")
 	if !strings.Contains(s, "\x1b[38;5;105mgit status") {
-		t.Errorf("the inline code is not magenta in:\n%q", s)
+		t.Errorf("the inline code is not in its color in:\n%q", s)
 	}
 	if strings.Contains(s, "\x1b[38;5;105mx") || strings.Contains(s, "\x1b[38;5;105m y") {
-		t.Errorf("text around the inline code is magenta in:\n%q", s)
+		t.Errorf("text around the inline code is in its color in:\n%q", s)
 	}
 }
