@@ -42,7 +42,7 @@ func inline(s, base string) text {
 			t = append(t, markedText(sp, base)...)
 			continue
 		case page.StyleCode:
-			// the normal color: the palette has no meaning for code
+			st += codePalette[page.CodeInline]
 		case page.StyleLink:
 			st += cStructure
 		case page.StyleBold:
@@ -89,7 +89,7 @@ func (a *app) inlineWithMarks(n *report.Node, s, base, markBase string) text {
 			t = append(t, markedText(sp, markBase)...)
 			continue
 		case page.StyleCode:
-			// the normal color: the palette has no meaning for code
+			st += codePalette[page.CodeInline]
 			if ci < len(letters) && letters[ci] != "" {
 				t = append(t, copyMark(letters[ci])...)
 			}

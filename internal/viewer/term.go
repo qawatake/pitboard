@@ -61,6 +61,7 @@ var codePalette = map[string]string{
 	page.CodeBuiltin: cyan,
 	page.CodeString:  red,
 	page.CodeComment: green,
+	page.CodeInline:  "\x1b[35m", // magenta, as Claude Code's inline code (its permission color); no other color is magenta
 }
 
 func sty(code, s string) string {

@@ -32,7 +32,7 @@
   --bg: #ffffff; --fg: #1c2024; --line: #cdced6;
   --need: #b45309; --move: #2a7e3b; --quiet: #60646c;
   --structure: #0d74ce; --yours: #107d98; --bad: #ce2c31;
-  --code-keyword: #4271ae; --code-builtin: #287a80; --code-string: #c82829; --code-comment: #5b7100;
+  --code-keyword: #4271ae; --code-builtin: #287a80; --code-string: #c82829; --code-comment: #5b7100; --code-inline: #5466f0;
   --scrim: rgb(0 0 0 / .55); --on-scrim: #ffffff;
   /* A surface (what floats, the editor's field): --surface (on light the
      page's white; on dark a step lighter than the page), a 1px --line
@@ -47,7 +47,7 @@
     --bg: #111113; --fg: #edeef0; --line: #3e3f45;
     --need: #ffca16; --move: #71d083; --quiet: #b0b4ba;
     --structure: #70b8ff; --yours: #4ccce6; --bad: #ff9592;
-    --code-keyword: #81a2be; --code-builtin: #8abeb7; --code-string: #cc6666; --code-comment: #b5bd68;
+    --code-keyword: #81a2be; --code-builtin: #8abeb7; --code-string: #cc6666; --code-comment: #b5bd68; --code-inline: #b1b9f9;
     --scrim: rgb(0 0 0 / .7);
     --surface: #1c1d20; --shadow: 0 1px 2px rgb(0 0 0 / .3), 0 12px 32px -6px rgb(0 0 0 / .5);
     color-scheme: dark;
@@ -57,7 +57,7 @@
   --bg: #111113; --fg: #edeef0; --line: #3e3f45;
   --need: #ffca16; --move: #71d083; --quiet: #b0b4ba;
   --structure: #70b8ff; --yours: #4ccce6; --bad: #ff9592;
-  --code-keyword: #81a2be; --code-builtin: #8abeb7; --code-string: #cc6666; --code-comment: #b5bd68;
+  --code-keyword: #81a2be; --code-builtin: #8abeb7; --code-string: #cc6666; --code-comment: #b5bd68; --code-inline: #b1b9f9;
   --scrim: rgb(0 0 0 / .7);
   --surface: #1c1d20; --shadow: 0 1px 2px rgb(0 0 0 / .3), 0 12px 32px -6px rgb(0 0 0 / .5);
   color-scheme: dark;
@@ -249,7 +249,7 @@ pre.code > .copybtn { position: absolute; top: 0; right: 0; font: inherit; font-
 pre.code:hover > .copybtn, pre.code:focus-within > .copybtn { opacity: 1; pointer-events: auto; }
 pre.code > .copybtn:hover { color: var(--fg); }
 /* An inline code span: a click copies it. */
-code.icode { cursor: copy; }
+code.icode { cursor: copy; color: var(--code-inline); }
 /* While y waits: the letter before each piece of code (render.js copyKeys). */
 .copykey { margin-right: .3em; text-indent: 0; }
 

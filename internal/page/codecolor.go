@@ -14,6 +14,7 @@ import (
 // command's option blue. Everything else in the block is the normal
 // color.
 const (
+	CodeInline  = "inline"  // an inline code span (`code`), whole, in any line
 	CodeKeyword = "keyword" // a shell keyword (if, for, done) or a command's option (--in, -s)
 	CodeBuiltin = "builtin" // a builtin command (cd, echo, export)
 	CodeString  = "string"  // a quoted string ("答え", 'x')
@@ -22,7 +23,7 @@ const (
 
 // CodeColors is every code color, in order (tests check both screens map
 // each one).
-var CodeColors = []string{CodeKeyword, CodeBuiltin, CodeString, CodeComment}
+var CodeColors = []string{CodeKeyword, CodeBuiltin, CodeString, CodeComment, CodeInline}
 
 // CodeSpan is a run of a code line in one code color ("" for the normal
 // color).
