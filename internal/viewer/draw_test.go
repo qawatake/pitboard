@@ -410,7 +410,7 @@ func TestCodeColored(t *testing.T) {
 	}
 }
 
-// An inline code span is drawn in the inline code color (magenta), as
+// An inline code span is drawn in the inline code color (#8787ff), as
 // Claude Code draws one, and only the span: the text around it is not.
 func TestInlineCodeColored(t *testing.T) {
 	st := testStore(t)
@@ -421,10 +421,10 @@ func TestInlineCodeColored(t *testing.T) {
 		raw = append(raw, r.line)
 	}
 	s := strings.Join(raw, "\n")
-	if !strings.Contains(s, "\x1b[35mgit status") {
+	if !strings.Contains(s, "\x1b[38;5;105mgit status") {
 		t.Errorf("the inline code is not magenta in:\n%q", s)
 	}
-	if strings.Contains(s, "\x1b[35mx") || strings.Contains(s, "\x1b[35m y") {
+	if strings.Contains(s, "\x1b[38;5;105mx") || strings.Contains(s, "\x1b[38;5;105m y") {
 		t.Errorf("text around the inline code is magenta in:\n%q", s)
 	}
 }
