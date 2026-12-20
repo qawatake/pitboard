@@ -333,3 +333,37 @@ func TestCommentRetractConfirmation(t *testing.T) {
 		t.Fatalf("confirmed x: %+v", r)
 	}
 }
+
+// y copies the code of the cursor's line (on the report only): with
+// more than one piece the page waits (copy), the next key picks by its
+// letter (any other leaves), and a rewrite of the report leaves it. The
+// pieces are the server's (page.CodesOf), what a row holds only while it
+// is open.
+func TestYCopies(t *testing.T) {
+	g := newGBoard(t, "y", "<Item id=\"many\">`a` と `b`\n  <Code>\n  x\n  \ty\n  </Code>\n</Item>\n", true)
+	pj, _ := json.Marshal(g.b.Page(false))
+	out := keysScript(t, `
+import { intentOf } from './keys.js';
+import { codesOf, startCopy, rewritten } from './state.js';
+const page = `+string(pj)+`;
+const ui = (o) => ({ mode: 'normal', panel: false, cur: 'many', conn: 'live', open: {}, ...o });
+const of = (k, u) => JSON.stringify(intentOf({ key: k, target: {} }, u, page));
+const cs = (u) => codesOf(u, page).map((c) => c.Letter + ':' + JSON.stringify(c.Text)).join(' ');
+const r = rewritten(startCopy(ui({})), { ...page, ReportSum: 'x' }, { ...page, ReportSum: 'y' });
+console.log([
+  of('y', ui({})),
+  of('y', ui({ panel: true, mode: 'comments', cur: '#l:1' })),
+  of('b', ui({ mode: 'copy' })),
+  of('Escape', ui({ mode: 'copy' })),
+  of('Shift', ui({ mode: 'copy' })),
+  cs(ui({})),
+  cs(ui({ open: { many: true } })),
+  r.ui.mode + ' ' + r.moved,
+].join('\n'));
+`)
+	want := strings.Join([]string{`{"do":"copy"}`, `null`, `{"do":"copyPick","key":"b"}`, `{"do":"copyPick","key":"Escape"}`, `null`,
+		`a:"a" b:"b"`, `a:"a" b:"b" c:"x\n\ty"`, `normal true`}, "\n")
+	if out != want {
+		t.Errorf("got:\n%s\nwant:\n%s", out, want)
+	}
+}

@@ -562,7 +562,12 @@ func (a *app) code(n *report.Node, ind int, right text) []row {
 		}
 	}
 	var rows, below []row
+	letter := a.copyBlocks[n] // while y waits: its letter, on its first row
 	for _, p := range ps {
+		var mark text
+		if letter != "" && strings.TrimSpace(p.t.plain()) != "" {
+			mark, letter = copyMark(letter), ""
+		}
 		var r text
 		if len(right) > 0 && strings.TrimSpace(p.t.plain()) != "" {
 			if a.rightFits(p.ind, right) && p.t.width() <= a.room(p.ind, right) {
@@ -572,7 +577,7 @@ func (a *app) code(n *report.Node, ind int, right text) []row {
 			}
 			right = nil
 		}
-		part := row{line: a.compose(false, p.ind, nil, p.t, r)}
+		part := row{line: a.compose(false, p.ind, mark, p.t, r)}
 		if match {
 			for _, cell := range p.t {
 				if cell.hit {

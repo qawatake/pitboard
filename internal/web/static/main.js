@@ -478,6 +478,38 @@ function toEdge(d) {
   scroller.scrollTop = y();
 }
 
+// startCopy is y: the code of the cursor's line goes to the clipboard;
+// with more than one piece, the page waits for the letter of one
+// (S.codesOf). With none, it says so.
+function startCopy() {
+  // On a line rewritten under the cursor: not until j / k (the terminal's).
+  const o = S.offerOf(ui);
+  if (o && o.Locked) { say(o.Message, 'need'); return; }
+  const cs = S.codesOf(ui, page);
+  if (!cs.length) { say(S.words(page, 'noCode'), 'need'); return; }
+  if (cs.length === 1) { copyText(cs[0].Text); return; }
+  set(S.startCopy(ui));
+}
+
+// pickCopy is the key after y: its letter copies that piece; any other
+// key leaves.
+function pickCopy(k) {
+  const c = S.codesOf(ui, page).find((x) => x.Letter && x.Letter === k);
+  set(S.endCopy(ui));
+  if (c) copyText(c.Text);
+  focusCur();
+}
+
+// copyText puts text on the clipboard and says how many lines went (the
+// terminal's words: page.MsgCopied), or why it could not.
+function copyText(text) {
+  const failed = (e) => say(S.words(page, 'copyFailed') + ((e && e.message) || String(e)), 'need');
+  if (!navigator.clipboard || !navigator.clipboard.writeText) { failed(new Error('navigator.clipboard')); return; }
+  navigator.clipboard.writeText(text).then(
+    () => say(S.words(page, 'copied').replace('%d', String(text.split('\n').length))),
+    failed);
+}
+
 // startGoto is g: the page waits for a letter. When the time for g g runs
 // out (page.TopWithin), the bar is drawn again without g 先頭.
 let topTimer = 0;
@@ -824,6 +856,9 @@ function doAct(what, key) {
     case 'place': place(); break;
     case 'stop': closeEditor(); break;
     case 'endGoto': set(S.endGoto(ui)); focusCur(); break;
+    case 'copy': startCopy(); break;
+    case 'endCopy': set(S.endCopy(ui)); focusCur(); break;
+    case 'copyTo': pickCopy(key); break;
     case 'jumpTo': { const t = S.jumpOf(ui, page, key); set(S.endGoto(ui)); if (t) goTo(t); break; }
     case 'follow': { const l = S.linkOf(page, ui, key); set(S.endGoto(ui)); if (l) goLink(l); break; }
     case 'link': { const l = S.linkOf(page, ui, String(key).replace(/^g /, '')); if (l) goLink(l); break; }
@@ -878,6 +913,8 @@ function run(it, e) {
     case 'showHidden': toggleHidden(); return;
     case 'readAll': readAll(); return;
     case 'startGoto': startGoto(); return;
+    case 'copy': startCopy(); return;
+    case 'copyPick': pickCopy(it.key); return;
     case 'openPanel': openPanel(); return;
     case 'find': openFind(); return;
     case 'unfind': unfind(); return;
@@ -981,6 +1018,11 @@ function start() {
     if (un) { e.stopPropagation(); unimage(Number(un.dataset.unimage)); return; }
     const img = tg.closest('[data-image]');
     if (img) { e.stopPropagation(); openImage(Number(img.dataset.image), img); return; }
+    // A Code block's copy button, and an inline code span: copied.
+    const cp = tg.closest('[data-copy]');
+    if (cp && ui.mode !== 'editor') { e.stopPropagation(); e.preventDefault(); copyText(cp.dataset.copy); return; }
+    const ic = tg.closest('code.icode');
+    if (ic && ui.mode !== 'editor') { e.stopPropagation(); e.preventDefault(); copyText(ic.textContent); return; }
     const go = tg.closest('[data-go]');
     if (go) { e.stopPropagation(); goToComment(Number(go.dataset.go)); return; }
     const ans = tg.closest('[data-answer]');

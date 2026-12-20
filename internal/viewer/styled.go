@@ -80,7 +80,8 @@ func (a *app) inlineOf(n *report.Node, s, base string) text {
 
 func (a *app) inlineWithMarks(n *report.Node, s, base, markBase string) text {
 	var t text
-	nums, k := a.linkNums[n], 0 // the digits of s's links, in order
+	nums, k := a.linkNums[n], 0      // the digits of s's links, in order
+	letters, ci := a.copySpans[n], 0 // while y waits: the letters of its code spans
 	for _, sp := range page.Spans(s) {
 		st := base
 		switch sp.Style {
@@ -89,6 +90,10 @@ func (a *app) inlineWithMarks(n *report.Node, s, base, markBase string) text {
 			continue
 		case page.StyleCode:
 			// the normal color: the palette has no meaning for code
+			if ci < len(letters) && letters[ci] != "" {
+				t = append(t, copyMark(letters[ci])...)
+			}
+			ci++
 		case page.StyleLink:
 			d := 0
 			if k < len(nums) {

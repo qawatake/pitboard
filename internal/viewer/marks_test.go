@@ -12,7 +12,7 @@ import (
 const marksReport = `<Title>t</Title>
 <Section title="あなたへ">
 <Ask id="plan">この方針で進めてよいか
-<Option key="y">進める</Option>
+<Option key="a">進める</Option>
 <Option key="n">待つ</Option>
 </Ask>
 <Item id="other" look="y">ただの項目</Item>
@@ -54,18 +54,18 @@ func TestWaitingAndNewMarks(t *testing.T) {
 			t.Errorf("want %q in\n%s", want, rows)
 		}
 	}
-	// Answering plan (option y: y and n are option keys now): no longer
-	// waiting. The first y opens the closed Ask, the second answers.
+	// Answering plan (option a): no longer
+	// waiting. The first a opens the closed Ask, the second answers.
 	a.handle(key{r: 'j'})
 	a.handle(key{r: 'k'})
 	a.render()
 	wait(t, settleDelay)
-	a.handle(key{r: 'y'})
+	a.handle(key{r: 'a'})
 	a.render()
-	a.handle(key{r: 'y'})
+	a.handle(key{r: 'a'})
 	a.render()
 	if w, _ := a.counts(pv); w != 1 {
-		t.Errorf("waiting after answering y: %d", w)
+		t.Errorf("waiting after answering a: %d", w)
 	}
 	a.handle(key{name: "enter"}) // close it again
 	a.render()
@@ -160,13 +160,13 @@ func TestSpaceJumps(t *testing.T) {
 		t.Error("the Fold was not opened")
 	}
 	// The line just jumped to waits settleDelay.
-	a.handle(key{r: 'y'})
+	a.handle(key{r: 'a'})
 	if len(a.st.Events()) != 0 {
-		t.Error("y right after a jump was recorded")
+		t.Error("a right after a jump was recorded")
 	}
 	wait(t, settleDelay)
 	a.render()
-	a.handle(key{r: 'y'})
+	a.handle(key{r: 'a'})
 	// space is still of use (on a narrow line it goes before g).
 	if s := reEsc.ReplaceAllString(strings.Join(a.bottom(), "\n"), ""); !a.anyMarked(a.top()) || !strings.Contains(s, "g 飛ぶ") {
 		t.Errorf("hints: %q", s)

@@ -166,6 +166,13 @@ type app struct {
 	// the ninth: page.MaxLinks).
 	jumpMore int
 	linkNums map[*report.Node][]int
+	// copying is, while y waits for a letter, the pieces of code of the
+	// cursor's line (page.ShownCodes); copySpans the letters of each
+	// line's inline code spans, copyBlocks those of Code blocks, while
+	// they are drawn.
+	copying    []page.Code
+	copySpans  map[*report.Node][]string
+	copyBlocks map[*report.Node]string
 	// kbd is set when the terminal answered that it tells keys apart
 	// (kitty keyboard protocol): shift+enter is then a key of its own.
 	kbd  bool
@@ -347,7 +354,8 @@ func (a *app) render() {
 // ---- reloading ----
 
 // tickReload reads the report again when it was rewritten. A rewrite
-// while g waits leaves it: the letters were given to the report as it was.
+// while g or y waits leaves it: the letters were given to the report as it
+// was.
 func (a *app) tickReload() {
 	pv := a.top()
 	if !pv.Stale() {
@@ -357,6 +365,10 @@ func (a *app) tickReload() {
 	a.reload(pv)
 	if a.jumping && (pv.Sum != sum || pv.Err != "" || pv.ReadErr != "") {
 		a.stopJump()
+		a.msg = msgMoved
+	}
+	if a.copying != nil && (pv.Sum != sum || pv.Err != "" || pv.ReadErr != "") {
+		a.stopCopy() // the letters were given to the code as it was
 		a.msg = msgMoved
 	}
 }

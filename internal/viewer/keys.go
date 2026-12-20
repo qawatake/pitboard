@@ -47,6 +47,10 @@ func (a *app) handle(k key) (quit bool) {
 		a.handleJump(k)
 		return false
 	}
+	if a.copying != nil {
+		a.handleCopy(k)
+		return false
+	}
 	switch k.name {
 	case "paste-start", "text":
 		return false // a paste is text, not keys
@@ -101,6 +105,18 @@ func (a *app) handle(k key) (quit bool) {
 		// The cursor's line is off the screen in this direction: bring it
 		// back first, without moving it. The next j/k moves from there.
 		pv.follow = true
+	case k.r == 'y' && pv.offScreen() != 0:
+		// y copies what is on the cursor's line: off the screen, it only
+		// brings it back first, as the keys that act on it do.
+		pv.follow = true
+		a.msg = msgBack
+	case k.r == 'y' && pv.lock && pv.curShown:
+		// The line under the cursor was rewritten: what it holds now is
+		// not what the person pointed at. Not copied until j/k, as the
+		// other keys on it.
+		a.msg = msgMoved
+	case k.r == 'y':
+		a.startCopy(pv)
 	case pv.offScreen() != 0 && a.reactKey(pv, k):
 		// The cursor's line is off the screen: a reaction only brings it
 		// back, so nothing goes on a line the person is not looking at.

@@ -94,6 +94,8 @@ var words = map[string]string{
 	"gone": MsgGone, "notSent": page.MsgNotSent, "go": page.WordGo, "noComments": MsgNoComments,
 	"linkHidden": page.MsgLinkHidden, "back": page.WordBack, "top": page.WordTop, "noFound": page.MsgNoFound,
 	"moved": page.MsgMoved,
+	"copy":  page.WordCopy, "copied": page.MsgCopiedN, "copyFailed": page.MsgCopyFailed, "copyLetter": page.MsgCopyLetter,
+	"noCode": page.MsgNoCode,
 }
 
 // PaletteWord is a color of the palette, as the keys list says it.

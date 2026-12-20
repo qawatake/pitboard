@@ -476,8 +476,8 @@ Parts (anything else is an error):
             it. (look="y" is allowed but adds nothing: an Ask is marked
             anyway.) ask="y" on an Item was removed: write an Ask.
   Option    key (required, one letter a-z, unique in its Ask; not one of
-            the viewer's own keys {viewerKeys}). One line. Keys y and n are
-            fine when they read naturally.
+            the viewer's own keys {viewerKeys}). One line. Key n is fine
+            when it reads naturally.
   Door      id (required), and exactly one of path (a file, shown as
             written) or url (a URL with a scheme: https://..., or an app's
             own, e.g. myapp://...; not javascript: data: vbscript:

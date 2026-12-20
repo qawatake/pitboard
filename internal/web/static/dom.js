@@ -27,7 +27,8 @@ export function anchor(a, url, opens) {
 // (s.Opens), as a Door's URL does: an <a> outside a row's button, inside
 // one a span the click still finds (data-href); one that does not open
 // is only colored. A link's digit (Num) is drawn before it, shown only
-// while g waits on its line (CSS: .row.nums).
+// while g waits on its line (CSS: .row.nums). A code span (.icode) is
+// copied by a click.
 export function spans(parent, ss, inButton) {
   for (const s of ss || []) {
     let e;
@@ -35,7 +36,7 @@ export function spans(parent, ss, inButton) {
       case 'key': e = el('kbd', 'inline-key ' + s.Color); break;
       case 'mark': e = el('span', 'inline-mark ' + s.Color); break;
       case 'bold': e = el('strong', 'b'); break;
-      case 'code': e = el('code'); break;
+      case 'code': e = el('code', 'icode'); break; // a click copies it (main.js)
       case 'link':
         if (s.Target) {
           e = el(inButton ? 'span' : 'button', 'link rowlink');

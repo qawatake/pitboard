@@ -323,7 +323,7 @@ inbox を広げた pitboard を作る。いまは **報告の書き方** を決�
     入れると、書いたことが AI の作業中にも届く。` + "`~/.claude/settings.json`" + ` を触る。
   </Item>
   <Ask id="merge">WEB4 をこのまま merge してよいか
-    <Option key="y">merge する</Option>
+    <Option key="a">merge する</Option>
     <Option key="n">直してから</Option>
   </Ask>
   <Item id="reply" look="y">> 左の印の列をどこに置くか
@@ -473,6 +473,21 @@ const longReport = `<Notice id="long">とても長いお知らせの題がここ
 </Section>
 `
 
+// codeReport: code to copy (y): one inline span on a row, and a row
+// holding several pieces (two spans in its title, a Code block with a tab).
+const codeReport = "<Title>コードをコピーする</Title>\n" +
+	"<Section title=\"手順\">\n" +
+	"  <Item id=\"one\">`go test ./...` を流す</Item>\n" +
+	"  <Item id=\"many\">`make` と `make i` のどちらかで入れる\n" +
+	"    入れたら次を流す。\n" +
+	"    <Code>\n" +
+	"    func main() {\n" +
+	"    \tfmt.Println(\"hi\")\n" +
+	"    }\n" +
+	"    </Code>\n" +
+	"  </Item>\n" +
+	"</Section>\n"
+
 const listsReport = `<Title>箇条</Title>
 
 <Section title="箇条">
@@ -557,7 +572,7 @@ func makeFixtures(t *testing.T) *Fixtures {
 	// dense: one of each part, answered and not, a reaction of each kind,
 	// something to take back and to send.
 	g := newGBoard(t, "dense", denseReport, true)
-	g.react("merge", "y")
+	g.react("merge", "a")
 	g.react("unit", "b")
 	g.comment("hook", "", "入れてよい。settings.json は手で直す")
 	// revised: read before the AI wrapped what it changed in a Look.
@@ -591,6 +606,7 @@ func makeFixtures(t *testing.T) *Fixtures {
 	g.comment("url", "", "ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJK https://example.com/a/very/long/path/that/has/no/spaces/at/all/and/keeps/going")
 	f.Situations["long"] = g.situation("long unbroken strings everywhere", false, false)
 
+	f.Situations["code"] = newGBoard(t, "code", codeReport, true).situation("code to copy: one inline span, and a row with several pieces", false, false)
 	f.Situations["lists"] = newGBoard(t, "lists", listsReport, true).situation("lists that wrap and do not, head words that fit one line and do not", false, false)
 	f.Situations["problems"] = newGBoard(t, "problems", problemsReport, true).situation("a report with format errors", false, false)
 	f.Situations["empty"] = newGBoard(t, "empty", "", true).situation("an empty report", false, false)
@@ -656,7 +672,7 @@ func indexFixtures(t *testing.T) map[string]Index {
 		return ix
 	}
 	out["none"] = index()
-	a := mk("pitboard", denseReport, func(g *gboard) { g.react("merge", "y"); g.comment("hook", "", "入れてよい") })
+	a := mk("pitboard", denseReport, func(g *gboard) { g.react("merge", "a"); g.comment("hook", "", "入れてよい") })
 	b := mk("notes", "", nil)
 	c := mk("a-project-with-a-rather-long-directory-name-that-wraps", "<Title>長い場所</Title>\n<Item id=\"x\" look=\"y\">読む</Item>\n", nil)
 	out["several"] = index(a, b, c)

@@ -321,7 +321,7 @@ var fullReport = dedent(`
 
 const changesReport = `<Section title="s">
   <Ask id="hook">hook を入れるか決める
-    <Option key="y">入れる</Option>
+    <Option key="a">入れる</Option>
     <Option key="n">見てから</Option>
   </Ask>
   <Ask id="base">土台

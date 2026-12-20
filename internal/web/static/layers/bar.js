@@ -13,6 +13,7 @@
 import { dest, el, fitDest, keyLabel, plain } from '../dom.js';
 import { cursorComment, index, offerOf, panelOrder, searching, upKey } from '../state.js';
 import * as goto from './goto.js';
+import * as copy from './copy.js';
 
 // key is a key's button: data-act says what it does (a hint's Do).
 function key(cx, h, extra = {}) {
@@ -50,6 +51,7 @@ export function items(cx) {
     return out;
   }
   if (ui.mode === 'goto') return goto.items(cx, key);
+  if (ui.mode === 'copy') return copy.items(cx, key);
   const c = cursorComment(page, ui);
   const t = index(page).things.get(ui.cur);
   // Narrowed (/): the words (/ opens the field again) and esc 解除 lead,
@@ -130,7 +132,7 @@ export function draw(cx, foot) {
   b.dataset.key = to.Key;
   b.setAttribute('aria-keyshortcuts', to.Key);
   b.disabled = cx.ui.mode === 'editor' || (!cx.ui.panel && cx.ui.conn !== 'live');
-  foot.querySelector('.bar').classList.toggle('jumps', cx.ui.mode === 'goto');
+  foot.querySelector('.bar').classList.toggle('jumps', cx.ui.mode === 'goto' || cx.ui.mode === 'copy');
   return focused;
 }
 
@@ -151,7 +153,7 @@ export function fit(foot) {
     .map((x) => Math.round(x.getBoundingClientRect().top))).size;
   for (const x of hints.querySelectorAll('.more')) x.remove();
   if (bar.classList.contains('jumps')) {
-    const places = [...hints.querySelectorAll('[data-act="jumpTo"]')];
+    const places = [...hints.querySelectorAll('[data-act="jumpTo"], [data-act="copyTo"]')];
     for (const p of places) { p.hidden = false; p.style.removeProperty('--jw'); }
     const none0 = hints.querySelector('.jmore');
     if (none0) none0.textContent = '… +' + none0.dataset.n;
@@ -197,7 +199,7 @@ export function fit(foot) {
 
 const at = (cur, extra) => ({ cur, ...extra });
 
-export const covers = {"mode": {"normal": ["an Item: enter c x, space g, s m ?"]}, "action": {"Options": ["an open Ask: its options"], "Comment": ["an Item: enter c x, space g, s m ?"], "Hide": ["a list line: x, and room for u 元に戻す, space 次へ"], "Read": ["unread: r 読んだ"]}, "hint": {"undo": ["after an act in this tab: u 元に戻す"], "open": ["an Item: enter c x, space g, s m ?"], "close": ["an open Item: enter 閉じる"], "read": ["unread: r 読んだ"], "answer": ["an open Ask: its options"], "clear": ["an answered Ask: esc 答えを消す"], "wait": ["placed by the page: j k 動かすと…"], "comment": ["an Item: enter c x, space g, s m ?"], "hide": ["a list line: x, and room for u 元に戻す, space 次へ"], "next": ["a list line: x, and room for u 元に戻す, space 次へ"], "up": ["a list line: x, and room for u 元に戻す, space 次へ"], "jump": ["an Item: enter c x, space g, s m ?"], "send": ["an Item: enter c x, space g, s m ?"], "write": ["an Item: enter c x, space g, s m ?"], "keys": ["an Item: enter c x, space g, s m ?"], "link": ["a line with one jump: g 1 → where it goes"], "back": ["after a jump: g - ← 戻る"], "comments": ["an Item: enter c x, space g, s m ?"]}, "refusal": {"back": ["refusal: back"], "changed": ["refusal: changed"], "emptyComment": ["refusal: emptyComment"], "goGone": ["refusal: goGone"], "goNoLine": ["refusal: goNoLine"], "linkHidden": ["refusal: linkHidden"], "moved": ["refusal: moved"], "noHide": ["refusal: noHide"], "noMarked": ["refusal: noMarked"], "noUp": ["refusal: noUp"], "placedAnswer": ["refusal: placedAnswer"], "placedClear": ["refusal: placedClear"], "settlingClear": ["refusal: settlingClear"], "settlingHide": ["refusal: settlingHide"], "settlingReact": ["refusal: settlingReact"], "settlingRetract": ["refusal: settlingRetract"], "settlingShow": ["refusal: settlingShow"], "tooLong": ["refusal: tooLong"]}};
+export const covers = {"mode": {"normal": ["an Item: enter c x, space g, s m ?"]}, "action": {"Options": ["an open Ask: its options"], "Comment": ["an Item: enter c x, space g, s m ?"], "Hide": ["a list line: x, and room for u 元に戻す, space 次へ"], "Read": ["unread: r 読んだ"]}, "hint": {"undo": ["after an act in this tab: u 元に戻す"], "open": ["an Item: enter c x, space g, s m ?"], "close": ["an open Item: enter 閉じる"], "read": ["unread: r 読んだ"], "answer": ["an open Ask: its options"], "clear": ["an answered Ask: esc 答えを消す"], "wait": ["placed by the page: j k 動かすと…"], "comment": ["an Item: enter c x, space g, s m ?"], "hide": ["a list line: x, and room for u 元に戻す, space 次へ"], "next": ["a list line: x, and room for u 元に戻す, space 次へ"], "up": ["a list line: x, and room for u 元に戻す, space 次へ"], "jump": ["an Item: enter c x, space g, s m ?"], "send": ["an Item: enter c x, space g, s m ?"], "write": ["an Item: enter c x, space g, s m ?"], "keys": ["an Item: enter c x, space g, s m ?"], "link": ["a line with one jump: g 1 → where it goes"], "back": ["after a jump: g - ← 戻る"], "comments": ["an Item: enter c x, space g, s m ?"]}, "refusal": {"back": ["refusal: back"], "changed": ["refusal: changed"], "emptyComment": ["refusal: emptyComment"], "goGone": ["refusal: goGone"], "goNoLine": ["refusal: goNoLine"], "linkHidden": ["refusal: linkHidden"], "moved": ["refusal: moved"], "noHide": ["refusal: noHide"], "noMarked": ["refusal: noMarked"], "noUp": ["refusal: noUp"], "noCode": ["refusal: noCode"], "placedAnswer": ["refusal: placedAnswer"], "placedClear": ["refusal: placedClear"], "settlingClear": ["refusal: settlingClear"], "settlingHide": ["refusal: settlingHide"], "settlingReact": ["refusal: settlingReact"], "settlingRetract": ["refusal: settlingRetract"], "settlingShow": ["refusal: settlingShow"], "tooLong": ["refusal: tooLong"]}};
 
 export const differences = {"message": ["a message"], "sent": ["sent"]};
 
@@ -230,6 +232,7 @@ export const variants = [
   { name: 'refusal: noHide', ui: at('hook'), refusal: 'noHide' },
   { name: 'refusal: noMarked', ui: at('hook'), refusal: 'noMarked' },
   { name: 'refusal: noUp', ui: at('hook'), refusal: 'noUp' },
+  { name: 'refusal: noCode', ui: at('hook'), refusal: 'noCode' },
   { name: 'refusal: placedAnswer', ui: at('hook'), refusal: 'placedAnswer' },
   { name: 'refusal: settlingHide', ui: at('hook'), refusal: 'settlingHide' },
   { name: 'refusal: settlingRetract', fixture: 'comments', ui: { panel: true, mode: 'comments', cur: '#l:first' }, refusal: 'settlingRetract' },

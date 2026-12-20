@@ -96,7 +96,7 @@ const reactReport = `<Title>題</Title>
 <Section title="あなたへ">
   <Item id="first">最初の項目</Item>
   <Ask id="hook">hook を入れるか決める
-    <Option key="y">入れる</Option>
+    <Option key="a">入れる</Option>
     <Option key="n">見てから</Option>
   </Ask>
   <Ask id="base">土台を選ぶ
@@ -117,10 +117,10 @@ func TestPlacedCursorTakesNoReaction(t *testing.T) {
 	v, ss := open(t, reactReport, 120, 24, "最初の項目")
 	v.WaitCursorOn("最初の項目")
 	v.WaitBottom("c 行に書く  x 隠す")
-	if strings.Contains(v.Bottom(), "y n") {
-		t.Errorf("y n offered: %q", v.Bottom())
+	if strings.Contains(v.Bottom(), "a n") {
+		t.Errorf("a n offered: %q", v.Bottom())
 	}
-	v.Keys("y")
+	v.Keys("a")
 	v.Keys("n")
 	v.Sync()
 	ss.noRecords(t, "react")
@@ -162,7 +162,7 @@ func TestPlacedCursorTakesNoReaction(t *testing.T) {
 	})
 }
 
-// SPEC.md "反応": a yes / no is an Ask; its options may be keyed y and n.
+// SPEC.md "反応": a yes / no is an Ask; its options may be keyed n (not y: y copies code).
 func TestAnswerYesNo(t *testing.T) {
 	t.Parallel()
 	v, ss := open(t, reactReport, 120, 24, "最初の項目")
@@ -173,18 +173,18 @@ func TestAnswerYesNo(t *testing.T) {
 	}
 	v.Keys("enter")
 	v.WaitFor("入れる", "見てから")
-	v.WaitBottom("y n 答える")
-	v.Keys("y")
+	v.WaitBottom("a n 答える")
+	v.Keys("a")
 	rs := ss.waitRecords(t, "react", 1)
-	if rs[0].str("id") != "hook" || rs[0].str("value") != "y" || rs[0].str("option") != "入れる" || rs[0].str("title") != "hook を入れるか決める" {
+	if rs[0].str("id") != "hook" || rs[0].str("value") != "a" || rs[0].str("option") != "入れる" || rs[0].str("title") != "hook を入れるか決める" {
 		t.Errorf("record: %v", rs[0])
 	}
-	v.Until("y 未送信 at the right end", func() bool { return strings.HasSuffix(v.Line(row), "y 未送信") })
+	v.Until("a 未送信 at the right end", func() bool { return strings.HasSuffix(v.Line(row), "a 未送信") })
 	if c := v.ColorAt(row, colOf(v.Line(row))-1); c != "yellow" {
 		t.Errorf("未送信 is %q, want yellow", c)
 	}
 	if strings.Contains(v.Line(row), "●") {
-		t.Errorf("the yellow ● stays after y:\n%s", v.dump())
+		t.Errorf("the yellow ● stays after a:\n%s", v.dump())
 	}
 	// Pressed again: the newer counts, both are kept.
 	v.Keys("n")
@@ -196,12 +196,12 @@ func TestAnswerYesNo(t *testing.T) {
 		t.Errorf("the viewer changed report.md")
 	}
 
-	t.Run("not on a Door: y is no key there", func(t *testing.T) {
+	t.Run("not on a Door: a is no key there", func(t *testing.T) {
 		v.In(t).MoveTo("Door の題")
-		v.Keys("y")
+		v.Keys("a")
 		v.Sync()
 		if rs := ss.records("react"); len(rs) != 2 {
-			t.Errorf("y on a Door recorded: %v", rs)
+			t.Errorf("a on a Door recorded: %v", rs)
 		}
 	})
 
@@ -597,13 +597,13 @@ func TestUndo(t *testing.T) {
 	v.WaitFor("見てから")
 	v.Keys("n")
 	ss.waitRecords(t, "react", 1)
-	v.Keys("y")
+	v.Keys("a")
 	ss.waitRecords(t, "react", 2)
 	row := rowOf(t, v, "hook を入れるか決める")
 
-	// Not sent: as if never; y goes back to n.
+	// Not sent: as if never; a goes back to n.
 	v.Keys("u")
-	v.WaitFor("答え y を取り消しました: hook を入れるか決める")
+	v.WaitFor("答え a を取り消しました: hook を入れるか決める")
 	v.Until("back to n", func() bool { return strings.HasSuffix(v.Line(row), "n 未送信") })
 	// Sent: the undo is new input, shown as 取り消し 未送信 until sent.
 	v.Keys("s")
@@ -756,12 +756,12 @@ func TestChangedLineGuard(t *testing.T) {
 	v.WaitFor("見てから")
 	ss.write(strings.Replace(reactReport, "hook を入れるか決める", "hook の題が変わった", 1))
 	v.WaitFor("報告が書き換わりました")
-	v.Keys("y")
+	v.Keys("a")
 	v.Sync()
 	ss.noRecords(t, "react")
 	v.Keys("j", "k")
 	v.WaitCursorOn("hook の題が変わった")
-	v.Keys("y")
+	v.Keys("a")
 	ss.waitRecords(t, "react", 1)
 
 	t.Run("an option-only change does not guard", func(t *testing.T) {
@@ -775,7 +775,7 @@ func TestChangedLineGuard(t *testing.T) {
 	t.Run("pressed on a report changed on disk: nothing recorded", func(t *testing.T) {
 		v.In(t)
 		ss.write(strings.Replace(reactReport, "hook を入れるか決める", "またも変わった", 1))
-		v.Keys("y")
+		v.Keys("a")
 		v.Until("either guard message", func() bool {
 			s := v.Screen()
 			return strings.Contains(s, "報告が書き換わりました")
