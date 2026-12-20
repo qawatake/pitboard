@@ -137,9 +137,12 @@ func run(args []string, out io.Writer) error {
 		}
 	}
 	if len(args) > 0 && args[0] == "hook" {
-		// The Claude Code hooks are gone (pitboard radio and wait deliver
-		// now). Settings that still run them get nothing and no error.
-		return nil
+		// hook nudge holds the AI back once when it would stop without
+		// writing a row for the comments it got. The older hooks (hook
+		// stop among them, which waited for a send) are gone: pitboard
+		// radio and wait deliver now. Settings that still run them get
+		// nothing and no error.
+		return runHook(args[1:], session, os.Stdin, out)
 	}
 	if len(args) > 0 && args[0] == "radio" {
 		argv := args[1:]

@@ -13,3 +13,6 @@ const Supported = false
 func Run(argv []string, newBoard string) (int, error) {
 	return 1, errors.New("pitboard radio runs on macOS only for now")
 }
+
+// TheAI: there is no radio outside macOS.
+func TheAI(sock string, pid int) bool { return false }

@@ -76,15 +76,16 @@ func TestTypedLine(t *testing.T) {
 	}
 }
 
-// The reminder to settle ends the typed line only when thoughts delivered
-// by an earlier send are still not settled at all.
+// The reminder to answer on the board and settle ends the typed line when
+// the send brings thoughts, or thoughts delivered by an earlier send are
+// still not settled at all.
 func TestTypedLineRemindsOfUnsettled(t *testing.T) {
 	st := testStore(t)
-	// A first send: nothing earlier, no reminder.
+	// A first send brings thoughts: the reminder names them.
 	st.Append(Event{Op: "thought", Text: "one"})
 	st.Append(Event{Op: "thought", Text: "two"})
 	typed := st.Preview()
-	if got := TypedLine(st, typed); got != "[board] thought 1: one / thought 2: two" {
+	if got := TypedLine(st, typed); got != "[board] (AI: answer on the board as rows (pitboard new, set or ask), then settle thoughts 1 2 with pitboard -s s1 settle) / thought 1: one / thought 2: two" {
 		t.Errorf("first: %q", got)
 	}
 	st.SendTyped(SendTime(), typed)
@@ -94,7 +95,7 @@ func TestTypedLineRemindsOfUnsettled(t *testing.T) {
 	}
 	st.Append(Event{Op: "react", ID: "q", Value: "a", Title: "Push?", Option: "ok"})
 	typed = st.Preview()
-	if got := TypedLine(st, typed); got != `[board] answer to "Push?": ok / (AI: settle thoughts 1 with pitboard -s s1 settle)` {
+	if got := TypedLine(st, typed); got != `[board] (AI: answer on the board as rows (pitboard new, set or ask), then settle thoughts 1 with pitboard -s s1 settle) / answer to "Push?": ok` {
 		t.Errorf("forgotten: %q", got)
 	}
 	st.SendTyped(SendTime(), typed)

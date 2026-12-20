@@ -4,11 +4,12 @@ package board
 
 type Thought struct {
 	Event
-	Settled      string // the AI's note, if any
-	SettledN     int    // the number of that settle event
-	SettledState string // the AI's state for it: "" (none yet), doing, hold, done
-	retracted    bool   // the person took it back (not shown)
-	LastN        int    // the number of the thought or its latest edit
+	Settled      string   // the AI's note, if any
+	SettledN     int      // the number of that settle event
+	SettledState string   // the AI's state for it: "" (none yet), doing, hold, done
+	Rows         []string // the rows the AI wrote for it, by id (some may be gone)
+	retracted    bool     // the person took it back (not shown)
+	LastN        int      // the number of the thought or its latest edit
 }
 
 // State is the events replayed: the latest reaction per id, thoughts, and
@@ -69,7 +70,7 @@ func Replay(evs []Event, seen int) *State {
 			byN[e.N] = t
 		case "settle":
 			if t := byN[e.Thought]; t != nil {
-				t.Settled, t.SettledN, t.SettledState = e.Text, e.N, e.State
+				t.Settled, t.SettledN, t.SettledState, t.Rows = e.Text, e.N, e.State, e.Rows
 				if t.SettledState == "" {
 					t.SettledState = "done"
 				}
@@ -82,7 +83,7 @@ func Replay(evs []Event, seen int) *State {
 			// Rewritten: the AI's settle was for the old text.
 			if t := byN[e.Thought]; t != nil {
 				t.Text, t.LastN = e.Text, e.N
-				t.Settled, t.SettledN, t.SettledState = "", 0, ""
+				t.Settled, t.SettledN, t.SettledState, t.Rows = "", 0, "", nil
 			}
 		case "hide":
 			st.Hidden[e.Key] = true

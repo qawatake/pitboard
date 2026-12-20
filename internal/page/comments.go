@@ -117,3 +117,30 @@ func (b *Board) CommentGoRefusal(t *board.Thought, showHidden bool) string {
 	}
 	return ""
 }
+
+// Answer is a row the AI wrote for a comment (board.Thought.Rows), as a
+// jump under what it wrote on the comment.
+type Answer struct {
+	ID    string
+	Title string
+}
+
+// AnswerArrow begins each answer row's title: where the answer went.
+const AnswerArrow = "→ "
+
+// Answers is the rows the AI wrote for t that the report still has, in
+// the order it wrote them (at most 9: g and a digit goes to one).
+func (b *Board) Answers(t *board.Thought) []Answer {
+	var out []Answer
+	for _, id := range t.Rows {
+		n := report.ByID(b.Report.Nodes, id)
+		if n == nil {
+			continue
+		}
+		out = append(out, Answer{ID: id, Title: report.PlainOf(n.Title())})
+		if len(out) == 9 {
+			break
+		}
+	}
+	return out
+}

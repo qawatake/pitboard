@@ -661,3 +661,35 @@ func progName(w string) string {
 	}
 	return n
 }
+
+// radioPID is the pid of the radio listening on sock (its name is the
+// pid: see Run), or 0.
+func radioPID(sock string) int {
+	name := strings.TrimSuffix(strings.TrimSuffix(filepath.Base(sock), ".sock"), ".new")
+	pid, err := strconv.Atoi(name)
+	if err != nil || pid <= 1 {
+		return 0
+	}
+	return pid
+}
+
+// TheAI says whether pid runs under the AI the radio on sock started, and
+// not under an agent that AI started in turn (claude -p, codex exec: they
+// inherit $PITBOARD_RADIO). It walks pid's parents up to the radio; one
+// that does not lead there is not the AI's.
+func TheAI(sock string, pid int) bool {
+	r := radioPID(sock)
+	if r == 0 {
+		return false
+	}
+	var progs []proc
+	for i := 0; i < 64 && pid > 1; i++ {
+		ppid, prog := parentOf(pid)
+		progs = append(progs, prog)
+		if ppid == r {
+			return agentsIn(progs) == 1
+		}
+		pid = ppid
+	}
+	return false
+}

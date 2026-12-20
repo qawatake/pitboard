@@ -313,6 +313,17 @@ func (a *app) handleJump(k key) {
 			if c := a.listCur(); c != nil && a.lcurShown {
 				a.goToComment(c)
 			}
+		default:
+			if c := a.listCur(); c != nil && a.lcurShown && k.r >= '1' && k.r <= '9' {
+				if as := a.b.Answers(c); int(k.r-'1') < len(as) {
+					// A row hidden or moved stays refused, on this screen.
+					a.msg = ""
+					a.followLink(a.top(), page.Link{Target: as[k.r-'1'].ID})
+					if a.msg == "" {
+						a.view = viewReport
+					}
+				}
+			}
 		}
 		return
 	}

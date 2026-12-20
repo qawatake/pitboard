@@ -260,6 +260,9 @@ type Comment struct {
 	Note        string // when the AI has written nothing: how far it got
 	Finished    bool   // the AI is done with it
 	Images      []int  // the images it holds ([Image #N])
+	// Answers is the rows the AI wrote for it (Board.Answers): jumps
+	// under what it wrote.
+	Answers []Answer `json:",omitempty"`
 }
 
 // Page builds the page as it is now. showHidden keeps the lines the person
@@ -507,6 +510,7 @@ func (b *Board) comment(t *board.Thought) *Comment {
 	}
 	if t.SettledState != "" {
 		c.Settled, c.SettledHead = t.Settled, SettleHead(t.SettledState)
+		c.Answers = b.Answers(t)
 	} else {
 		c.Note = b.ThoughtNote(t)
 	}

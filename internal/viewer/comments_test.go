@@ -9,6 +9,7 @@ import (
 
 	"github.com/qawatake/pitboard/internal/board"
 	"github.com/qawatake/pitboard/internal/page"
+	"github.com/qawatake/pitboard/internal/report"
 )
 
 func listText(a *app) string {
@@ -474,5 +475,65 @@ func TestCommentEdgeTallAndEmpty(t *testing.T) {
 	press(key{r: 'G'})
 	if a.jumping || a.ledge != 0 {
 		t.Fatal("empty results entered goto or moved")
+	}
+}
+
+// Under what the AI wrote on a comment come the rows it wrote for it
+// (those still in the report), and g with a digit goes to one.
+func TestCommentShowsAndGoesToItsAnswers(t *testing.T) {
+	st := testStore(t)
+	os.WriteFile(st.ReportPath(), []byte(`<Item id="top">上の行</Item>
+<Fold title="中">
+<Item id="deep">奥の答え</Item>
+</Fold>
+<Item id="two">二つ目の答え</Item>
+`), 0o644)
+	st.Append(board.Event{Op: "thought", Text: "どうなった？"}) // 1, on no line
+	sendAll(st)
+	st.Changes()
+	for _, id := range []string{"deep", "gone", "two"} {
+		if err := st.NoteRowWritten(id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := st.Settle(1, "答えた"); err != nil {
+		t.Fatal(err)
+	}
+	a := testApp(t, st)
+	pv := a.top()
+	a.render()
+	a.handle(key{r: 'l'})
+	a.render()
+	if s := listText(a); !strings.Contains(s, "→ 奥の答え ほか 1") {
+		t.Errorf("the list does not show the answers:\n%s", s)
+	}
+	a.handle(key{name: "enter"})
+	a.render()
+	s := listText(a)
+	if !strings.Contains(s, "1 → 奥の答え") || !strings.Contains(s, "2 → 二つ目の答え") || strings.Contains(s, "gone") {
+		t.Errorf("opened:\n%s", s)
+	}
+	a.handle(key{r: 'g'})
+	a.render()
+	if h := strings.Join(a.bottomLines(0), "\n"); !strings.Contains(reEsc.ReplaceAllString(h, ""), "1-2") {
+		t.Errorf("g hints: %q", h)
+	}
+	// A hidden answer: refused, on the comments screen.
+	a.handle(key{name: "esc"}) // leaves g
+	st.Append(board.Event{Op: "hide", Key: report.HideKey(report.ByID(a.b.Report.Nodes, "two"))})
+	a.loadEvents()
+	a.render()
+	a.handle(key{r: 'g'})
+	a.handle(key{r: '2'})
+	a.render()
+	if a.view != viewComments || a.msg != page.MsgLinkHidden {
+		t.Errorf("g 2 on a hidden row: view %d msg %q", a.view, a.msg)
+	}
+	a.handle(key{r: 'g'})
+	a.render()
+	a.handle(key{r: '1'})
+	a.render()
+	if a.view != viewReport || pv.nodeAt(pv.cur) == nil || pv.nodeAt(pv.cur).ID != "deep" || !pv.curShown {
+		t.Fatalf("g 1: view %d cursor %q shown %v", a.view, pv.cur, pv.curShown)
 	}
 }

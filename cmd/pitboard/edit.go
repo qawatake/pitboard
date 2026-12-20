@@ -203,8 +203,29 @@ func runRow(st *board.Store, cmd string, args []string, out io.Writer) error {
 	if err := writeReport(path, next); err != nil {
 		return err
 	}
+	noteWritten(st, cmd, args, next)
 	st.NoteProblems(out)
 	return nil
+}
+
+// noteWritten records the row the AI wrote (or the rows it removed), for
+// settle to tie to the thoughts it answers (see board.AIRecord), -q or
+// not (-q only leaves the row unmarked). A Section (set by its title) is
+// not a row. The record is a help, not the edit: failing to write it
+// fails nothing.
+func noteWritten(st *board.Store, cmd string, args []string, src string) {
+	if cmd == "rm" {
+		_ = st.NoteRowsRemoved(args)
+		return
+	}
+	if len(args) == 0 {
+		return
+	}
+	nodes, _, err := report.Parse(src)
+	if err != nil || report.ByID(nodes, args[0]) == nil {
+		return
+	}
+	_ = st.NoteRowWritten(args[0])
 }
 
 // lockReport holds the lock the row commands take while they read and

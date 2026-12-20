@@ -983,6 +983,15 @@ function start() {
     if (img) { e.stopPropagation(); openImage(Number(img.dataset.image), img); return; }
     const go = tg.closest('[data-go]');
     if (go) { e.stopPropagation(); goToComment(Number(go.dataset.go)); return; }
+    const ans = tg.closest('[data-answer]');
+    if (ans) {
+      e.stopPropagation();
+      // A row hidden stays refused, the comments page open.
+      if (!S.follow(page, ans.dataset.answer)) { say(S.words(page, 'linkHidden'), 'need'); return; }
+      closePanel(false);
+      followLink(ans.dataset.answer);
+      return;
+    }
     const link = tg.closest('[data-link]');
     if (link && ui.mode !== 'editor') { e.stopPropagation(); e.preventDefault(); followLink(link.dataset.link); return; }
     const out = tg.closest('[data-href]');

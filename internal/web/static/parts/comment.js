@@ -66,6 +66,15 @@ function reply(c, hits) {
   const p = el('div', 'creply');
   p.appendChild(el('span', 'quiet', c.SettledHead));
   if (hits && hits.Settled) { const s = el('span'); s.appendChild(marked(hits.Settled)); p.appendChild(s); } else p.appendChild(document.createTextNode(c.Settled));
+  // The rows the AI wrote for it (page.Answers): each a jump there.
+  for (const a of c.Answers || []) {
+    const d = el('div', 'canswer');
+    const go = el('button', 'golink', '→ ' + a.Title);
+    go.type = 'button';
+    go.dataset.answer = a.ID;
+    d.appendChild(go);
+    p.appendChild(d);
+  }
   return p;
 }
 

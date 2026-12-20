@@ -680,6 +680,9 @@ func (a *app) thoughtRow(n *report.Node, t *board.Thought, ind int) []row {
 	}
 	if t.SettledState != "" {
 		rows = append(rows, a.line(false, ind, nil, headed(settleHead(t.SettledState), t.Settled).capped(8*a.textWidth()), nil)...)
+		if as := a.b.Answers(t); len(as) > 0 {
+			rows = append(rows, a.line(false, ind, nil, plainText(answersBrief(as), cStructure).capped(a.textWidth()), nil)...)
+		}
 	}
 	return rows
 }

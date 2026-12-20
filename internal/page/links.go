@@ -248,6 +248,9 @@ const (
 	WordBack      = "戻る"
 	// WordTop is what g g does, in the list while g waits.
 	WordTop = "先頭"
+	// WordGoAnswer: g then a digit, on a comment, goes to that row the
+	// AI wrote for it.
+	WordGoAnswer = "答えの行へ"
 	// Why enter on a comment (the terminal's comments screen) does not go
 	// to its line: it is on none, or the line is gone from the report.
 	MsgGoNoLine = "宛先なしのコメントです。行はありません"
