@@ -1,0 +1,31 @@
+# The embedded Mermaid (internal/web/mermaid) must be the version
+# third_party/mermaid's lockfile pins: a Dependabot or salver PR raises only
+# the lockfile, and lands only once scripts/update-mermaid.sh has copied the
+# new build too. Only this test runs here (the repository has no other CI).
+name: mermaid
+on:
+  pull_request:
+    paths:
+      - third_party/mermaid/**
+      - internal/web/mermaid/**
+      - internal/web/mermaid*.go
+      - .github/workflows/mermaid.yml
+  push:
+    branches: [main]
+    paths:
+      - third_party/mermaid/**
+      - internal/web/mermaid/**
+permissions:
+  contents: read
+jobs:
+  lockfile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: go test ./internal/web -run TestMermaidMatchesLockfile

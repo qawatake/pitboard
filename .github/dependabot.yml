@@ -1,0 +1,32 @@
+version: 2
+updates:
+  # The Mermaid build embedded in the browser page (third_party/mermaid,
+  # copied by scripts/update-mermaid.sh). Version updates are landed weekly
+  # by salver (registered); this entry only drives security updates, which
+  # have their own fixed limit. After one lands, run
+  # sh scripts/update-mermaid.sh: go test (and the mermaid workflow on the
+  # PR) fails until the copy matches.
+  - package-ecosystem: npm
+    directory: /third_party/mermaid
+    schedule:
+      interval: weekly
+      day: saturday
+      time: "03:00"
+      timezone: Asia/Tokyo
+    open-pull-requests-limit: 0
+    # Only mermaid itself: its build (dist/mermaid.min.js) holds its own
+    # copies of its dependencies, so raising one of them in the lockfile
+    # fixes nothing that is embedded. An alert on one is fixed by a mermaid
+    # release that takes the fix.
+    allow:
+      - dependency-name: mermaid
+
+  # The actions of the mermaid workflow, pinned to commits.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: saturday
+      time: "03:00"
+      timezone: Asia/Tokyo
+    open-pull-requests-limit: 0

@@ -28,7 +28,7 @@ var topics = []helpTopic{
 	{"changes", "every line 'changes' prints (retract, edit, \"→ now:\"), \"AI の番\"; read when one arrives", changesText},
 	{"rows", "show, set, new, ask, rm in full: every flag, the marks they put, where a row goes; read when you first change or read a row with them", rowsText},
 	{"send", "pitboard radio and wait in detail; read when a send does not reach you or the person asks how it does", sendText},
-	{"browser", "pitboard serve; read when the person would rather see the board in a browser", browserText},
+	{"browser", "pitboard serve, and files (a picture, Markdown, HTML) to show the person by URL; read when the person would rather see the board in a browser, or before you show them a file", browserText},
 	{"ime", "PITBOARD_IME_OFF; read when the person's input method composes the viewer's keys after a comment", imeText},
 }
 
@@ -767,6 +767,27 @@ in the terminal (ctrl+c stops it). Its state and log:
 $XDG_STATE_HOME/pitboard/ (or ~/.local/state/pitboard/): serve.json,
 serve.log, boards.json (the boards added, shown again when it starts again,
 unless their directory is gone). 'pitboard serve -h' lists its flags.
+
+Files to show the person: a picture, a Markdown note, an HTML page (a
+mockup, a chart) that would not fit on a row. Put it in the folder files/
+beside report.md (the folder of 'pitboard path'; folders inside are fine),
+and link it on a row. Its URL is the board's URL as
+'pitboard -s ID serve --no-open' prints it (its id may be shorter than
+ID, and its port another), then files/ and its name. If serve printed
+http://127.0.0.1:7482/s/0a1b2c3d/:
+
+  - 出典: [設計の図](http://127.0.0.1:7482/s/0a1b2c3d/files/design.png)
+
+Markdown (.md) is shown rendered; pictures and HTML as they are, and a
+relative link or <img> reaches the files beside it. Only what is under
+files/ is served: no "..", no dot file, no link leading out of it, no
+folder listing. Each file is shown sandboxed, apart from the board: an
+HTML page's scripts run, but it cannot read or change a board or another
+file, and loads nothing from other sites (a picture from the web does not
+show: put it in files/). It can still go to another page by itself
+(location, meta refresh), so do not put a page there that you did not
+write and read. The person needs the server running
+('pitboard -s ID serve').
 `
 
 const imeText = `pitboard help ime: the input method after a comment

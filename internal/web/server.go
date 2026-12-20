@@ -333,6 +333,8 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	switch {
+	case strings.HasPrefix(p, MdJSPath) && (r.Method == http.MethodGet || r.Method == http.MethodHead):
+		handleMdJS(w, r, p[len(MdJSPath):])
 	case p == "/api/boards" && r.Method == http.MethodGet:
 		s.handleBoards(w, r)
 	case p == "/api/events" && r.Method == http.MethodGet:
@@ -349,6 +351,10 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			p = "/home.html"
 		case "/_gallery":
 			p = "/gallery.html" // every part and layer in each of its states
+		case "/favicon.ico":
+			// What a browser asks for when the page names no icon (an
+			// HTML file of a board's files/): pitboard's own.
+			p = "/favicon.svg"
 		}
 		s.handleStatic(w, r, p)
 	default:
@@ -373,6 +379,8 @@ func (s *Server) serveBoard(w http.ResponseWriter, r *http.Request, b *hosted, p
 		s.post(w, r, b.handleImage)
 	case strings.HasPrefix(p, "/api/image/") && r.Method == http.MethodGet:
 		b.handleImageGet(w, r, p[len("/api/image/"):])
+	case strings.HasPrefix(p, "/"+FilesDir+"/") && (r.Method == http.MethodGet || r.Method == http.MethodHead):
+		b.handleFile(w, r, p[len("/"+FilesDir+"/"):])
 	case !strings.HasPrefix(p, "/api/") && (r.Method == http.MethodGet || r.Method == http.MethodHead):
 		http.NotFound(w, r)
 	default:
