@@ -294,7 +294,8 @@ function facts(app) {
   if (bar.includes('hide')) add('action', 'Hide');
   if (bar.includes('read')) add('action', 'Read');
   if (app.querySelector('.foot')) {
-    if (all(app, '.bar.jumps').length && all(app, '.jumpkey').length) add('mode', 'goto');
+    if (all(app, '.bar.jumps').length && all(app, '.jumpkey:not(.copykey)').length) add('mode', 'goto');
+    if (all(app, '.bar.jumps').length && all(app, '.copykey').length) add('mode', 'copy');
     if (all(app, '.editor textarea').length) add('mode', 'editor');
     if (all(app, '.help .sheet').length) add('mode', 'help');
     if (all(app, '.cpage').length) add('mode', 'comments');

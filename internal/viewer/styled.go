@@ -32,7 +32,7 @@ func plainText(s, st string) text {
 }
 
 // inline renders inline Markdown (page.Spans): code spans (no backticks,
-// the normal color), links (title only) and **bold** (no asterisks).
+// the inline code color), links (title only) and **bold** (no asterisks).
 func inline(s, base string) text {
 	var t text
 	for _, sp := range page.Spans(s) {
@@ -42,7 +42,7 @@ func inline(s, base string) text {
 			t = append(t, markedText(sp, base)...)
 			continue
 		case page.StyleCode:
-			// the normal color: the palette has no meaning for code
+			st += codePalette[page.CodeInline]
 		case page.StyleLink:
 			st += cStructure
 		case page.StyleBold:
@@ -80,7 +80,8 @@ func (a *app) inlineOf(n *report.Node, s, base string) text {
 
 func (a *app) inlineWithMarks(n *report.Node, s, base, markBase string) text {
 	var t text
-	nums, k := a.linkNums[n], 0 // the digits of s's links, in order
+	nums, k := a.linkNums[n], 0      // the digits of s's links, in order
+	letters, ci := a.copySpans[n], 0 // while y waits: the letters of its code spans
 	for _, sp := range page.Spans(s) {
 		st := base
 		switch sp.Style {
@@ -88,7 +89,11 @@ func (a *app) inlineWithMarks(n *report.Node, s, base, markBase string) text {
 			t = append(t, markedText(sp, markBase)...)
 			continue
 		case page.StyleCode:
-			// the normal color: the palette has no meaning for code
+			st += codePalette[page.CodeInline]
+			if ci < len(letters) && letters[ci] != "" {
+				t = append(t, copyMark(letters[ci])...)
+			}
+			ci++
 		case page.StyleLink:
 			d := 0
 			if k < len(nums) {

@@ -61,6 +61,7 @@
   "mode": [
    "normal",
    "goto",
+   "copy",
    "editor",
    "help",
    "comments",
@@ -78,6 +79,7 @@
    "goNoLine",
    "linkHidden",
    "moved",
+   "noCode",
    "noHide",
    "noMarked",
    "noUp",
@@ -124,6 +126,576 @@
   ]
  },
  "Situations": {
+  "code": {
+   "Note": "code to copy: one inline span, and a row with several pieces",
+   "Page": {
+    "Message": "",
+    "Err": "",
+    "ReadErr": "",
+    "Notices": null,
+    "Things": [
+     {
+      "Kind": "title",
+      "Key": "t1:コードをコピーする",
+      "Target": "Line|\nコードをコピーする",
+      "Title": [
+       {
+        "Text": "コードをコピーする",
+        "Style": "plain",
+        "URL": ""
+       }
+      ],
+      "Line": true,
+      "Actions": {
+       "Options": null,
+       "Comment": true,
+       "Hide": false,
+       "Read": false
+      },
+      "Token": "tok-Line|\nコードをコピーする"
+     },
+     {
+      "Kind": "section",
+      "Key": "h1:手順",
+      "Target": "Line|\n手順",
+      "Title": [
+       {
+        "Text": "手順",
+        "Style": "plain",
+        "URL": ""
+       }
+      ],
+      "Line": true,
+      "Actions": {
+       "Options": null,
+       "Comment": true,
+       "Hide": false,
+       "Read": false
+      },
+      "Token": "tok-Line|\n手順",
+      "Kids": [
+       {
+        "Kind": "item",
+        "Key": "one",
+        "Target": "one",
+        "Title": [
+         {
+          "Text": "go test ./...",
+          "Style": "code",
+          "URL": ""
+         },
+         {
+          "Text": " を流す",
+          "Style": "plain",
+          "URL": ""
+         }
+        ],
+        "Stop": true,
+        "Actions": {
+         "Options": null,
+         "Comment": true,
+         "Hide": true,
+         "Read": false
+        },
+        "Sign": "·",
+        "OpenSign": "·",
+        "Token": "tok-one",
+        "State": "todo",
+        "Codes": [
+         {
+          "Key": "one",
+          "Span": 0,
+          "Text": "go test ./...",
+          "Letter": "a"
+         }
+        ]
+       },
+       {
+        "Kind": "item",
+        "Key": "many",
+        "Target": "many",
+        "Title": [
+         {
+          "Text": "make",
+          "Style": "code",
+          "URL": ""
+         },
+         {
+          "Text": " と ",
+          "Style": "plain",
+          "URL": ""
+         },
+         {
+          "Text": "make i",
+          "Style": "code",
+          "URL": ""
+         },
+         {
+          "Text": " のどちらかで入れる",
+          "Style": "plain",
+          "URL": ""
+         }
+        ],
+        "Stop": true,
+        "CanOpen": true,
+        "Actions": {
+         "Options": null,
+         "Comment": true,
+         "Hide": true,
+         "Read": false
+        },
+        "Sign": "▸",
+        "OpenSign": "▾",
+        "Token": "tok-many",
+        "State": "todo",
+        "Body": [
+         {
+          "Kind": "para",
+          "Key": "many/p1:入れたら次を流す。",
+          "Target": "Line|many\n入れたら次を流す。",
+          "Title": [
+           {
+            "Text": "入れたら次を流す。",
+            "Style": "plain",
+            "URL": ""
+           }
+          ],
+          "Line": true,
+          "Actions": {
+           "Options": null,
+           "Comment": true,
+           "Hide": false,
+           "Read": false
+          },
+          "Token": "tok-Line|many\n入れたら次を流す。",
+          "Row": "many"
+         },
+         {
+          "Kind": "code",
+          "Key": "many/c1:func main() {\n\tfmt.Println(\"hi\")\n}",
+          "Target": "Line|many\nfunc main() {",
+          "Line": true,
+          "Actions": {
+           "Options": null,
+           "Comment": true,
+           "Hide": false,
+           "Read": false
+          },
+          "Token": "tok-Line|many\nfunc main() {",
+          "Code": [
+           "func main() {",
+           "\tfmt.Println(\"hi\")",
+           "}"
+          ],
+          "Codes": [
+           {
+            "Key": "many/c1:func main() {\n\tfmt.Println(\"hi\")\n}",
+            "Span": -1,
+            "Text": "func main() {\n\tfmt.Println(\"hi\")\n}",
+            "Letter": "a"
+           }
+          ],
+          "Row": "many"
+         }
+        ],
+        "Codes": [
+         {
+          "Key": "many",
+          "Span": 0,
+          "Text": "make",
+          "Letter": "a"
+         },
+         {
+          "Key": "many",
+          "Span": 1,
+          "Text": "make i",
+          "Letter": "b"
+         },
+         {
+          "Key": "many/c1:func main() {\n\tfmt.Println(\"hi\")\n}",
+          "Span": -1,
+          "Text": "func main() {\n\tfmt.Println(\"hi\")\n}",
+          "Inner": true,
+          "Letter": "c"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "Waiting": 0,
+    "Unread": 0,
+    "Unsent": 0,
+    "SentUnread": 0,
+    "AIWaiting": false,
+    "Hidden": 0,
+    "CanWrite": true,
+    "CanUndo": false,
+    "CanSend": false,
+    "Jumps": [
+     {
+      "Key": "h1:手順",
+      "Letter": "a",
+      "Title": "手順",
+      "To": "one"
+     }
+    ],
+    "Next": null,
+    "Summary": [
+     {
+      "Text": "あなたの番",
+      "Tone": "normal"
+     }
+    ],
+    "Comments": null,
+    "Session": "gallery1",
+    "Dir": "~/dev/sample",
+    "ImageMax": 20971520,
+    "Words": {
+     "back": "戻る",
+     "copied": "コピーしました (%d 行)",
+     "copy": "コピー",
+     "copyFailed": "コピーできませんでした: ",
+     "go": "行へ",
+     "gone": "この pitboard は見つからなくなりました。そのディレクトリで pitboard serve をもう一度動かすと戻ります",
+     "imageTooLarge": "画像が大きすぎるので貼りませんでした (20 MiB まで)",
+     "jumping": "飛ぶ先の字を押してください (esc やめる)",
+     "linkHidden": "隠した行です。H で表示すると行けます",
+     "moved": "報告が書き換わりました。カーソルの行を確かめてください",
+     "noCode": "この行にコピーできるコードはありません",
+     "noComments": "コメントはまだありません。m で書けます",
+     "noFound": "当たるコメントはありません (esc で解除)",
+     "noMarked": "印のある行はありません",
+     "noUp": "これより上の段はありません",
+     "notSent": "まだ送っていません (s で送る)",
+     "offline": "つながっていません。pitboard serve が出した URL を開き直してください",
+     "signClosed": "▸",
+     "signOpen": "▾",
+     "top": "先頭"
+    },
+    "More": [
+     {
+      "Do": "jump",
+      "Key": "g",
+      "Word": "飛ぶ"
+     }
+    ],
+    "Tail": [
+     {
+      "Do": "write",
+      "Key": "m",
+      "Word": "書く"
+     },
+     {
+      "Do": "keys",
+      "Key": "?",
+      "Word": "キー"
+     }
+    ],
+    "Comment": [
+     {
+      "Do": "edit",
+      "Key": "e",
+      "Word": "直す"
+     },
+     {
+      "Do": "retract",
+      "Key": "x",
+      "Word": "取り消す"
+     }
+    ],
+    "Editor": [
+     {
+      "Do": "place",
+      "Key": "enter",
+      "Word": "置く"
+     },
+     {
+      "Do": "stop",
+      "Key": "esc",
+      "Word": "やめる"
+     },
+     {
+      "Do": "newline",
+      "Key": "shift+enter",
+      "Word": "改行"
+     }
+    ],
+    "ToComments": {
+     "Do": "comments",
+     "Key": "l",
+     "Word": "コメント 0"
+    },
+    "ToReport": {
+     "Do": "report",
+     "Key": "l",
+     "Word": "報告へ"
+    },
+    "Find": {
+     "Do": "find",
+     "Key": "/",
+     "Word": "探す"
+    },
+    "FoundKeys": [
+     {
+      "Do": "found",
+      "Key": "/",
+      "Word": ""
+     },
+     {
+      "Do": "unfind",
+      "Key": "esc",
+      "Word": "解除"
+     }
+    ],
+    "Up": {
+     "Do": "up",
+     "Key": "[",
+     "Word": "上へ"
+    },
+    "Clears": [
+     "editor",
+     "key",
+     "panel",
+     "pointer"
+    ],
+    "Palette": [
+     {
+      "Name": "need",
+      "Label": "黄: あなたの手・注意が要る (人待ちの ●・未送信・断り)"
+     },
+     {
+      "Name": "move",
+      "Label": "緑: 動いている (作業中・対応中)・未読の ●・足した行・良い"
+     },
+     {
+      "Name": "quiet",
+      "Label": "薄い: 済んだ・AI 待ち・添え書き"
+     },
+     {
+      "Name": "structure",
+      "Label": "青: 見出し・リンク・ジャンプ・カーソル・g の字"
+     },
+     {
+      "Name": "yours",
+      "Label": "青緑: あなたが入れる・入れたもの (答えのキー・選んだ答え・押すキー)"
+     },
+     {
+      "Name": "bad",
+      "Label": "赤: 誤り・消した行・失敗"
+     }
+    ],
+    "Drop": {
+     "answer": 9,
+     "back": 4,
+     "clear": 3,
+     "close": 8,
+     "comment": 10,
+     "comments": 6,
+     "find": 2,
+     "hide": 5,
+     "jump": 7,
+     "keys": 6,
+     "link": 2,
+     "next": 5,
+     "open": 8,
+     "read": 9,
+     "undo": 4,
+     "up": 1,
+     "write": 6
+    },
+    "TopWithin": 500,
+    "ReportSum": "sum"
+   },
+   "Offers": {
+    "h1:手順": {
+     "Closed": {
+      "Hints": [
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     },
+     "Open": {
+      "Hints": [
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     }
+    },
+    "many": {
+     "Closed": {
+      "Hints": [
+       {
+        "Do": "open",
+        "Key": "enter",
+        "Word": "開く"
+       },
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     },
+     "Open": {
+      "Hints": [
+       {
+        "Do": "close",
+        "Key": "enter",
+        "Word": "閉じる"
+       },
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     }
+    },
+    "many/c1:func main() {\n\tfmt.Println(\"hi\")\n}": {
+     "Closed": {
+      "Hints": [
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     },
+     "Open": {
+      "Hints": [
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     }
+    },
+    "many/p1:入れたら次を流す。": {
+     "Closed": {
+      "Hints": [
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     },
+     "Open": {
+      "Hints": [
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     }
+    },
+    "one": {
+     "Closed": {
+      "Hints": [
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     },
+     "Open": {
+      "Hints": [
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     }
+    },
+    "t1:コードをコピーする": {
+     "Closed": {
+      "Hints": [
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     },
+     "Open": {
+      "Hints": [
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     }
+    }
+   }
+  },
   "comments": {
    "Note": "comments in every state: unsent, sent, read, doing, hold, done, on a gone line, on none, with an image",
    "Page": {
@@ -1048,12 +1620,16 @@
     "ImageMax": 20971520,
     "Words": {
      "back": "戻る",
+     "copied": "コピーしました (%d 行)",
+     "copy": "コピー",
+     "copyFailed": "コピーできませんでした: ",
      "go": "行へ",
      "gone": "この pitboard は見つからなくなりました。そのディレクトリで pitboard serve をもう一度動かすと戻ります",
      "imageTooLarge": "画像が大きすぎるので貼りませんでした (20 MiB まで)",
      "jumping": "飛ぶ先の字を押してください (esc やめる)",
      "linkHidden": "隠した行です。H で表示すると行けます",
      "moved": "報告が書き換わりました。カーソルの行を確かめてください",
+     "noCode": "この行にコピーできるコードはありません",
      "noComments": "コメントはまだありません。m で書けます",
      "noFound": "当たるコメントはありません (esc で解除)",
      "noMarked": "印のある行はありません",
@@ -2007,6 +2583,14 @@
         "Num": 1
        }
       ],
+      "Codes": [
+       {
+        "Key": "p1:inbox を広げた pitboard を作る。いまは **報告の書き方** を決めている。`report.md` は [仕様](https://example.com/spec) のとおり。\u003ckbd\u003ecmd+2\u003c/kbd\u003e で確認し、\u003cok\u003e通過\u003c/ok\u003e・\u003cwarn\u003e注意\u003c/warn\u003e・\u003cbad\u003e失敗\u003c/bad\u003eを記録する。\u003cquiet\u003e前回と同じ手順。\u003c/quiet\u003e",
+        "Span": 0,
+        "Text": "report.md",
+        "Letter": "a"
+       }
+      ],
       "Dest": {
        "URL": "https://example.com/spec",
        "Opens": "tab"
@@ -2245,7 +2829,24 @@
            "Read": false
           },
           "Token": "tok-Line|hook\n入れると、書いたことが AI の作業中にも届く。`~/.claude/settings.json` を触る。",
+          "Codes": [
+           {
+            "Key": "hook/p1:入れると、書いたことが AI の作業中にも届く。`~/.claude/settings.json` を触る。",
+            "Span": 0,
+            "Text": "~/.claude/settings.json",
+            "Letter": "a"
+           }
+          ],
           "Row": "hook"
+         }
+        ],
+        "Codes": [
+         {
+          "Key": "hook/p1:入れると、書いたことが AI の作業中にも届く。`~/.claude/settings.json` を触る。",
+          "Span": 0,
+          "Text": "~/.claude/settings.json",
+          "Inner": true,
+          "Letter": "a"
          }
         ]
        },
@@ -2264,7 +2865,7 @@
         "CanOpen": true,
         "Actions": {
          "Options": [
-          "y",
+          "a",
           "n"
          ],
          "Comment": true,
@@ -2275,7 +2876,7 @@
         "OpenSign": "?",
         "Token": "tok-merge",
         "Right": {
-         "Reaction": "y",
+         "Reaction": "a",
          "Option": "merge する",
          "OptionHead": "merge する",
          "Count": 0,
@@ -2300,7 +2901,7 @@
             "URL": ""
            }
           ],
-          "OptionKey": "y",
+          "OptionKey": "a",
           "Chosen": true,
           "Depth": 1,
           "Row": "merge"
@@ -2899,7 +3500,24 @@
            "-  .row.cur { outline: 1px solid var(--accent); }",
            "+  .row.cur \u003e .rowbtn \u003e .gut::before { content: \"\u003e\"; }"
           ],
+          "Codes": [
+           {
+            "Key": "olddiff/c1:@@ -1,3 +1,3 @@\n-  .row.cur { outline: 1px solid var(--accent); }\n+  .row.cur \u003e .rowbtn \u003e .gut::before { content: \"\u003e\"; }",
+            "Span": -1,
+            "Text": "@@ -1,3 +1,3 @@\n-  .row.cur { outline: 1px solid var(--accent); }\n+  .row.cur \u003e .rowbtn \u003e .gut::before { content: \"\u003e\"; }",
+            "Letter": "a"
+           }
+          ],
           "Row": "olddiff"
+         }
+        ],
+        "Codes": [
+         {
+          "Key": "olddiff/c1:@@ -1,3 +1,3 @@\n-  .row.cur { outline: 1px solid var(--accent); }\n+  .row.cur \u003e .rowbtn \u003e .gut::before { content: \"\u003e\"; }",
+          "Span": -1,
+          "Text": "@@ -1,3 +1,3 @@\n-  .row.cur { outline: 1px solid var(--accent); }\n+  .row.cur \u003e .rowbtn \u003e .gut::before { content: \"\u003e\"; }",
+          "Inner": true,
+          "Letter": "a"
          }
         ]
        },
@@ -2986,7 +3604,24 @@
             }
            ]
           ],
+          "Codes": [
+           {
+            "Key": "shcmd/c1:cd \"$dir\" \u0026\u0026 pitboard -s ID set c-plan --add \"- 直した所\"   # 既にある行を直す",
+            "Span": -1,
+            "Text": "cd \"$dir\" \u0026\u0026 pitboard -s ID set c-plan --add \"- 直した所\"   # 既にある行を直す",
+            "Letter": "a"
+           }
+          ],
           "Row": "shcmd"
+         }
+        ],
+        "Codes": [
+         {
+          "Key": "shcmd/c1:cd \"$dir\" \u0026\u0026 pitboard -s ID set c-plan --add \"- 直した所\"   # 既にある行を直す",
+          "Span": -1,
+          "Text": "cd \"$dir\" \u0026\u0026 pitboard -s ID set c-plan --add \"- 直した所\"   # 既にある行を直す",
+          "Inner": true,
+          "Letter": "a"
          }
         ]
        }
@@ -3302,6 +3937,14 @@
         "Token": "tok-Line|\ngo test ./...",
         "Code": [
          "go test ./..."
+        ],
+        "Codes": [
+         {
+          "Key": "c1:go test ./...",
+          "Span": -1,
+          "Text": "go test ./...",
+          "Letter": "a"
+         }
         ]
        },
        {
@@ -3743,12 +4386,16 @@
     "ImageMax": 20971520,
     "Words": {
      "back": "戻る",
+     "copied": "コピーしました (%d 行)",
+     "copy": "コピー",
+     "copyFailed": "コピーできませんでした: ",
      "go": "行へ",
      "gone": "この pitboard は見つからなくなりました。そのディレクトリで pitboard serve をもう一度動かすと戻ります",
      "imageTooLarge": "画像が大きすぎるので貼りませんでした (20 MiB まで)",
      "jumping": "飛ぶ先の字を押してください (esc やめる)",
      "linkHidden": "隠した行です。H で表示すると行けます",
      "moved": "報告が書き換わりました。カーソルの行を確かめてください",
+     "noCode": "この行にコピーできるコードはありません",
      "noComments": "コメントはまだありません。m で書けます",
      "noFound": "当たるコメントはありません (esc で解除)",
      "noMarked": "印のある行はありません",
@@ -4676,7 +5323,7 @@
       "Hints": [
        {
         "Do": "answer",
-        "Key": "y n",
+        "Key": "a n",
         "Word": "答える"
        },
        {
@@ -4701,7 +5348,7 @@
        }
       ],
       "Options": [
-       "y",
+       "a",
        "n"
       ],
       "Recheck": 0,
@@ -7977,12 +8624,16 @@
     "ImageMax": 20971520,
     "Words": {
      "back": "戻る",
+     "copied": "コピーしました (%d 行)",
+     "copy": "コピー",
+     "copyFailed": "コピーできませんでした: ",
      "go": "行へ",
      "gone": "この pitboard は見つからなくなりました。そのディレクトリで pitboard serve をもう一度動かすと戻ります",
      "imageTooLarge": "画像が大きすぎるので貼りませんでした (20 MiB まで)",
      "jumping": "飛ぶ先の字を押してください (esc やめる)",
      "linkHidden": "隠した行です。H で表示すると行けます",
      "moved": "報告が書き換わりました。カーソルの行を確かめてください",
+     "noCode": "この行にコピーできるコードはありません",
      "noComments": "コメントはまだありません。m で書けます",
      "noFound": "当たるコメントはありません (esc で解除)",
      "noMarked": "印のある行はありません",
@@ -9046,12 +9697,16 @@
     "ImageMax": 20971520,
     "Words": {
      "back": "戻る",
+     "copied": "コピーしました (%d 行)",
+     "copy": "コピー",
+     "copyFailed": "コピーできませんでした: ",
      "go": "行へ",
      "gone": "この pitboard は見つからなくなりました。そのディレクトリで pitboard serve をもう一度動かすと戻ります",
      "imageTooLarge": "画像が大きすぎるので貼りませんでした (20 MiB まで)",
      "jumping": "飛ぶ先の字を押してください (esc やめる)",
      "linkHidden": "隠した行です。H で表示すると行けます",
      "moved": "報告が書き換わりました。カーソルの行を確かめてください",
+     "noCode": "この行にコピーできるコードはありません",
      "noComments": "コメントはまだありません。m で書けます",
      "noFound": "当たるコメントはありません (esc で解除)",
      "noMarked": "印のある行はありません",
@@ -10284,12 +10939,16 @@
     "ImageMax": 20971520,
     "Words": {
      "back": "戻る",
+     "copied": "コピーしました (%d 行)",
+     "copy": "コピー",
+     "copyFailed": "コピーできませんでした: ",
      "go": "行へ",
      "gone": "この pitboard は見つからなくなりました。そのディレクトリで pitboard serve をもう一度動かすと戻ります",
      "imageTooLarge": "画像が大きすぎるので貼りませんでした (20 MiB まで)",
      "jumping": "飛ぶ先の字を押してください (esc やめる)",
      "linkHidden": "隠した行です。H で表示すると行けます",
      "moved": "報告が書き換わりました。カーソルの行を確かめてください",
+     "noCode": "この行にコピーできるコードはありません",
      "noComments": "コメントはまだありません。m で書けます",
      "noFound": "当たるコメントはありません (esc で解除)",
      "noMarked": "印のある行はありません",
@@ -11416,12 +12075,16 @@
     "ImageMax": 20971520,
     "Words": {
      "back": "戻る",
+     "copied": "コピーしました (%d 行)",
+     "copy": "コピー",
+     "copyFailed": "コピーできませんでした: ",
      "go": "行へ",
      "gone": "この pitboard は見つからなくなりました。そのディレクトリで pitboard serve をもう一度動かすと戻ります",
      "imageTooLarge": "画像が大きすぎるので貼りませんでした (20 MiB まで)",
      "jumping": "飛ぶ先の字を押してください (esc やめる)",
      "linkHidden": "隠した行です。H で表示すると行けます",
      "moved": "報告が書き換わりました。カーソルの行を確かめてください",
+     "noCode": "この行にコピーできるコードはありません",
      "noComments": "コメントはまだありません。m で書けます",
      "noFound": "当たるコメントはありません (esc で解除)",
      "noMarked": "印のある行はありません",
@@ -12400,6 +13063,14 @@
             "Num": 1
            }
           ],
+          "Codes": [
+           {
+            "Key": "url/c1:const veryLongLine = \"a code line that is much longer than the box it sits in, and scrolls inside its own box only, never clipped\";",
+            "Span": -1,
+            "Text": "const veryLongLine = \"a code line that is much longer than the box it sits in, and scrolls inside its own box only, never clipped\";",
+            "Letter": "a"
+           }
+          ],
           "Row": "url"
          }
         ],
@@ -12411,6 +13082,15 @@
           "Opens": "tab",
           "InText": true,
           "Num": 1
+         }
+        ],
+        "Codes": [
+         {
+          "Key": "url/c1:const veryLongLine = \"a code line that is much longer than the box it sits in, and scrolls inside its own box only, never clipped\";",
+          "Span": -1,
+          "Text": "const veryLongLine = \"a code line that is much longer than the box it sits in, and scrolls inside its own box only, never clipped\";",
+          "Inner": true,
+          "Letter": "a"
          }
         ],
         "Dest": {
@@ -12645,12 +13325,16 @@
     "ImageMax": 20971520,
     "Words": {
      "back": "戻る",
+     "copied": "コピーしました (%d 行)",
+     "copy": "コピー",
+     "copyFailed": "コピーできませんでした: ",
      "go": "行へ",
      "gone": "この pitboard は見つからなくなりました。そのディレクトリで pitboard serve をもう一度動かすと戻ります",
      "imageTooLarge": "画像が大きすぎるので貼りませんでした (20 MiB まで)",
      "jumping": "飛ぶ先の字を押してください (esc やめる)",
      "linkHidden": "隠した行です。H で表示すると行けます",
      "moved": "報告が書き換わりました。カーソルの行を確かめてください",
+     "noCode": "この行にコピーできるコードはありません",
      "noComments": "コメントはまだありません。m で書けます",
      "noFound": "当たるコメントはありません (esc で解除)",
      "noMarked": "印のある行はありません",
@@ -13336,12 +14020,16 @@
     "ImageMax": 20971520,
     "Words": {
      "back": "戻る",
+     "copied": "コピーしました (%d 行)",
+     "copy": "コピー",
+     "copyFailed": "コピーできませんでした: ",
      "go": "行へ",
      "gone": "この pitboard は見つからなくなりました。そのディレクトリで pitboard serve をもう一度動かすと戻ります",
      "imageTooLarge": "画像が大きすぎるので貼りませんでした (20 MiB まで)",
      "jumping": "飛ぶ先の字を押してください (esc やめる)",
      "linkHidden": "隠した行です。H で表示すると行けます",
      "moved": "報告が書き換わりました。カーソルの行を確かめてください",
+     "noCode": "この行にコピーできるコードはありません",
      "noComments": "コメントはまだありません。m で書けます",
      "noFound": "当たるコメントはありません (esc で解除)",
      "noMarked": "印のある行はありません",
@@ -13507,12 +14195,16 @@
     "ImageMax": 20971520,
     "Words": {
      "back": "戻る",
+     "copied": "コピーしました (%d 行)",
+     "copy": "コピー",
+     "copyFailed": "コピーできませんでした: ",
      "go": "行へ",
      "gone": "この pitboard は見つからなくなりました。そのディレクトリで pitboard serve をもう一度動かすと戻ります",
      "imageTooLarge": "画像が大きすぎるので貼りませんでした (20 MiB まで)",
      "jumping": "飛ぶ先の字を押してください (esc やめる)",
      "linkHidden": "隠した行です。H で表示すると行けます",
      "moved": "報告が書き換わりました。カーソルの行を確かめてください",
+     "noCode": "この行にコピーできるコードはありません",
      "noComments": "コメントはまだありません。m で書けます",
      "noFound": "当たるコメントはありません (esc で解除)",
      "noMarked": "印のある行はありません",
@@ -14560,12 +15252,16 @@
     "ImageMax": 20971520,
     "Words": {
      "back": "戻る",
+     "copied": "コピーしました (%d 行)",
+     "copy": "コピー",
+     "copyFailed": "コピーできませんでした: ",
      "go": "行へ",
      "gone": "この pitboard は見つからなくなりました。そのディレクトリで pitboard serve をもう一度動かすと戻ります",
      "imageTooLarge": "画像が大きすぎるので貼りませんでした (20 MiB まで)",
      "jumping": "飛ぶ先の字を押してください (esc やめる)",
      "linkHidden": "隠した行です。H で表示すると行けます",
      "moved": "報告が書き換わりました。カーソルの行を確かめてください",
+     "noCode": "この行にコピーできるコードはありません",
      "noComments": "コメントはまだありません。m で書けます",
      "noFound": "当たるコメントはありません (esc で解除)",
      "noMarked": "印のある行はありません",
@@ -15477,12 +16173,16 @@
     "ImageMax": 20971520,
     "Words": {
      "back": "戻る",
+     "copied": "コピーしました (%d 行)",
+     "copy": "コピー",
+     "copyFailed": "コピーできませんでした: ",
      "go": "行へ",
      "gone": "この pitboard は見つからなくなりました。そのディレクトリで pitboard serve をもう一度動かすと戻ります",
      "imageTooLarge": "画像が大きすぎるので貼りませんでした (20 MiB まで)",
      "jumping": "飛ぶ先の字を押してください (esc やめる)",
      "linkHidden": "隠した行です。H で表示すると行けます",
      "moved": "報告が書き換わりました。カーソルの行を確かめてください",
+     "noCode": "この行にコピーできるコードはありません",
      "noComments": "コメントはまだありません。m で書けます",
      "noFound": "当たるコメントはありません (esc で解除)",
      "noMarked": "印のある行はありません",
@@ -15931,6 +16631,7 @@
   "goNoLine": "宛先なしのコメントです。行はありません",
   "linkHidden": "隠した行です。H で表示すると行けます",
   "moved": "報告が書き換わりました。カーソルの行を確かめてください",
+  "noCode": "この行にコピーできるコードはありません",
   "noHide": "この行は隠せません (c でコメントは書けます)",
   "noMarked": "印のある行はありません",
   "noUp": "これより上の段はありません",

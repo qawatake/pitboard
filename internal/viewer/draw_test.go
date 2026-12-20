@@ -344,13 +344,13 @@ func TestOpenSignIsBold(t *testing.T) {
 	}
 }
 
-// FIX21: the terminal colors nothing outside the palette: code is the
-// normal color, a diff's @@ quiet, + move, - bad; format errors bad. (A
-// Code block of a known language has the code colors of its own: see
-// TestCodeColored.)
+// FIX21: the terminal colors nothing outside the palette: code without
+// a language is the normal color, a diff's @@ quiet, + move, - bad; format errors bad. (A
+// Code block of a known language and an inline code span have the code
+// colors of their own: see TestCodeColored and TestInlineCodeColored.)
 func TestTerminalPaletteOnly(t *testing.T) {
 	st := testStore(t)
-	os.WriteFile(st.ReportPath(), []byte("<Item id=\"a\">x `code` y\n<Code lang=\"diff\">\n@@ -1 +1 @@\n-old\n+new\n</Code>\n</Item>\n<Bogus>\n"), 0o644)
+	os.WriteFile(st.ReportPath(), []byte("<Item id=\"a\">x code y\n<Code lang=\"diff\">\n@@ -1 +1 @@\n-old\n+new\n</Code>\n</Item>\n<Bogus>\n"), 0o644)
 	a := testApp(t, st)
 	pv := a.top()
 	pv.open["a"] = true
@@ -407,5 +407,24 @@ func TestCodeColored(t *testing.T) {
 	}
 	if plain != 1 {
 		t.Errorf("want the plain block's line once, got %d in:\n%q", plain, s)
+	}
+}
+
+// An inline code span is drawn in the inline code color (#8787ff), as
+// Claude Code draws one, and only the span: the text around it is not.
+func TestInlineCodeColored(t *testing.T) {
+	st := testStore(t)
+	os.WriteFile(st.ReportPath(), []byte("<Item id=\"a\">x `git status` y</Item>\n"), 0o644)
+	a := testApp(t, st)
+	var raw []string
+	for _, r := range a.rows(a.top()) {
+		raw = append(raw, r.line)
+	}
+	s := strings.Join(raw, "\n")
+	if !strings.Contains(s, "\x1b[38;5;105mgit status") {
+		t.Errorf("the inline code is not in its color in:\n%q", s)
+	}
+	if strings.Contains(s, "\x1b[38;5;105mx") || strings.Contains(s, "\x1b[38;5;105m y") {
+		t.Errorf("text around the inline code is in its color in:\n%q", s)
 	}
 }

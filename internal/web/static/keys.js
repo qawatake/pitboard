@@ -48,6 +48,8 @@ export function intentOf(e, ui, page, now) {
     return { do: 'commentGoto', act: 'endGoto' };
   }
   if (ui.mode === 'goto') return k === 'g' && !topLeft(ui, page, now) ? { do: 'goto', key: k, late: true } : { do: 'goto', key: k };
+  // While y waits, a letter copies its piece; any other key leaves.
+  if (ui.mode === 'copy') return k === 'Shift' ? null : { do: 'copyPick', key: k };
   switch (k) {
     // j k move the cursor's line; ↑ ↓ are the browser's (the page
     // scrolls), as on the terminal.
@@ -71,6 +73,8 @@ export function intentOf(e, ui, page, now) {
     case 'G': return ui.panel && (ui.mode !== 'comments' || !canGoto(ui, page)) ? null : { do: 'edge', d: 1 };
     case 'g':
       return canGoto(ui, page) ? { do: 'startGoto' } : null;
+    // y copies the code of the cursor's line (on the report).
+    case 'y': return ui.panel ? null : { do: 'copy' };
     // l goes to the comments page and back to the report (the
     // terminal's l, its two screens), as the bar's コメント N / ← 報告.
     // On the comments page q goes back too (as the terminal's: it never

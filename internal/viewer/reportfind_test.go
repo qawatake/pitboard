@@ -85,7 +85,7 @@ func TestReportFindAskKeys(t *testing.T) {
 	st := testStore(t)
 	if err := os.WriteFile(st.ReportPath(), []byte(`<Ask id="ask">Choose
 <Option key="n">No</Option>
-<Option key="y">Yes</Option>
+<Option key="a">Yes</Option>
 </Ask>`), 0644); err != nil {
 		t.Fatal(err)
 	}

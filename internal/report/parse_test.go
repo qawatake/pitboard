@@ -176,11 +176,15 @@ func TestListErrors(t *testing.T) {
 	}
 }
 
-// y and n are no viewer keys (FEAT25): an Ask may use them.
-func TestYNAreOptionKeys(t *testing.T) {
-	_, probs, _ := Parse("<Ask id=\"q\">入れるか\n<Option key=\"y\">入れる</Option>\n<Option key=\"n\">見送る</Option>\n</Ask>")
+// n is no viewer key (FEAT25): an Ask may use it. y is (it copies code).
+func TestNIsAnOptionKeyYIsNot(t *testing.T) {
+	_, probs, _ := Parse("<Ask id=\"q\">入れるか\n<Option key=\"a\">入れる</Option>\n<Option key=\"n\">見送る</Option>\n</Ask>")
 	if len(probs) != 0 {
-		t.Errorf("y / n as Option keys: %v", probs)
+		t.Errorf("n as an Option key: %v", probs)
+	}
+	_, probs, _ = Parse("<Ask id=\"q\">入れるか\n<Option key=\"y\">入れる</Option>\n<Option key=\"n\">見送る</Option>\n</Ask>")
+	if len(probs) != 1 || !strings.Contains(probs[0].Msg, `Option key "y" is a viewer key`) {
+		t.Errorf("y as an Option key: %v", probs)
 	}
 }
 

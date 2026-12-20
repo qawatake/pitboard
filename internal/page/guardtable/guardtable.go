@@ -67,7 +67,7 @@ func Answer(c Case) (board.Event, bool) {
 // Cases is the table.
 var Cases = []Case{
 	{Name: "placed notice x hides", Line: "restart", How: Placed, Key: "x", Do: page.DoHide, Op: "hide"},
-	{Name: "placed notice y does nothing", Line: "restart", How: Placed, Key: "y"},
+	{Name: "placed notice w does nothing", Line: "restart", How: Placed, Key: "w"},
 	{Name: "placed item r reads", Line: "b", How: Placed, Key: "r", Do: page.DoRead},
 	{Name: "placed item c writes", Line: "a", How: Placed, Key: "c", Do: page.DoComment},
 	{Name: "placed item n does nothing", Line: "a", How: Placed, Key: "n"},
@@ -84,12 +84,12 @@ var Cases = []Case{
 	{Name: "settling r reads", Line: "b", How: Settling, Key: "r", Do: page.DoRead},
 	{Name: "settling c writes", Line: "a", How: Settling, Key: "c", Do: page.DoComment},
 	{Name: "settled option", Line: "q", How: Settled, Open: true, Key: "a", Do: page.DoReact, Op: "react"},
-	{Name: "person y on an item does nothing", Line: "a", How: Person, Key: "y"},
+	{Name: "person w on an item does nothing", Line: "a", How: Person, Key: "w"},
 	{Name: "person n on an item does nothing", Line: "a", How: Person, Key: "n"},
 	{Name: "person x", Line: "a", How: Person, Key: "x", Do: page.DoHide, Op: "hide"},
 	{Name: "person option", Line: "q", How: Person, Open: true, Key: "b", Do: page.DoReact, Op: "react"},
 	{Name: "person list x", Line: "-1:ただの行", How: Person, Key: "x", Do: page.DoHide, Op: "hide"},
-	{Name: "person list y means nothing", Line: "-1:ただの行", How: Person, Key: "y"},
+	{Name: "person list w means nothing", Line: "-1:ただの行", How: Person, Key: "w"},
 	{Name: "person stray key", Line: "a", How: Person, Key: "z"},
 	{Name: "person r on a read line", Line: "a", How: Person, Key: "r"},
 	// Clearing an answer: esc, or the answer's own key again.

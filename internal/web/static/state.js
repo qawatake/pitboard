@@ -34,7 +34,7 @@
 
 // MODES is web.Modes (a Go test checks): each has a variant in the layer
 // that owns it.
-export const MODES = ["normal", "goto", "editor", "help", "comments", "image"];
+export const MODES = ["normal", "goto", "copy", "editor", "help", "comments", "image"];
 // CONNS is web.Conns.
 export const CONNS = ["live", "offline", "gone"];
 
@@ -316,13 +316,13 @@ export function topLeft(ui, page, now) {
   return left >= 0 ? left + 1 : 0;
 }
 
-// rewritten is ui after a page came (next, after prev): while g waits, a
+// rewritten is ui after a page came (next, after prev): while g (or y) waits, a
 // rewrite of the report leaves goto mode (moved: the page says
 // MsgMoved), so a letter never comes to mean another place and a g after
 // it waits anew (as the terminal's).
 export function rewritten(ui, prev, next) {
-  if (ui.mode !== 'goto' || !prev || !next || prev.ReportSum === next.ReportSum) return { ui, moved: false };
-  return { ui: endGoto(ui), moved: true };
+  if ((ui.mode !== 'goto' && ui.mode !== 'copy') || !prev || !next || prev.ReportSum === next.ReportSum) return { ui, moved: false };
+  return { ui: ui.mode === 'copy' ? endCopy(ui) : endGoto(ui), moved: true };
 }
 
 // topRunOut is ui once the time for g g has passed: the bar without g 先頭.
@@ -347,6 +347,21 @@ export function follow(page, target) {
 // g - to come back to (20 at most).
 export const remember = (ui, y) => ({ ...ui, back: [...(ui.back || []), { cur: ui.cur, y }].slice(-20) });
 export const endGoto = (ui) => ({ ...ui, mode: base(ui), gotoAt: null, topGone: false });
+
+// codesOf is the code y copies on the cursor's line (page.CodesOf, each
+// with its letter): what its row holds only while the row is open
+// (page.ShownCodes). The cursor does not move while y waits, so the
+// pieces and their letters stay what they were when y was pressed.
+export function codesOf(ui, page) {
+  if (ui.panel) return [];
+  const t = index(page).things.get(ui.cur);
+  if (!t) return [];
+  return (t.Codes || []).filter((c) => !c.Inner || isOpen(ui, t));
+}
+
+// startCopy is y with more than one piece: the page waits for a letter.
+export const startCopy = (ui) => ({ ...ui, mode: 'copy' });
+export const endCopy = (ui) => (ui.mode === 'copy' ? { ...ui, mode: base(ui) } : ui);
 
 // jumpOf is the place g goes to with letter k (null none).
 export function jumpOf(ui, page, k) {

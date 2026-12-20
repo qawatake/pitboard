@@ -1,6 +1,7 @@
 package web
 
 import (
+	"bytes"
 	"math"
 	"regexp"
 	"slices"
@@ -23,9 +24,16 @@ func TestPaletteCSS(t *testing.T) {
 	for _, c := range page.Palette {
 		names = append(names, c.Name)
 	}
-	// The code colors (page.CodeColors), for a Code block only.
+	// The code colors (page.CodeColors), for a Code block only (inline:
+	// for an inline code span).
 	for _, c := range page.CodeColors {
 		names = append(names, "code-"+c)
+		if c == page.CodeInline {
+			if !bytes.Contains(b, []byte("code.icode { cursor: copy; color: var(--code-inline); }")) {
+				t.Errorf("app.css does not color an inline code span with --code-inline")
+			}
+			continue
+		}
 		if !regexp.MustCompile(`pre\.code \.c-` + c + ` \{ color: var\(--code-` + c + `\); \}`).Match(b) {
 			t.Errorf("app.css has no rule for the code color %q", c)
 		}

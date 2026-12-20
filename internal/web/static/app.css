@@ -32,7 +32,7 @@
   --bg: #ffffff; --fg: #1c2024; --line: #cdced6;
   --need: #b45309; --move: #2a7e3b; --quiet: #60646c;
   --structure: #0d74ce; --yours: #107d98; --bad: #ce2c31;
-  --code-keyword: #4271ae; --code-builtin: #287a80; --code-string: #c82829; --code-comment: #5b7100;
+  --code-keyword: #4271ae; --code-builtin: #287a80; --code-string: #c82829; --code-comment: #5b7100; --code-inline: #5466f0;
   --scrim: rgb(0 0 0 / .55); --on-scrim: #ffffff;
   /* A surface (what floats, the editor's field): --surface (on light the
      page's white; on dark a step lighter than the page), a 1px --line
@@ -47,7 +47,7 @@
     --bg: #111113; --fg: #edeef0; --line: #3e3f45;
     --need: #ffca16; --move: #71d083; --quiet: #b0b4ba;
     --structure: #70b8ff; --yours: #4ccce6; --bad: #ff9592;
-    --code-keyword: #81a2be; --code-builtin: #8abeb7; --code-string: #cc6666; --code-comment: #b5bd68;
+    --code-keyword: #81a2be; --code-builtin: #8abeb7; --code-string: #cc6666; --code-comment: #b5bd68; --code-inline: #8787ff;
     --scrim: rgb(0 0 0 / .7);
     --surface: #1c1d20; --shadow: 0 1px 2px rgb(0 0 0 / .3), 0 12px 32px -6px rgb(0 0 0 / .5);
     color-scheme: dark;
@@ -57,7 +57,7 @@
   --bg: #111113; --fg: #edeef0; --line: #3e3f45;
   --need: #ffca16; --move: #71d083; --quiet: #b0b4ba;
   --structure: #70b8ff; --yours: #4ccce6; --bad: #ff9592;
-  --code-keyword: #81a2be; --code-builtin: #8abeb7; --code-string: #cc6666; --code-comment: #b5bd68;
+  --code-keyword: #81a2be; --code-builtin: #8abeb7; --code-string: #cc6666; --code-comment: #b5bd68; --code-inline: #8787ff;
   --scrim: rgb(0 0 0 / .7);
   --surface: #1c1d20; --shadow: 0 1px 2px rgb(0 0 0 / .3), 0 12px 32px -6px rgb(0 0 0 / .5);
   color-scheme: dark;
@@ -175,6 +175,9 @@ pre.code .c-comment { color: var(--code-comment); }
   vertical-align: bottom; white-space: nowrap; font-weight: 700;
 }
 :is(.section, .para.head, .row:is(.done,.hidden,.heading) > .rowbtn > .title) :is(.inline-key,.inline-mark) { color: inherit; }
+/* Code in a done or hidden row's title is as quiet as the title (the
+   terminal dims it there too). */
+.row:is(.done,.hidden) > .rowbtn > .title code.icode { color: inherit; }
 .optkey { color: var(--yours); font-weight: 700; }
 .err { color: var(--bad); }
 .msg { color: var(--quiet); margin: 1.5rem 0; }
@@ -240,6 +243,18 @@ pre.code { margin: var(--gap-para) 0; tab-size: 4; }
 pre.code > code { display: block; }
 pre.code .cl { display: block; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-all;
   padding-left: calc(var(--hang, 0) * 1ch); text-indent: calc(var(--hang, 0) * -1ch); min-height: 1lh; }
+/* The copy button: top right of the block, over its first line, shown on
+   hover and while it (or the block) has the focus; Tab reaches it. */
+pre.code { position: relative; }
+pre.code > .copybtn { position: absolute; top: 0; right: 0; font: inherit; font-family: system-ui, sans-serif; font-size: .8rem;
+  padding: 0 .5em; line-height: 1.6; color: var(--quiet); background: var(--surface); border: 1px solid var(--line); border-radius: 6px;
+  cursor: pointer; opacity: 0; pointer-events: none; }
+pre.code:hover > .copybtn, pre.code:focus-within > .copybtn { opacity: 1; pointer-events: auto; }
+pre.code > .copybtn:hover { color: var(--fg); }
+/* An inline code span: a click copies it. */
+code.icode { cursor: copy; color: var(--code-inline); }
+/* While y waits: the letter before each piece of code (render.js copyKeys). */
+.copykey { margin-right: .3em; text-indent: 0; }
 
 /* ---- rows ---- */
 

@@ -147,7 +147,7 @@ var Refusals = map[string]string{
 	"placedClear": MsgPlacedClear, "settlingClear": MsgSettlingClear,
 	"noMarked": MsgNoMarked, "noUp": MsgNoUp, "changed": MsgChanged, "moved": MsgMoved,
 	"emptyComment": MsgEmptyComment, "tooLong": MsgTooLong,
-	"linkHidden": MsgLinkHidden, "noHide": MsgNoHide, "goNoLine": MsgGoNoLine, "goGone": MsgGoGone,
+	"linkHidden": MsgLinkHidden, "noHide": MsgNoHide, "goNoLine": MsgGoNoLine, "goGone": MsgGoGone, "noCode": MsgNoCode,
 }
 
 // The order a screen leaves keys out in when its line of keys has no room,

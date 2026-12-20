@@ -206,6 +206,9 @@ type Thing struct {
 	None string `json:",omitempty"`
 	// Links are a stop's jumps, in order (see LinksOf).
 	Links []Link `json:",omitempty"`
+	// Codes is the code y copies on it, in order (CodesOf; Inner ones only
+	// while it is open: ShownCodes).
+	Codes []Code `json:",omitempty"`
 	// Row is, on a line of a row's text (an Item's contents, a Fold's own
 	// text, an Ask's option), that row's Key (LinkRow): g numbers the
 	// row's links with the cursor on the line too.
@@ -466,6 +469,7 @@ func (b *Board) thing(n *report.Node, comments map[int]*Comment, showHidden bool
 		t.Mark, t.Bar = b.MarkOf(n), b.LookBar(n)
 		t.Right = b.RightOf(n)
 		t.Links = b.LinksOf(n, showHidden)
+		t.Codes = b.CodesOf(n, showHidden)
 		t.Dest = b.DestOf(n, showHidden)
 		return t
 	}
@@ -474,6 +478,7 @@ func (b *Board) thing(n *report.Node, comments map[int]*Comment, showHidden bool
 	}
 	t.Stop = true
 	t.Links = b.LinksOf(n, showHidden)
+	t.Codes = b.CodesOf(n, showHidden)
 	t.Dest = b.DestOf(n, showHidden)
 	t.Seen = SeenOf(n)
 	t.Token = t.Seen.Token()

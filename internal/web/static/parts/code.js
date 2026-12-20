@@ -4,6 +4,8 @@
 // by page's meaning (DiffColor: + move, - bad, @@ quiet), all one weight;
 // a shell in the code colors page worked out (CodeLines: runs of
 // keyword, builtin, string, comment), the same as on the terminal.
+// Its copy button (top right, on hover and on focus) copies its lines as
+// written (t.Code, not the colored runs).
 
 import { el } from '../dom.js';
 
@@ -43,6 +45,15 @@ export function draw(cx, t) {
     code.appendChild(line);
   });
   pre.appendChild(code);
+  // The copy button: top right, shown on hover and on focus (Tab reaches
+  // it); it copies the lines as written (main.js: data-copy).
+  const b = el('button', 'copybtn', cx.words('copy'));
+  b.type = 'button';
+  b.dataset.copy = (t.Code || []).join('\n');
+  // Read out with what it copies: its first line that is not blank, cut.
+  const head = ((t.Code || []).find((l) => l.trim() !== '') || '').trim();
+  b.setAttribute('aria-label', cx.words('copy') + ': ' + (head.length > 40 ? head.slice(0, 39) + '…' : head));
+  pre.appendChild(b);
   return pre;
 }
 
@@ -58,4 +69,5 @@ export const variants = [
   { name: 'diff', pick: bodyCode('olddiff', 'diff'), openAlso: ['olddiff'] },
   { name: 'shell: the code colors', pick: bodyCode('shcmd', 'sh'), openAlso: ['shcmd'] },
   { name: 'longer than its box: wraps under its indent', fixture: 'long', pick: bodyCode('url'), openAlso: ['url'] },
+  { name: 'its copy button, on focus', fixture: 'code', pick: bodyCode('many'), openAlso: ['many'], focus: '.copybtn' },
 ];

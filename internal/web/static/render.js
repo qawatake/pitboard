@@ -15,7 +15,7 @@
 
 import { el } from './dom.js';
 import { markOf, patch, rightOf } from './parts/row.js';
-import { index, isOpen, letterAt, words } from './state.js';
+import { codesOf, index, isOpen, letterAt, words } from './state.js';
 import * as notice from './parts/notice.js';
 import * as section from './parts/section.js';
 import * as item from './parts/item.js';
@@ -29,6 +29,7 @@ import * as editor from './layers/editor.js';
 import * as help from './layers/help.js';
 import * as comments from './layers/comments.js';
 import * as goto from './layers/goto.js';
+import * as copy from './layers/copy.js';
 import * as banners from './layers/banners.js';
 import * as bar from './layers/bar.js';
 import * as image from './layers/image.js';
@@ -36,7 +37,7 @@ import * as image from './layers/image.js';
 // The modules, for the gallery: the parts of the report, the layers of
 // the page.
 export const PARTS = { notice, section, item, ask, door, fold, text, code, comment };
-export const LAYERS = { bar, goto, editor, help, comments, image, banners };
+export const LAYERS = { bar, goto, copy, editor, help, comments, image, banners };
 
 export function newMemo() {
   return { cache: new Map(), rows: new Map(), editor: null, curRow: null };
@@ -254,6 +255,7 @@ export function render(app, page, ui, memo, env, only) {
     cursor(cx);
     lineNums(cx);
     lineKeys(cx);
+    copyKeys(cx);
     bar.draw(cx, q(app, '.foot'));
     return;
   }
@@ -287,6 +289,7 @@ export function render(app, page, ui, memo, env, only) {
   lineNums(cx);
   marks(app);
   lineKeys(cx);
+  copyKeys(cx);
   editor.place(cx, app);
   help.draw(cx, q(app, '.help'));
   image.draw(cx, q(app, '.viewer'));
@@ -311,6 +314,7 @@ export function renderPart(app, page, ui, memo, env, ts) {
   lineNums(cx);
   marks(app);
   lineKeys(cx);
+  copyKeys(cx);
 }
 
 // lineNums shows, while g waits, the digits of the links of each line
@@ -348,6 +352,32 @@ function lineKeys(cx) {
     if (!letter) continue;
     box.prepend(el('span', 'jumpkey lkey', letter));
     hang(box);
+  }
+}
+
+// copyKeys puts, while y waits, the letter of each piece of code of the
+// cursor's line (S.codesOf) before it, as the terminal does: before an
+// inline code span, at the head of a Code block's first line; and takes
+// them away after.
+function copyKeys(cx) {
+  for (const [, box] of cx.rows) for (const k of box.querySelectorAll('.copykey')) k.remove();
+  if (cx.ui.mode !== 'copy') return;
+  for (const c of codesOf(cx.ui, cx.page)) {
+    const box = c.Letter && cx.rows.get(c.Key);
+    if (!box) continue;
+    const mark = el('span', 'jumpkey copykey', c.Letter);
+    if (c.Span < 0) {
+      // The first line that is not blank, as the terminal's (a blank
+      // line has no row to carry it).
+      const first = [...box.querySelectorAll('.cl')].find((l) => l.textContent.trim() !== '');
+      if (first) first.prepend(mark);
+      continue;
+    }
+    // A row's own code is in its title (what it holds is drawn in lines
+    // of their own); a line's is in itself.
+    const where = box.classList.contains('row') ? box.querySelector(':scope > .rowbtn .title') : box;
+    const codes = where ? [...where.querySelectorAll('code.icode')] : [];
+    if (codes[c.Span]) codes[c.Span].before(mark);
   }
 }
 
