@@ -195,9 +195,12 @@ type Thing struct {
 	// run-in or as a definition (see lists.go).
 	HeadWord string   `json:",omitempty"`
 	Gap      bool     `json:",omitempty"` // a blank line came before it
-	Lang     string   `json:",omitempty"` // Code: its language ("diff" is colored)
+	Lang     string   `json:",omitempty"` // Code: its language (a diff or a shell is colored)
 	Code     []string `json:",omitempty"` // Code: its lines
-	Depth    int      `json:",omitempty"` // how deep in Folds (and Asks, for options)
+	// CodeLines is Code as runs of code colors, when its language is
+	// colored that way (see CodeLines; not a diff).
+	CodeLines [][]CodeSpan `json:",omitempty"`
+	Depth     int          `json:",omitempty"` // how deep in Folds (and Asks, for options)
 	// None is what a Section that holds nothing shows, faint, under its
 	// heading (MsgNone; "" otherwise). See EmptySection.
 	None string `json:",omitempty"`
@@ -419,6 +422,9 @@ func (b *Board) thing(n *report.Node, comments map[int]*Comment, showHidden bool
 		Title: Spans(n.InlineText()), Note: n.Reason, Path: n.Path, URL: n.URL, Opens: OpensOf(n.URL), At: n.At,
 		OptionKey: n.Label, Num: n.Num, Level: n.Level, Head: n.Head, Gap: n.Gap,
 		Lang: n.Lang, Code: n.Code, Depth: n.Depth, Hidden: b.IsHidden(n),
+	}
+	if n.Kind == report.KindCode {
+		t.CodeLines = CodeLines(n.Lang, n.Code)
 	}
 	if report.ContainsMarkTag(n.Reason) {
 		t.NoteSpans = Spans(n.Reason)

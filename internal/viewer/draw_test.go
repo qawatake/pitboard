@@ -345,7 +345,9 @@ func TestOpenSignIsBold(t *testing.T) {
 }
 
 // FIX21: the terminal colors nothing outside the palette: code is the
-// normal color, a diff's @@ quiet, + move, - bad; format errors bad.
+// normal color, a diff's @@ quiet, + move, - bad; format errors bad. (A
+// Code block of a known language has the code colors of its own: see
+// TestCodeColored.)
 func TestTerminalPaletteOnly(t *testing.T) {
 	st := testStore(t)
 	os.WriteFile(st.ReportPath(), []byte("<Item id=\"a\">x `code` y\n<Code lang=\"diff\">\n@@ -1 +1 @@\n-old\n+new\n</Code>\n</Item>\n<Bogus>\n"), 0o644)
@@ -366,5 +368,44 @@ func TestTerminalPaletteOnly(t *testing.T) {
 		if !strings.Contains(s, want) {
 			t.Errorf("want %q in:\n%q", want, s)
 		}
+	}
+}
+
+// A Code block of a known language is drawn in the code colors, as Claude
+// Code draws one; the same block with no lang stays the normal color, and
+// a diff keeps its own colors.
+func TestCodeColored(t *testing.T) {
+	st := testStore(t)
+	code := "set -e; pitboard -s ID set c-plan --add \"- 直した所\"   # 直す\n"
+	os.WriteFile(st.ReportPath(), []byte("<Item id=\"a\">x\n<Code lang=\"sh\">\n"+code+"</Code>\n<Code>\n"+code+"</Code>\n<Code lang=\"diff\">\n+new\n</Code>\n</Item>\n"), 0o644)
+	a := testApp(t, st)
+	pv := a.top()
+	pv.open["a"] = true
+	var raw []string
+	for _, r := range a.rows(pv) {
+		raw = append(raw, r.line)
+	}
+	s := strings.Join(raw, "\n")
+	for _, want := range []string{
+		codePalette[page.CodeBuiltin] + "set",
+		codePalette[page.CodeKeyword] + "-s",
+		codePalette[page.CodeKeyword] + "--add",
+		codePalette[page.CodeString] + "\"",
+		codePalette[page.CodeComment] + "#",
+		cMove + "+new",
+	} {
+		if !strings.Contains(s, want) {
+			t.Errorf("want %q in:\n%q", want, s)
+		}
+	}
+	// The block with no lang: the line as written, no escape inside it.
+	plain := 0
+	for _, l := range raw {
+		if strings.Contains(l, "set -e; pitboard -s ID set c-plan --add \"- 直した所\"   # 直す") {
+			plain++
+		}
+	}
+	if plain != 1 {
+		t.Errorf("want the plain block's line once, got %d in:\n%q", plain, s)
 	}
 }

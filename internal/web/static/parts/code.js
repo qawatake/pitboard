@@ -1,7 +1,9 @@
 // Code: a fenced block. It keeps its lines as written and never scrolls:
 // a line longer than the box wraps anywhere and goes on under the line's
 // own indent (after a diff's sign), as on the terminal. A diff is colored
-// by page's meaning (DiffColor: + move, - bad, @@ quiet), all one weight.
+// by page's meaning (DiffColor: + move, - bad, @@ quiet), all one weight;
+// a shell in the code colors page worked out (CodeLines: runs of
+// keyword, builtin, string, comment), the same as on the terminal.
 
 import { el } from '../dom.js';
 
@@ -32,12 +34,14 @@ export function draw(cx, t) {
   const pre = el('pre', 'code');
   const code = el('code');
   const diff = t.Lang === 'diff';
-  for (const l of t.Code || []) {
-    const line = el('span', 'cl' + (diff && diffClass(l) ? ' ' + diffClass(l) : ''), l);
+  (t.Code || []).forEach((l, i) => {
+    const runs = t.CodeLines && t.CodeLines[i];
+    const line = el('span', 'cl' + (diff && diffClass(l) ? ' ' + diffClass(l) : ''), runs ? '' : l);
+    for (const r of runs || []) line.appendChild(r.Color ? el('span', 'c-' + r.Color, r.Text) : document.createTextNode(r.Text));
     const h = Math.min(hangOf(l, diff), 24);
     if (h) line.style.setProperty('--hang', String(h));
     code.appendChild(line);
-  }
+  });
   pre.appendChild(code);
   return pre;
 }
@@ -52,5 +56,6 @@ export const covers = {"kind": {"code": ["plain"]}};
 export const variants = [
   { name: 'plain', pick: (p) => p.Things.flatMap((t) => t.Kids || []).find((t) => t.Kind === 'code') },
   { name: 'diff', pick: bodyCode('olddiff', 'diff'), openAlso: ['olddiff'] },
+  { name: 'shell: the code colors', pick: bodyCode('shcmd', 'sh'), openAlso: ['shcmd'] },
   { name: 'longer than its box: wraps under its indent', fixture: 'long', pick: bodyCode('url'), openAlso: ['url'] },
 ];

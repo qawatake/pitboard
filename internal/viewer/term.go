@@ -52,6 +52,17 @@ var palette = map[string]string{
 	page.ColorStructure: cStructure, page.ColorYours: cYours, page.ColorBad: cBad,
 }
 
+// codePalette is each code color (page.CodeColors) here, apart from the
+// palette and inside a Code block only: the terminal's own colors, as
+// Claude Code draws its code blocks (so they follow the terminal's light
+// or dark scheme).
+var codePalette = map[string]string{
+	page.CodeKeyword: "\x1b[34m", // blue (structure is the bright one)
+	page.CodeBuiltin: cyan,
+	page.CodeString:  red,
+	page.CodeComment: green,
+}
+
 func sty(code, s string) string {
 	if code == "" {
 		return s

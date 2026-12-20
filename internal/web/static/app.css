@@ -7,6 +7,12 @@
      structure  blue: headings, links, the cursor and the focus
      yours      teal: what the person entered (an answer's key, the chosen option)
      bad        red: errors, n, a removed diff line
+   Inside a Code block of a shell (lang="sh") only, the code colors
+   (page.CodeColors: --code-keyword, --code-builtin, --code-string,
+   --code-comment) say what a piece of the code is, as Claude Code's code
+   blocks do (blue, cyan, red, green: here Tomorrow Night's, and on light
+   Tomorrow's, the cyan and green darkened to a contrast of 4.5:1);
+   they mean nothing about the board.
    The rest is the text color (--fg; .normal for a word of that tone, as
    あなたの番) on the page's (--bg), with --line for
    the hairlines. The page's content has no borders, cards, fills or
@@ -26,6 +32,7 @@
   --bg: #ffffff; --fg: #1c2024; --line: #cdced6;
   --need: #b45309; --move: #2a7e3b; --quiet: #60646c;
   --structure: #0d74ce; --yours: #107d98; --bad: #ce2c31;
+  --code-keyword: #4271ae; --code-builtin: #287a80; --code-string: #c82829; --code-comment: #5b7100;
   --scrim: rgb(0 0 0 / .55); --on-scrim: #ffffff;
   /* A surface (what floats, the editor's field): --surface (on light the
      page's white; on dark a step lighter than the page), a 1px --line
@@ -40,6 +47,7 @@
     --bg: #111113; --fg: #edeef0; --line: #3e3f45;
     --need: #ffca16; --move: #71d083; --quiet: #b0b4ba;
     --structure: #70b8ff; --yours: #4ccce6; --bad: #ff9592;
+    --code-keyword: #81a2be; --code-builtin: #8abeb7; --code-string: #cc6666; --code-comment: #b5bd68;
     --scrim: rgb(0 0 0 / .7);
     --surface: #1c1d20; --shadow: 0 1px 2px rgb(0 0 0 / .3), 0 12px 32px -6px rgb(0 0 0 / .5);
     color-scheme: dark;
@@ -49,6 +57,7 @@
   --bg: #111113; --fg: #edeef0; --line: #3e3f45;
   --need: #ffca16; --move: #71d083; --quiet: #b0b4ba;
   --structure: #70b8ff; --yours: #4ccce6; --bad: #ff9592;
+  --code-keyword: #81a2be; --code-builtin: #8abeb7; --code-string: #cc6666; --code-comment: #b5bd68;
   --scrim: rgb(0 0 0 / .7);
   --surface: #1c1d20; --shadow: 0 1px 2px rgb(0 0 0 / .3), 0 12px 32px -6px rgb(0 0 0 / .5);
   color-scheme: dark;
@@ -153,6 +162,11 @@ a { color: var(--structure); }
 .structure { color: var(--structure); }
 .yours { color: var(--yours); }
 .bad { color: var(--bad); }
+/* The code colors, in a Code block only (page.CodeColors). */
+pre.code .c-keyword { color: var(--code-keyword); }
+pre.code .c-builtin { color: var(--code-builtin); }
+pre.code .c-string { color: var(--code-string); }
+pre.code .c-comment { color: var(--code-comment); }
 /* An answer at the right end: the option key the person pressed, bold. */
 .literal-mark { white-space: pre-wrap; }
 .inline-mark { font-weight: 400; }

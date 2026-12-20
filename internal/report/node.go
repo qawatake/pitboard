@@ -43,7 +43,7 @@ type Node struct {
 	At    time.Time
 	Path  string // Door: a file path, as written
 	URL   string // Door: its URL (check refuses one that does not open: Opens)
-	Lang  string // Code language ("diff" is colored)
+	Lang  string // Code language (a diff or a shell is colored)
 	Code  []string
 	Body  []*Node // shown when an item is opened: paragraphs, list lines, code
 	Kids  []*Node // Section / Fold contents, Ask options

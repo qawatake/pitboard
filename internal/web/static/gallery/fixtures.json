@@ -2902,6 +2902,93 @@
           "Row": "olddiff"
          }
         ]
+       },
+       {
+        "Kind": "item",
+        "Key": "shcmd",
+        "Target": "shcmd",
+        "Title": [
+         {
+          "Text": "試し方",
+          "Style": "plain",
+          "URL": ""
+         }
+        ],
+        "Stop": true,
+        "CanOpen": true,
+        "Actions": {
+         "Options": null,
+         "Comment": true,
+         "Hide": true,
+         "Read": false
+        },
+        "Sign": "✓",
+        "OpenSign": "✓",
+        "Token": "tok-shcmd",
+        "State": "done",
+        "Body": [
+         {
+          "Kind": "code",
+          "Key": "shcmd/c1:cd \"$dir\" \u0026\u0026 pitboard -s ID set c-plan --add \"- 直した所\"   # 既にある行を直す",
+          "Target": "Line|shcmd\ncd \"$dir\" \u0026\u0026 pitboard -s ID set c-plan --add \"- 直した所\"   # 既にある行を直す",
+          "Line": true,
+          "Actions": {
+           "Options": null,
+           "Comment": true,
+           "Hide": false,
+           "Read": false
+          },
+          "Token": "tok-Line|shcmd\ncd \"$dir\" \u0026\u0026 pitboard -s ID set c-plan --add \"- 直した所\"   # 既にある行を直す",
+          "Lang": "sh",
+          "Code": [
+           "cd \"$dir\" \u0026\u0026 pitboard -s ID set c-plan --add \"- 直した所\"   # 既にある行を直す"
+          ],
+          "CodeLines": [
+           [
+            {
+             "Text": "cd",
+             "Color": "builtin"
+            },
+            {
+             "Text": " "
+            },
+            {
+             "Text": "\"$dir\"",
+             "Color": "string"
+            },
+            {
+             "Text": " \u0026\u0026 pitboard "
+            },
+            {
+             "Text": "-s",
+             "Color": "keyword"
+            },
+            {
+             "Text": " ID set c-plan "
+            },
+            {
+             "Text": "--add",
+             "Color": "keyword"
+            },
+            {
+             "Text": " "
+            },
+            {
+             "Text": "\"- 直した所\"",
+             "Color": "string"
+            },
+            {
+             "Text": "   "
+            },
+            {
+             "Text": "# 既にある行を直す",
+             "Color": "comment"
+            }
+           ]
+          ],
+          "Row": "shcmd"
+         }
+        ]
        }
       ]
      },
@@ -5359,6 +5446,78 @@
       "Locked": false
      }
     },
+    "shcmd": {
+     "Closed": {
+      "Hints": [
+       {
+        "Do": "open",
+        "Key": "enter",
+        "Word": "開く"
+       },
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     },
+     "Open": {
+      "Hints": [
+       {
+        "Do": "close",
+        "Key": "enter",
+        "Word": "閉じる"
+       },
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     }
+    },
+    "shcmd/c1:cd \"$dir\" \u0026\u0026 pitboard -s ID set c-plan --add \"- 直した所\"   # 既にある行を直す": {
+     "Closed": {
+      "Hints": [
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     },
+     "Open": {
+      "Hints": [
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     }
+    },
     "spec": {
      "Closed": {
       "Hints": [
@@ -6548,6 +6707,40 @@
      "Recheck": 0,
      "Locked": false
     },
+    "shcmd": {
+     "Hints": [
+      {
+       "Do": "open",
+       "Key": "enter",
+       "Word": "開く"
+      },
+      {
+       "Do": "comment",
+       "Key": "c",
+       "Word": "行に書く"
+      },
+      {
+       "Do": "hide",
+       "Key": "x",
+       "Word": "隠す"
+      }
+     ],
+     "Options": null,
+     "Recheck": 0,
+     "Locked": false
+    },
+    "shcmd/c1:cd \"$dir\" \u0026\u0026 pitboard -s ID set c-plan --add \"- 直した所\"   # 既にある行を直す": {
+     "Hints": [
+      {
+       "Do": "comment",
+       "Key": "c",
+       "Word": "行に書く"
+      }
+     ],
+     "Options": null,
+     "Recheck": 0,
+     "Locked": false
+    },
     "spec": {
      "Hints": [
       {
@@ -7473,6 +7666,40 @@
      "Locked": false
     },
     "revised/p1:変えられない。黄と緑だけにする。": {
+     "Hints": [
+      {
+       "Do": "comment",
+       "Key": "c",
+       "Word": "行に書く"
+      }
+     ],
+     "Options": null,
+     "Recheck": 0,
+     "Locked": false
+    },
+    "shcmd": {
+     "Hints": [
+      {
+       "Do": "close",
+       "Key": "enter",
+       "Word": "閉じる"
+      },
+      {
+       "Do": "comment",
+       "Key": "c",
+       "Word": "行に書く"
+      },
+      {
+       "Do": "hide",
+       "Key": "x",
+       "Word": "隠す"
+      }
+     ],
+     "Options": null,
+     "Recheck": 0,
+     "Locked": false
+    },
+    "shcmd/c1:cd \"$dir\" \u0026\u0026 pitboard -s ID set c-plan --add \"- 直した所\"   # 既にある行を直す": {
      "Hints": [
       {
        "Do": "comment",
