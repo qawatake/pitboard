@@ -168,3 +168,26 @@ func TestCopyNoneAndFailure(t *testing.T) {
 		t.Errorf("msg %q", a.msg)
 	}
 }
+
+// A shell Code block is drawn in colored runs (page.CodeLines); y copies
+// it as written (n.Code): no escapes, tabs and quotes as they are.
+func TestCopyShellBlockAsWritten(t *testing.T) {
+	st := testStore(t)
+	src := "<Title>題</Title>\n<Item id=\"sh\">流す\n  <Code lang=\"sh\">\n  # build it\n  if [ -n \"$X\" ]; then\n  \techo 'hi' | grep -v x\n  fi\n  </Code>\n</Item>\n"
+	os.WriteFile(st.ReportPath(), []byte(src), 0o644)
+	a := testApp(t, st)
+	pv := a.top()
+	pv.cur = "sh"
+	pv.open["sh"] = true
+	a.render()
+	got, _ := copied(t, a)
+	ls, _ := screen(t, a)
+	if all := strings.Join(ls, "\n"); !strings.Contains(all, "echo") || !strings.Contains(all, "\x1b[") {
+		t.Fatalf("the block is not drawn colored:\n%s", all)
+	}
+	a.handle(key{r: 'y'})
+	want := "# build it\nif [ -n \"$X\" ]; then\n\techo 'hi' | grep -v x\nfi"
+	if len(*got) != 1 || (*got)[0] != want {
+		t.Errorf("copied %q, want %q", *got, want)
+	}
+}

@@ -71,3 +71,17 @@ func TestCodesOf(t *testing.T) {
 		t.Error(MsgCopied("a\nb\nc"))
 	}
 }
+
+// A shell Code block is given to the screens in colored runs (CodeLines);
+// what y copies is still its lines as written.
+func TestCodesOfShellBlock(t *testing.T) {
+	b := open(t, "<Item id=\"sh\">流す\n  <Code lang=\"sh\">\n  # build\n  \techo \"$X\" | grep -v x\n  </Code>\n</Item>\n")
+	it := find(b.Page(false).Things, "sh")
+	if len(it.Body) != 1 || len(it.Body[0].CodeLines) == 0 {
+		t.Fatalf("not colored: %+v", it.Body)
+	}
+	cs := ShownCodes(it.Codes, true)
+	if want := "# build\n\techo \"$X\" | grep -v x"; len(cs) != 1 || cs[0].Text != want {
+		t.Errorf("codes %+v, want %q", cs, want)
+	}
+}

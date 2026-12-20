@@ -3602,7 +3602,23 @@
             }
            ]
           ],
+          "Codes": [
+           {
+            "Key": "shcmd/c1:cd \"$dir\" \u0026\u0026 pitboard -s ID set c-plan --add \"- 直した所\"   # 既にある行を直す",
+            "Span": -1,
+            "Text": "cd \"$dir\" \u0026\u0026 pitboard -s ID set c-plan --add \"- 直した所\"   # 既にある行を直す"
+           }
+          ],
           "Row": "shcmd"
+         }
+        ],
+        "Codes": [
+         {
+          "Key": "shcmd/c1:cd \"$dir\" \u0026\u0026 pitboard -s ID set c-plan --add \"- 直した所\"   # 既にある行を直す",
+          "Span": -1,
+          "Text": "cd \"$dir\" \u0026\u0026 pitboard -s ID set c-plan --add \"- 直した所\"   # 既にある行を直す",
+          "Inner": true,
+          "Letter": "a"
          }
         ]
        }
