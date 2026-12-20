@@ -97,9 +97,10 @@ func wordSet(s string) map[string]bool {
 // shellLines colors lines as a shell script, by a small lexer: quoted
 // strings (which may go on over lines), comments (# where a word starts),
 // keywords and builtins where a command starts, and options (a word
-// starting with - and a letter or digit). It reads every rune once. Not
-// read: here-documents, nested $(...) quoting and the like, whose text is
-// still drawn as written, perhaps in a color that does not fit.
+// starting with - and a letter or digit); a here-document's body is drawn
+// as it is. It reads every rune once. Not read: nested $(...) quoting, a
+// case pattern inside $(...) and the like, whose text is still drawn as
+// written, perhaps in a color that does not fit.
 func shellLines(lines []string) [][]CodeSpan {
 	out := make([][]CodeSpan, len(lines))
 	var (
@@ -110,6 +111,10 @@ func shellLines(lines []string) [][]CodeSpan {
 		first    string // the current command's first word
 		colored  bool
 		wordFrom = true // the next rune starts a word
+		// docs are the words that end the here-documents begun (<<EOF),
+		// in order: their bodies start on the next line and are drawn
+		// as they are, up to the line holding only the word.
+		docs []string
 		// outer holds, for each ( or $( open, the command's state before
 		// it, taken back at its ): the word after $(date) is an argument.
 		outer []struct {
@@ -118,6 +123,16 @@ func shellLines(lines []string) [][]CodeSpan {
 		}
 	)
 	for li, line := range lines {
+		if len(docs) > 0 && quote == 0 {
+			if strings.TrimLeft(line, "\t") == docs[0] {
+				docs = docs[1:]
+			}
+			if line != "" {
+				out[li] = []CodeSpan{{Text: line}}
+			}
+			continue
+		}
+		var begun []string // here-documents begun on this line
 		rs := []rune(line)
 		// Runs as ranges of rs, made into text once at the end of the line
 		// (adding to a run's text each time would copy it over and over).
@@ -204,15 +219,25 @@ func shellLines(lines []string) [][]CodeSpan {
 				if n := len(outer); n > 0 {
 					cmd, first = outer[n-1].cmd, outer[n-1].first
 					outer = outer[:n-1]
+				} else {
+					cmd, first = true, "" // a case pattern's a): a command follows
 				}
 			case strings.ContainsRune(";&|<>", r):
 				j := i
 				for j < len(rs) && strings.ContainsRune(";&|<>", rs[j]) {
 					j++
 				}
+				if j < len(rs) && rs[j] == '-' && strings.HasSuffix(string(rs[i:j]), "<<") {
+					j++ // <<- (tabs before the end word)
+				}
 				op := string(rs[i:j])
 				add(i, j, "")
 				i, wordFrom = j, true
+				if (strings.HasSuffix(op, "<<") || strings.HasSuffix(op, "<<-")) && !strings.Contains(op, "<<<") {
+					if w := docWord(rs[j:]); w != "" {
+						begun = append(begun, w)
+					}
+				}
 				// A redirection (>, 2>&1, <) leaves the command as it was;
 				// ; & | && || start a new one.
 				if !strings.ContainsAny(op, "<>") {
@@ -265,6 +290,7 @@ func shellLines(lines []string) [][]CodeSpan {
 		if quote == 0 && !cont {
 			cmd, first = true, ""
 		}
+		docs = append(docs, begun...)
 		if len(runs) > 0 {
 			spans := make([]CodeSpan, len(runs))
 			for k, r := range runs {
@@ -277,6 +303,24 @@ func shellLines(lines []string) [][]CodeSpan {
 		return nil
 	}
 	return out
+}
+
+// docWord is the word that ends a here-document, read from what follows
+// its << (or <<-): spaces, then the word with its quotes taken off
+// (<<'EOF', <<"EOF", <<\EOF). "" if there is none, or it is <<< (a
+// here-string).
+func docWord(rs []rune) string {
+	i := 0
+	for i < len(rs) && (rs[i] == ' ' || rs[i] == '\t') {
+		i++
+	}
+	var b strings.Builder
+	for ; i < len(rs) && !strings.ContainsRune(" \t;&|()<>", rs[i]); i++ {
+		if !strings.ContainsRune(`'"\`, rs[i]) {
+			b.WriteRune(rs[i])
+		}
+	}
+	return b.String()
 }
 
 // isAssignment is whether w starts with NAME= (a variable set for the

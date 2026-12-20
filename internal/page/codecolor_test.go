@@ -54,6 +54,7 @@ func TestCodeLinesShell(t *testing.T) {
 		{`x=$(pwd) cd "$x"`, `x=$([builtin:pwd]) [builtin:cd] [string:"$x"]`},
 		{`(cd x && make) && echo ok`, `([builtin:cd] x && make) && [builtin:echo] ok`},
 		{`echo $(( 1 + 2 )) set`, `[builtin:echo] $(( 1 + 2 )) set`},
+		{`case $x in a) cd /;; esac`, `[keyword:case] $x [keyword:in] a) [builtin:cd] /;; [keyword:esac]`},
 		// An escaped $ does not make the quote $'...'.
 		{`echo \$'a\' b`, `[builtin:echo] \$[string:'a\'] b`},
 	} {
@@ -96,6 +97,52 @@ func TestCodeLinesShellLines(t *testing.T) {
 	if len(got) != len(lines) {
 		t.Fatalf("got %d lines: %q", len(got), got)
 	}
+	for i := range lines {
+		if joined(got[i]) != lines[i] {
+			t.Errorf("line %d: runs %q are not %q", i, got[i], lines[i])
+		}
+		if s := show(got[i]); s != want[i] {
+			t.Errorf("line %d:\n got %s\nwant %s", i, s, want[i])
+		}
+	}
+}
+
+// A here-document's body is drawn as it is, quotes and all, and the
+// lines after its end word are colored again.
+func TestCodeLinesShellHeredoc(t *testing.T) {
+	lines := []string{
+		`cat <<'EOF' > note.txt # write it`,
+		`don't "stop"`,
+		`EOF`,
+		`echo hi`,
+		"cat <<-END; cat <<X",
+		"\tit's",
+		"\tEND",
+		`a'b`,
+		`X`,
+		`cat <<< 'here' # string`,
+		`echo "$(cat <<EOF`,
+		`it's`,
+		`EOF`,
+		`)" done`,
+	}
+	want := []string{
+		`cat <<[string:'EOF'] > note.txt [comment:# write it]`,
+		`don't "stop"`,
+		`EOF`,
+		`[builtin:echo] hi`,
+		"cat <<-END; cat <<X",
+		"\tit's",
+		"\tEND",
+		`a'b`,
+		`X`,
+		`cat <<< [string:'here'] [comment:# string]`,
+		`[builtin:echo] [string:"$(cat <<EOF]`,
+		`[string:it's]`,
+		`[string:EOF]`,
+		`[string:)"] done`,
+	}
+	got := CodeLines("sh", lines)
 	for i := range lines {
 		if joined(got[i]) != lines[i] {
 			t.Errorf("line %d: runs %q are not %q", i, got[i], lines[i])
