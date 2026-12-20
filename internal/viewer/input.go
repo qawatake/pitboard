@@ -488,9 +488,9 @@ func (a *app) drawEditing() {
 }
 
 // editorHints is the editor's one line of hints. When narrow, they are
-// left out from the end: ctrl+g, then the word of ctrl+j (its key stays:
-// how to write a new line is not found otherwise), then ctrl+j; how to
-// write, send and stop always stay.
+// left out from the end: ctrl+o, then ctrl+g, then the word of ctrl+j
+// (its key stays: how to write a new line is not found otherwise), then
+// ctrl+j; how to write, send and stop always stay.
 func (a *app) editorHints() []string {
 	nl := "ctrl+j"
 	if a.kbd {
@@ -503,29 +503,34 @@ func (a *app) editorHints() []string {
 			// Kept as long as it can be (how to write a new line is found
 			// nowhere else): shortened to its key, then to S-enter, and
 			// left out only when even that does not fit (narrower than 40).
-			x.rank, x.short = 4, h.Key
+			x.rank, x.short = 5, h.Key
 			if h.Key == "shift+enter" {
 				x.shortK = "S-enter"
 			}
 		}
 		all = append(all, x)
 	}
-	all = append(all, hint{k: "ctrl+g", d: "エディタ", rank: 1})
+	if pickerHere {
+		// Only where the file chooser opens (macOS): elsewhere ctrl+o says
+		// it cannot. The first to go: the ? list says it too.
+		all = append(all, hint{k: "ctrl+o", d: "添付", rank: 1})
+	}
+	all = append(all, hint{k: "ctrl+g", d: "エディタ", rank: 2})
 	if pv := a.top(); pv != nil && pv.taller() {
-		all = append(all, hint{k: "pgup pgdn", d: "スクロール", rank: 1})
+		all = append(all, hint{k: "pgup pgdn", d: "スクロール", rank: 2})
 	}
 	// The hints take the screen's width, not the text's (the text stops at
 	// maxText; the keys need not).
 	room := max(a.t.w-lgutter-margin-markW-a.in.ind, 4)
 	var ks []hint
-	for lvl := 0; lvl <= 4; lvl++ {
+	for lvl := 0; lvl <= 5; lvl++ {
 		ks = ks[:0]
 		for _, k := range all {
 			if k.rank == 0 || k.rank > lvl {
-				if lvl >= 2 && k.short != "" {
+				if lvl >= 3 && k.short != "" {
 					k.k, k.d = k.short, ""
 				}
-				if lvl >= 3 && k.shortK != "" {
+				if lvl >= 4 && k.shortK != "" {
 					k.k = k.shortK
 				}
 				ks = append(ks, k)
@@ -535,5 +540,6 @@ func (a *app) editorHints() []string {
 			break
 		}
 	}
-	return []string{a.compose(false, a.in.ind, nil, keyHints(ks), nil)}
+	// Not through compose: it would cut them at the text's width.
+	return []string{strings.Repeat(" ", lgutter+a.in.ind+markW) + keyHints(ks).trunc(room).String()}
 }

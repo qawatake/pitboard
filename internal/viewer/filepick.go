@@ -16,6 +16,10 @@ import (
 // viewer for good.
 const pickTimeout = 5 * time.Minute
 
+// pickerHere says whether this system has the file chooser of ctrl+o
+// (pickFiles): the editor's hints show ctrl+o only then. Tests set it.
+var pickerHere = runtime.GOOS == "darwin"
+
 // errNoPicker: there is no way to show the file chooser here.
 var errNoPicker = errors.New("ファイルを選ぶ画面は macOS でだけ使えます")
 
