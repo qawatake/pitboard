@@ -125,7 +125,6 @@ func runRow(st *board.Store, cmd string, args []string, out io.Writer) error {
 	}
 	src := string(b)
 	var next string
-	quiet := false // a progress line (-q): not an answer
 	switch cmd {
 	case "show":
 		switch len(args) {
@@ -148,7 +147,6 @@ func runRow(st *board.Store, cmd string, args []string, out io.Writer) error {
 		if err != nil {
 			return fmt.Errorf("set: %w", err)
 		}
-		quiet = a.edit.Quiet
 		switch len(a.words) {
 		case 0:
 		case 1:
@@ -170,7 +168,6 @@ func runRow(st *board.Store, cmd string, args []string, out io.Writer) error {
 		if err != nil {
 			return fmt.Errorf("new: %w", err)
 		}
-		quiet = a.edit.Quiet
 		title := strings.Join(a.words, " ")
 		if a.edit.HasTitle {
 			title = a.edit.Title
@@ -189,7 +186,6 @@ func runRow(st *board.Store, cmd string, args []string, out io.Writer) error {
 		if err != nil {
 			return fmt.Errorf("ask: %w", err)
 		}
-		quiet = a.edit.Quiet
 		if len(a.words) != 1 {
 			return fmt.Errorf("ask: give the question as one quoted argument (%s)", usageAsk)
 		}
@@ -207,21 +203,22 @@ func runRow(st *board.Store, cmd string, args []string, out io.Writer) error {
 	if err := writeReport(path, next); err != nil {
 		return err
 	}
-	noteWritten(st, cmd, args, next, quiet)
+	noteWritten(st, cmd, args, next)
 	st.NoteProblems(out)
 	return nil
 }
 
 // noteWritten records the row the AI wrote (or the rows it removed), for
-// settle to tie to the thoughts it answers (see board.AIRecord). A
-// progress line (-q) and a Section (set by its title) are not answers.
-// The record is a help, not the edit: failing to write it fails nothing.
-func noteWritten(st *board.Store, cmd string, args []string, src string, quiet bool) {
+// settle to tie to the thoughts it answers (see board.AIRecord), -q or
+// not (-q only leaves the row unmarked). A Section (set by its title) is
+// not a row. The record is a help, not the edit: failing to write it
+// fails nothing.
+func noteWritten(st *board.Store, cmd string, args []string, src string) {
 	if cmd == "rm" {
 		_ = st.NoteRowsRemoved(args)
 		return
 	}
-	if quiet || len(args) == 0 {
+	if len(args) == 0 {
 		return
 	}
 	nodes, _, err := report.Parse(src)

@@ -24,8 +24,8 @@ func settledRows(st *board.Store, n int) []string {
 }
 
 // A settle ties to its thought the rows the AI wrote (new, set, ask) since
-// the thought was delivered: not a progress line (-q), not a Section, not
-// one removed since, not one written before it came.
+// the thought was delivered, -q or not: not a Section, not one removed
+// since, not one written before it came.
 func TestSettleTiesTheRowsWritten(t *testing.T) {
 	st := testStore(t)
 	t.Chdir(st.Base)
@@ -45,7 +45,7 @@ func TestSettleTiesTheRowsWritten(t *testing.T) {
 	must("rm", "tmp")
 	must("set", "unit", "ページの単位は？")
 	must("settle", strconv.Itoa(th.N), "answered")
-	if got := settledRows(st, th.N); !slices.Equal(got, []string{"a-ans", "unit"}) {
+	if got := settledRows(st, th.N); !slices.Equal(got, []string{"a-ans", "hook", "unit"}) {
 		t.Errorf("rows: %v", got)
 	}
 }
@@ -137,14 +137,27 @@ func TestHookStop(t *testing.T) {
 	if got := hookOut(t, "s1", "{}"); got != "" {
 		t.Errorf("second stop: %q", got)
 	}
-	// A new thought, a progress line only: held back again.
+	// A new thought answered with a -q write: let go, and a later turn
+	// with no new send is not held back for it.
 	st.Append(board.Event{Op: "thought", Text: "次は？"})
 	deliver()
 	if out, err := runOut(t, "set", "hook", "state=doing", "-q"); err != nil {
 		t.Fatal(err, out)
 	}
+	if got := hookOut(t, "s1", "{}"); got != "" {
+		t.Errorf("a -q write did not count: %q", got)
+	}
+	// A new thought settled with no row: held back once; the turns after
+	// are not.
+	st.Append(board.Event{Op: "thought", Text: "札だけ"})
+	deliver()
 	if got := hookOut(t, "s1", "{}"); got == "" {
-		t.Error("a -q write counted as an answer")
+		t.Error("not held back")
+	}
+	for i := range 2 {
+		if got := hookOut(t, "s1", "{}"); got != "" {
+			t.Errorf("turn %d after: %q", i, got)
+		}
 	}
 	// A new thought answered with a row: let go.
 	st.Append(board.Event{Op: "thought", Text: "まだ？"})

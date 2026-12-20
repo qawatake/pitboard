@@ -276,7 +276,7 @@ Reading 'changes':
 
 Thoughts:
   (The board calls them comments; commands and their output say thought.)
-  Answer a thought on the board, as a row (new, set or ask without -q),
+  Answer a thought on the board, as a row (new, set or ask),
   not in the chat alone; then settle it. The settle ties to it the rows
   you wrote since it came (and since your last settle), and the board
   shows them under its note as jumps: settle each answer apart to keep
@@ -720,9 +720,9 @@ to wake you for): it goes with the next delivery.
 
 The Stop hook (for the person, optional): inside a radio, 'pitboard hook
 stop' holds the AI back once when it is about to stop after a send that
-brought comments without writing a row since (new, set or ask without
--q): it tells it to write its answer on the board. The next stop goes
-through. Outside a radio, or on a board not linked to it, it does
+brought comments without writing a row since (new, set or ask, -q or
+not): it tells it to write its answer on the board. The next stop goes
+through, and so do the turns after it until the next such send. Outside a radio, or on a board not linked to it, it does
 nothing. Claude Code (~/.claude/settings.json) and Codex
 (~/.codex/hooks.json) take the same entry under "hooks":
 

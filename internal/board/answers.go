@@ -13,7 +13,7 @@ import (
 
 // The AI answers a thought on the board, with rows, and settles it with a
 // short note. To tie the note to the answer, the rows the AI writes (new,
-// set, ask without -q) and removes (rm) are kept in the session's ai.jsonl,
+// set, ask, with -q or not) and removes (rm) are kept in the session's ai.jsonl,
 // each with the number of the latest event when it was written. A settle
 // then carries (Event.Rows) the rows written since the thought was
 // delivered and since the settle before it: the viewer shows them under
@@ -27,6 +27,8 @@ import (
 //	row   id: a row written (new, set, ask)
 //	rm    ids: rows removed
 //	stop  send: the Stop hook held the AI back once for that send
+//	pass  send: the Stop hook let the AI stop after that send: a later
+//	      turn is not held back for it
 
 // AIRecord is one line of ai.jsonl.
 type AIRecord struct {
@@ -179,14 +181,15 @@ func answerRows(evs []Event, recs []AIRecord, n int) []string {
 
 // StopNudge is what the Stop hook tells the AI when it holds it back.
 const StopNudge = "pitboard: comments came from the board and you have not written a row since. " +
-	"Write your answer on the board as a row (pitboard new / set / ask; -q writes do not count), " +
+	"Write your answer on the board as a row (pitboard new / set / ask), " +
 	"then settle the comments. If nothing needs writing, stop again: this is asked once."
 
 // StopCheck says whether the AI, about to stop, should be held back once:
 // the latest send delivered to it (up to what it has read) brought a
-// thought, it has written no row since (ai.jsonl), and it was not held
-// back for that send yet. When it should, the hold is recorded, so the
-// next stop goes through.
+// thought, it has written no row since (ai.jsonl), and it was neither
+// held back for that send nor let stop after it yet (a turn later than
+// the one the send started is not held back for it). The hold, or the
+// first stop let through after the send, is recorded.
 func (s *Store) StopCheck() (bool, error) {
 	evs := s.Events()
 	seen := s.Seen()
@@ -203,10 +206,17 @@ func (s *Store) StopCheck() (bool, error) {
 	if send == 0 {
 		return false, nil
 	}
+	wrote := false
 	for _, r := range s.AIRecords() {
-		if (r.Op == "row" && r.At >= send) || (r.Op == "stop" && r.Send == send) {
+		if (r.Op == "stop" || r.Op == "pass") && r.Send == send {
 			return false, nil
 		}
+		if r.Op == "row" && r.At >= send {
+			wrote = true
+		}
+	}
+	if wrote {
+		return false, s.appendAI(AIRecord{Op: "pass", Send: send})
 	}
 	if err := s.appendAI(AIRecord{Op: "stop", Send: send}); err != nil {
 		return false, err
