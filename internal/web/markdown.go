@@ -155,9 +155,9 @@ func plainText(s string) string {
 }
 
 var (
-	reHeading  = regexp.MustCompile(`^ {0,3}(#{1,6})(?:[ \t]+(.*?))?[ \t]*#*[ \t]*$`)
+	reHeading  = regexp.MustCompile(`^ {0,3}(#{1,6})(?:[ \t]+(.*?))?(?:[ \t]+#+)?[ \t]*$`)
 	reRule     = regexp.MustCompile(`^ {0,3}((?:-[ \t]*){3,}|(?:\*[ \t]*){3,}|(?:_[ \t]*){3,})$`)
-	reFence    = regexp.MustCompile("^( {0,3})(```+|~~~+)[ \t]*([^`\\s]*)")
+	reFenceAny = regexp.MustCompile("^( {0,3})(```+|~~~+)[ \t]*([^`\\s]*)")
 	reItem     = regexp.MustCompile(`^( *)([-*+]|\d{1,9}[.)])( +|$)`)
 	reTableSep = regexp.MustCompile(`^ *\|? *:?-+:? *(\| *:?-+:? *)*\|? *$`)
 	reTask     = regexp.MustCompile(`^\[([ xX])\] `)
@@ -178,11 +178,22 @@ func expandTabs(lines []string) []string {
 		}
 		l = strings.ReplaceAll(l, "\t", "    ")
 		lines[i] = l
-		if m := reFence.FindStringSubmatch(l); m != nil {
+		if m := fenceOpen(l); m != nil {
 			fence = m[2]
 		}
 	}
 	return lines
+}
+
+// fenceOpen is the parts of line if it opens a fenced code block (indent,
+// fence, language), else nil. After a backtick fence no backtick may
+// follow on the line (```js``` is inline code, as in CommonMark).
+func fenceOpen(line string) []string {
+	m := reFenceAny.FindStringSubmatch(line)
+	if m == nil || (m[2][0] == '`' && strings.Contains(line[len(m[0]):], "`")) {
+		return nil
+	}
+	return m
 }
 
 func blank(s string) bool { return strings.TrimSpace(s) == "" }
@@ -210,8 +221,8 @@ func renderBlocks(b *mdOut, lines []string, tight bool, depth int) {
 		switch {
 		case blank(line):
 			i++
-		case reFence.MatchString(line):
-			m := reFence.FindStringSubmatch(line)
+		case fenceOpen(line) != nil:
+			m := fenceOpen(line)
 			fence, lang := m[2], m[3]
 			i++
 			var code []string
@@ -309,7 +320,7 @@ func startsBlock(line string) bool {
 	if indentOf(line) >= 4 {
 		return false
 	}
-	return reFence.MatchString(line) || reHeading.MatchString(line) || reRule.MatchString(line) ||
+	return fenceOpen(line) != nil || reHeading.MatchString(line) || reRule.MatchString(line) ||
 		strings.HasPrefix(strings.TrimLeft(line, " "), ">") || reItem.MatchString(line)
 }
 
@@ -531,6 +542,7 @@ func inlineAt(s string, depth int) string {
 	// none from here is found for none further on either, so each is
 	// looked for to the end once (linear, not quadratic, in many marks).
 	failed := map[string]bool{}
+	noTicks := map[int]bool{} // backtick runs no closing run was found for
 	var b strings.Builder
 	for i := 0; i < len(s); {
 		c := s[i]
@@ -553,7 +565,15 @@ func inlineAt(s string, depth int) string {
 				n++
 			}
 			ticks := s[i : i+n]
-			if end := strings.Index(s[i+n:], ticks); end >= 0 {
+			end := -1
+			if !noTicks[n] {
+				// None found for a run of n means none further on either:
+				// each length is looked for to the end once.
+				if end = strings.Index(s[i+n:], ticks); end < 0 {
+					noTicks[n] = true
+				}
+			}
+			if end >= 0 {
 				code := s[i+n : i+n+end]
 				if len(code) > 2 && code[0] == ' ' && code[len(code)-1] == ' ' {
 					code = code[1 : len(code)-1]
@@ -586,7 +606,9 @@ func inlineAt(s string, depth int) string {
 				continue
 			}
 		case c == '<':
-			if end := strings.IndexByte(s[i:], '>'); end > 0 {
+			// An autolink is short: > is looked for within linkMax only,
+			// so that many < take linear time.
+			if end := strings.IndexByte(s[i:min(len(s), i+linkMax)], '>'); end > 0 {
 				u := s[i+1 : i+end]
 				if !strings.ContainsAny(u, " \n<") && (strings.HasPrefix(u, "http://") || strings.HasPrefix(u, "https://")) {
 					b.WriteString(`<a href="` + html.EscapeString(u) + `">` + html.EscapeString(u) + `</a>`)

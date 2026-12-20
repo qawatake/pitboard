@@ -18,5 +18,11 @@ cp node_modules/mermaid/LICENSE "$dst/LICENSE"
 cp node_modules/mermaid/THIRD_PARTY_NOTICES "$dst/THIRD_PARTY_NOTICES"
 v=$(node -p 'require("./node_modules/mermaid/package.json").version')
 echo "mermaid $v -> internal/web/mermaid/ ($(wc -c <"$dst/mermaid.min.js" | tr -d ' ') bytes)"
-# What the test checks the embedded file against (a hand edit of it fails).
-(cd "$dst" && shasum -a 256 mermaid.min.js) >"$dst/mermaid.min.js.sha256"
+# What the test checks against: the embedded file (a hand edit fails) and
+# the lockfile it was copied from (a lockfile changed without copying
+# again fails, also when only a dependency of mermaid moved: the build
+# holds its own copies of them).
+{
+	(cd "$dst" && shasum -a 256 mermaid.min.js)
+	(cd "$src" && shasum -a 256 package-lock.json)
+} >"$dst/mermaid.min.js.sha256"

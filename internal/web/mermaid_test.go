@@ -10,8 +10,10 @@ import (
 )
 
 // The embedded Mermaid is the version third_party/mermaid's lockfile pins
-// (scripts/update-mermaid.sh was run after the version was raised), and
-// its bytes are what that script copied (no hand edit).
+// (scripts/update-mermaid.sh was run after the version was raised), its
+// bytes are what that script copied (no hand edit), and the lockfile is
+// the one it copied from (a dependency of mermaid raised alone in the
+// lockfile is not taken for a fix of the build).
 func TestMermaidMatchesLockfile(t *testing.T) {
 	b, err := os.ReadFile("../../third_party/mermaid/package-lock.json")
 	if err != nil {
@@ -32,9 +34,17 @@ func TestMermaidMatchesLockfile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	h := sha256.Sum256(js)
-	if got := hex.EncodeToString(h[:]); !strings.HasPrefix(string(sum), got+" ") {
-		t.Fatalf("mermaid.min.js is %s, not what update-mermaid.sh copied (%s): run sh scripts/update-mermaid.sh", got, strings.Fields(string(sum))[0])
+	sums := map[string]string{} // file → its SHA-256 when update-mermaid.sh ran
+	for _, l := range strings.Split(strings.TrimSpace(string(sum)), "\n") {
+		if f := strings.Fields(l); len(f) == 2 {
+			sums[f[1]] = f[0]
+		}
+	}
+	for name, data := range map[string][]byte{"mermaid.min.js": js, "package-lock.json": b} {
+		h := sha256.Sum256(data)
+		if got := hex.EncodeToString(h[:]); got != sums[name] {
+			t.Errorf("%s is %s, not what update-mermaid.sh saw (%q): run sh scripts/update-mermaid.sh (a lockfile changed only under mermaid changes nothing embedded: the build holds its own copies)", name, got, sums[name])
+		}
 	}
 }
 

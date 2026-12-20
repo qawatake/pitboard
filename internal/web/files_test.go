@@ -153,6 +153,14 @@ func TestMarkdownHostile(t *testing.T) {
 		"quotes":   strings.Repeat(">", 1<<20),
 		"lists":    strings.Repeat("- ", 1<<18) + "x",
 		"nested":   strings.Repeat("*_", 1<<16) + "x" + strings.Repeat("_*", 1<<16),
+		"lt":       strings.Repeat("<", 1<<20),
+		"ticks": func() string {
+			var b strings.Builder
+			for n := 1500; n > 0; n-- {
+				b.WriteString(strings.Repeat("`", n) + " ")
+			}
+			return b.String()
+		}(),
 	} {
 		start := time.Now()
 		out := Markdown(src)
@@ -250,5 +258,19 @@ func TestMarkdownTabs(t *testing.T) {
 	}
 	if !strings.Contains(got, "<pre><code>indented\n</code></pre>") {
 		t.Errorf("a tab outside a fence is not an indent:\n%q", got)
+	}
+}
+
+func TestMarkdownEdges(t *testing.T) {
+	for _, c := range []struct{ src, want string }{
+		{"# Using C#", `<h1 id="using-c">`},
+		{"# Using C#", "Using C#</h1>"},
+		{"## Title ##", "Title</h2>"},
+		{"```npm ci``` then run\n\n# After", `<h1 id="after">`},
+		{"```npm ci``` then run", "<p><code>npm ci</code> then run</p>"},
+	} {
+		if got := Markdown(c.src); !strings.Contains(got, c.want) {
+			t.Errorf("Markdown(%q) lacks %q:\n%s", c.src, c.want, got)
+		}
 	}
 }
