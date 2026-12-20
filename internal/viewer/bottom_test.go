@@ -197,6 +197,8 @@ func TestEditorHintsKeepEsc(t *testing.T) {
 	st := testStore(t)
 	a := testApp(t, st)
 	a.in = &input{label: "x"}
+	defer func(p bool) { pickerHere = p }(pickerHere)
+	pickerHere = false
 	for _, c := range []struct {
 		w    int
 		want string
@@ -209,6 +211,37 @@ func TestEditorHintsKeepEsc(t *testing.T) {
 		if s := plainLines(a.editorHints()); s != c.want {
 			t.Errorf("width %d: %q, want %q", c.w, s, c.want)
 		}
+	}
+}
+
+// ctrl+o (the file chooser) is in the hints where the chooser opens, and
+// is the first to go when narrow: the widths where the others go stay.
+func TestEditorHintsPickFile(t *testing.T) {
+	st := testStore(t)
+	a := testApp(t, st)
+	a.in = &input{label: "x"}
+	defer func(p bool) { pickerHere = p }(pickerHere)
+	pickerHere = true
+	for _, c := range []struct {
+		w    int
+		want string
+	}{
+		{73, "      enter 置く  esc やめる  ctrl+j 改行  ctrl+o 添付  ctrl+g エディタ"},
+		{72, "      enter 置く  esc やめる  ctrl+j 改行  ctrl+g エディタ"},
+		{60, "      enter 置く  esc やめる  ctrl+j 改行  ctrl+g エディタ"},
+		{59, "      enter 置く  esc やめる  ctrl+j 改行"},
+		{42, "      enter 置く  esc やめる  ctrl+j"},
+		{37, "      enter 置く  esc やめる"},
+	} {
+		a.t.w = c.w
+		if s := plainLines(a.editorHints()); s != c.want {
+			t.Errorf("width %d: %q, want %q", c.w, s, c.want)
+		}
+	}
+	pickerHere = false
+	a.t.w = 120
+	if s := plainLines(a.editorHints()); strings.Contains(s, "ctrl+o") {
+		t.Errorf("ctrl+o without a file chooser: %q", s)
 	}
 }
 
