@@ -394,7 +394,7 @@ Text (paragraphs, an Item's contents, text in a Section or Fold):
                                   starts a paragraph of its own
     **...** alone on a line       a small heading (a blank line above it)
     two spaces or \ at the end    a line break (the next line is not joined)
-    ` + "`code`" + `, **bold**              inline Markdown
+    ` + "`code`" + `, **bold**              inline Markdown (code in its own color, as Claude Code's)
     <kbd>cmd+2</kbd>              a key to press, bold teal, kept together
     <ok>passed</ok>               good or passed (green)
     <warn>take care</warn>        needs attention (yellow)

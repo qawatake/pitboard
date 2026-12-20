@@ -34,7 +34,7 @@ const (
 
 // The palette (page.Palette) on a terminal: each name's color. A color is
 // used for its name's meaning only, and nothing is colored outside it:
-// code (inline and blocks) is the normal color, the editor's label and
+// code is the normal color (but see codePalette), the editor's label and
 // g's letters and digits are structure, a message is the normal color (a
 // refusal need), format errors bad, a diff's @@ quiet, + move, - bad.
 const (
@@ -53,8 +53,8 @@ var palette = map[string]string{
 }
 
 // codePalette is each code color (page.CodeColors) here, apart from the
-// palette and inside a Code block only: the terminal's own colors, as
-// Claude Code draws its code blocks (so they follow the terminal's light
+// palette, inside a shell Code block and an inline code span only: the
+// terminal's own colors, as Claude Code draws its code (so they follow the terminal's light
 // or dark scheme).
 var codePalette = map[string]string{
 	page.CodeKeyword: "\x1b[34m", // blue (structure is the bright one)
