@@ -153,6 +153,29 @@ func TestCodeLinesShellHeredoc(t *testing.T) {
 	}
 }
 
+// A << in arithmetic is a shift, not a here-document; a tab before the
+// end word counts only after <<-; the end word may be quoted with spaces;
+// after a line ending in a backslash the command goes on before the body.
+func TestCodeLinesShellHeredocEdges(t *testing.T) {
+	for _, c := range []struct{ in, want []string }{
+		{[]string{`echo $((1 << 3))`, `echo 'x'`}, []string{`[builtin:echo] $((1 << 3))`, `[builtin:echo] [string:'x']`}},
+		{[]string{`x=$((a<<b))`, `(( n <<= 1 ))`, `echo 'x'`}, []string{`x=$((a<<b))`, `(( n <<= 1 ))`, `[builtin:echo] [string:'x']`}},
+		{[]string{`cat <<EOF`, "\tEOF", `it's`, `EOF`, `echo 'x'`}, []string{`cat <<EOF`, "\tEOF", `it's`, `EOF`, `[builtin:echo] [string:'x']`}},
+		{[]string{`cat <<'E O F'`, `it's`, `E O F`, `echo 'x'`}, []string{`cat <<[string:'E O F']`, `it's`, `E O F`, `[builtin:echo] [string:'x']`}},
+		{[]string{`cat <<EOF \`, `  | grep -v x`, `it's`, `EOF`, `echo 'x'`}, []string{`cat <<EOF \`, `  | grep [keyword:-v] x`, `it's`, `EOF`, `[builtin:echo] [string:'x']`}},
+	} {
+		got := CodeLines("sh", c.in)
+		for i := range c.in {
+			if joined(got[i]) != c.in[i] {
+				t.Errorf("%q line %d: runs %q are not the line", c.in, i, got[i])
+			}
+			if s := show(got[i]); s != c.want[i] {
+				t.Errorf("%q line %d:\n got %s\nwant %s", c.in, i, s, c.want[i])
+			}
+		}
+	}
+}
+
 // No lang, a diff (colored by DiffColor) and any other language are not
 // colored this way; nor a shell block with nothing to color. The shell's
 // names are taken in any case.

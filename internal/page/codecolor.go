@@ -114,17 +114,18 @@ func shellLines(lines []string) [][]CodeSpan {
 		// docs are the words that end the here-documents begun (<<EOF),
 		// in order: their bodies start on the next line and are drawn
 		// as they are, up to the line holding only the word.
-		docs []string
+		docs, pending []hereDoc // pending: begun on a command line not ended yet
 		// outer holds, for each ( or $( open, the command's state before
 		// it, taken back at its ): the word after $(date) is an argument.
-		outer []struct {
-			cmd   bool
-			first string
-		}
+		outer []opened
 	)
 	for li, line := range lines {
 		if len(docs) > 0 && quote == 0 {
-			if strings.TrimLeft(line, "\t") == docs[0] {
+			end := line
+			if docs[0].dash {
+				end = strings.TrimLeft(line, "\t")
+			}
+			if end == docs[0].word {
 				docs = docs[1:]
 			}
 			if line != "" {
@@ -132,7 +133,6 @@ func shellLines(lines []string) [][]CodeSpan {
 			}
 			continue
 		}
-		var begun []string // here-documents begun on this line
 		rs := []rune(line)
 		// Runs as ranges of rs, made into text once at the end of the line
 		// (adding to a run's text each time would copy it over and over).
@@ -206,10 +206,9 @@ func shellLines(lines []string) [][]CodeSpan {
 				}
 			case r == '(':
 				// A subshell or $(...): a command starts inside it.
-				outer = append(outer, struct {
-					cmd   bool
-					first string
-				}{cmd, first})
+				// (( or $(( is arithmetic: its << is a shift.
+				arith := i > 0 && rs[i-1] == '(' || len(outer) > 0 && outer[len(outer)-1].arith
+				outer = append(outer, opened{cmd, first, arith})
 				add(i, i+1, "")
 				i, wordFrom = i+1, true
 				cmd, first = true, ""
@@ -233,9 +232,10 @@ func shellLines(lines []string) [][]CodeSpan {
 				op := string(rs[i:j])
 				add(i, j, "")
 				i, wordFrom = j, true
-				if (strings.HasSuffix(op, "<<") || strings.HasSuffix(op, "<<-")) && !strings.Contains(op, "<<<") {
+				inArith := len(outer) > 0 && outer[len(outer)-1].arith
+				if strings.Contains(op, "<<") && !strings.Contains(op, "<<<") && !inArith {
 					if w := docWord(rs[j:]); w != "" {
-						begun = append(begun, w)
+						pending = append(pending, hereDoc{w, strings.HasSuffix(op, "-")})
 					}
 				}
 				// A redirection (>, 2>&1, <) leaves the command as it was;
@@ -290,7 +290,9 @@ func shellLines(lines []string) [][]CodeSpan {
 		if quote == 0 && !cont {
 			cmd, first = true, ""
 		}
-		docs = append(docs, begun...)
+		if quote == 0 && !cont {
+			docs, pending = append(docs, pending...), nil // bodies start on the next line
+		}
 		if len(runs) > 0 {
 			spans := make([]CodeSpan, len(runs))
 			for k, r := range runs {
@@ -305,19 +307,52 @@ func shellLines(lines []string) [][]CodeSpan {
 	return out
 }
 
+// opened is a ( or $( open: the command's state before it, and whether
+// it is arithmetic ((( or $(( and what they hold).
+type opened struct {
+	cmd   bool
+	first string
+	arith bool
+}
+
+// hereDoc is a here-document begun: the word that ends it, and whether
+// tabs may come before that word (<<-).
+type hereDoc struct {
+	word string
+	dash bool
+}
+
 // docWord is the word that ends a here-document, read from what follows
 // its << (or <<-): spaces, then the word with its quotes taken off
-// (<<'EOF', <<"EOF", <<\EOF). "" if there is none, or it is <<< (a
-// here-string).
+// (<<'EOF', <<"E O F", <<\EOF). "" if there is none or it cannot start a
+// word that ends one (<< 3 and <<= are shifts).
 func docWord(rs []rune) string {
 	i := 0
 	for i < len(rs) && (rs[i] == ' ' || rs[i] == '\t') {
 		i++
 	}
+	if i >= len(rs) {
+		return ""
+	}
+	if c := rs[i]; !(c == '_' || c == '\'' || c == '"' || c == '\\' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z') {
+		return ""
+	}
 	var b strings.Builder
-	for ; i < len(rs) && !strings.ContainsRune(" \t;&|()<>", rs[i]); i++ {
-		if !strings.ContainsRune(`'"\`, rs[i]) {
-			b.WriteRune(rs[i])
+	var q rune
+	for ; i < len(rs); i++ {
+		c := rs[i]
+		switch {
+		case q != 0 && c == q:
+			q = 0
+		case q != 0:
+			b.WriteRune(c)
+		case c == '\'' || c == '"':
+			q = c
+		case c == '\\':
+		case strings.ContainsRune(" \t;&|()<>", c):
+			return b.String()
+		default:
+			b.WriteRune(c)
 		}
 	}
 	return b.String()
