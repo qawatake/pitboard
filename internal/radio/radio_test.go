@@ -332,7 +332,7 @@ func TestNewBoardRefusedKeepsFirstMessage(t *testing.T) {
 	attempts := 0
 	s := newStation(func(text string) error {
 		attempts++
-		if !strings.Contains(text, "pitboard path") || !strings.HasSuffix(text, "hello") {
+		if !strings.Contains(text, "pitboard path") || !strings.Contains(text, "thought 1: hello") {
 			t.Fatalf("missing instructions or user input: %q", text)
 		}
 		if attempts == 1 {

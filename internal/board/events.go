@@ -23,6 +23,7 @@ import (
 //	thought  text, and id when written on a line
 //	settle   thought, text, by (the AI's note on where a thought went), and
 //	         state: doing / hold / done (none: done). The latest counts.
+//	         rows: the rows the AI wrote for it (see answerRows).
 //	hide     key (what the line says, see report.HideKey), title: the person no
 //	         longer needs to see that line
 //	unhide   key, title: show it again
@@ -64,6 +65,9 @@ type Event struct {
 	State string `json:"state,omitempty"`
 	// Undo is the event an undo takes back.
 	Undo int `json:"undo,omitempty"`
+	// Rows is, on a settle, the rows the AI wrote for the thought (see
+	// answerRows): the viewer shows them as jumps under the note.
+	Rows []string `json:"rows,omitempty"`
 
 	// of is, on an undo told to the AI, the op of the event it takes back
 	// (never written).

@@ -28,6 +28,8 @@ type Typed struct {
 	// has not settled at all (no --doing, --hold or --done since): it seems
 	// to have forgotten them, and the typed line reminds it.
 	Unsettled []int
+	// Thoughts is the thoughts this send brings (written or rewritten).
+	Thoughts []int
 }
 
 // Preview is what 'changes' would deliver if the person sent now. Nothing
@@ -37,6 +39,14 @@ func (s *Store) Preview() Typed {
 	seen := s.Seen()
 	d := deliverable(evs, seen, noCut)
 	t := Typed{Lines: compactAs(d, s.nodes(), s.imagePath, true), Events: numbers(d), NeedsAI: NeedsAI(d)}
+	for _, e := range d {
+		switch {
+		case e.Op == "thought" && !slices.Contains(t.Thoughts, e.N):
+			t.Thoughts = append(t.Thoughts, e.N)
+		case e.Op == "edit" && !slices.Contains(t.Thoughts, e.Thought):
+			t.Thoughts = append(t.Thoughts, e.Thought)
+		}
+	}
 	for _, th := range Replay(evs, seen).Thoughts {
 		if th.SettledState == "" && th.LastN <= seen {
 			t.Unsettled = append(t.Unsettled, th.N)
@@ -137,6 +147,10 @@ func NeedsAI(evs []Event) bool {
 	return false
 }
 
+// TypedReminder ends a typed line that brings thoughts (see TypedLine):
+// the thoughts' numbers, then the board's id.
+const TypedReminder = "(AI: answer on the board as rows (pitboard new or set), then settle thoughts %s with pitboard -s %s settle)"
+
 // TypedHead starts what is typed into the AI's chat: it comes from the
 // board.
 const TypedHead = "[board]"
@@ -145,12 +159,15 @@ const TypedHead = "[board]"
 // its lines on one line, joined by " / ", as are the lines of a thought.
 // Only the person's words and what they answer: a message of several lines
 // reaches the AI as pasted text, which it does not take as the person's own
-// words as surely. How to settle, the AI knows from -h; only
-// when it left thoughts of earlier sends unsettled does a short reminder
-// end the line.
+// words as surely. When it brings thoughts, or the AI left thoughts of
+// earlier sends unsettled, a short reminder ends the line: the answer
+// goes on the board as rows (an AI answering in the chat alone leaves
+// nothing on the board), then the thoughts are settled.
 func TypedLine(st *Store, typed Typed) string {
 	parts := typedParts(typed.Lines)
-	if u := typed.Unsettled; len(u) > 0 {
+	if u := append(slices.Clone(typed.Thoughts), typed.Unsettled...); len(u) > 0 {
+		slices.Sort(u)
+		u = slices.Compact(u)
 		ns := make([]string, 0, min(len(u), openMax)+1)
 		for _, n := range u[:min(len(u), openMax)] {
 			ns = append(ns, strconv.Itoa(n))
@@ -158,7 +175,7 @@ func TypedLine(st *Store, typed Typed) string {
 		if len(u) > openMax {
 			ns = append(ns, "…")
 		}
-		parts = append(parts, fmt.Sprintf("(AI: settle thoughts %s with pitboard -s %s settle)", strings.Join(ns, " "), ShortSession(st)))
+		parts = append(parts, fmt.Sprintf(TypedReminder, strings.Join(ns, " "), ShortSession(st)))
 	}
 	return TypedHead + " " + strings.Join(parts, " / ")
 }

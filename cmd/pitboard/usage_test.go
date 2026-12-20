@@ -1,6 +1,7 @@
 package main
 
 import (
+	"regexp"
 	"strings"
 	"testing"
 
@@ -19,6 +20,9 @@ func TestHelpListsViewerKeys(t *testing.T) {
 		t.Error("u (undo) is a viewer key")
 	}
 }
+
+// oldHook is a hook of older versions (only hook stop is left).
+var oldHook = regexp.MustCompile(`pitboard hook (?:[^s]|s[^t])`)
 
 // -h is what every session reads in full: it stays small, starts with its
 // contents and ends with the topics, each of which 'pitboard help' prints.
@@ -42,7 +46,7 @@ func TestHelpIsThinAndEndsWithTopics(t *testing.T) {
 		}
 		out.Reset()
 		err := run([]string{"help", tp.name}, &out)
-		if err != nil || !strings.HasPrefix(out.String(), "pitboard help "+tp.name+":") || strings.Contains(out.String(), "{typedHead}") || strings.Contains(out.String(), "{deliveredNote}") || strings.Contains(out.String(), "PITBOARD_SEND") || strings.Contains(out.String(), "pitboard hook") {
+		if err != nil || !strings.HasPrefix(out.String(), "pitboard help "+tp.name+":") || strings.Contains(out.String(), "{typedHead}") || strings.Contains(out.String(), "{deliveredNote}") || strings.Contains(out.String(), "PITBOARD_SEND") || oldHook.MatchString(out.String()) {
 			t.Errorf("help %s: %v %q", tp.name, err, out.String())
 		}
 	}

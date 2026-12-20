@@ -6,6 +6,7 @@ import (
 	"github.com/qawatake/pitboard/internal/report"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 )
 
@@ -32,6 +33,13 @@ func (a *app) bottomLines(n int) []string {
 		}
 		if a.lcurShown && a.canGo(a.listCur()) {
 			keys = append(keys, hint{k: "o", d: page.WordGo})
+		}
+		if c := a.listCur(); c != nil && a.lcurShown {
+			if n := len(a.b.Answers(c)); n == 1 {
+				keys = append(keys, hint{k: "1", d: page.WordGoAnswer})
+			} else if n > 1 {
+				keys = append(keys, hint{k: "1-" + strconv.Itoa(n), d: page.WordGoAnswer})
+			}
 		}
 		return a.packKeys(keys, nil, false)
 	}

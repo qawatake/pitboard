@@ -2,6 +2,7 @@ package viewer
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/qawatake/pitboard/internal/board"
@@ -70,6 +71,9 @@ func (a *app) thoughtDetails(t *board.Thought, ind int) []row {
 				rows = append(rows, a.para(ind, a.highlight(plainText(l, ""), 0))...)
 			}
 		}
+		for i, an := range a.b.Answers(t) {
+			rows = append(rows, a.para(ind, append(plainText(strconv.Itoa(i+1)+" ", dim), plainText(page.AnswerArrow+an.Title, cStructure)...))...)
+		}
 	} else {
 		rows = append(rows, a.para(ind, plainText(a.b.ThoughtNote(t), dim))...)
 	}
@@ -118,6 +122,9 @@ func (a *app) aboutLine(t *board.Thought, w int) text {
 			}
 		}
 		out = append(append(out, head...), l...)
+		if as := a.b.Answers(t); len(as) > 0 {
+			out = append(out, plainText("  "+answersBrief(as), cStructure)...)
+		}
 	}
 	return out.trunc(w)
 }
@@ -194,4 +201,14 @@ func (a *app) goToComment(t *board.Thought) {
 // canGo says whether o takes comment t to its line.
 func (a *app) canGo(t *board.Thought) bool {
 	return t != nil && a.b.CommentGoRefusal(t, a.top().showHidden) == ""
+}
+
+// answersBrief is the rows the AI wrote for a comment, on one line: the
+// first one's title, and how many more.
+func answersBrief(as []page.Answer) string {
+	s := page.AnswerArrow + as[0].Title
+	if len(as) > 1 {
+		s += fmt.Sprintf(" ほか %d", len(as)-1)
+	}
+	return s
 }

@@ -396,8 +396,9 @@ func (s *Store) SettleAll(ss []Settlement) error {
 			return fmt.Errorf("no thought %d", x.N)
 		}
 	}
+	recs := s.AIRecords()
 	for _, x := range ss {
-		e := Event{Op: "settle", Thought: x.N, Text: x.Text, By: "ai"}
+		e := Event{Op: "settle", Thought: x.N, Text: x.Text, By: "ai", Rows: answerRows(evs, recs, x.N)}
 		if x.State != "done" {
 			e.State = x.State
 		}

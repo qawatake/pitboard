@@ -93,6 +93,8 @@ Usage:
   pitboard -s SESSION open         list the thoughts still --doing or --hold (nothing if none)
   pitboard -s SESSION wait [--timeout DURATION]
                                    wait for the person's send, then print what 'changes' prints
+  pitboard hook stop               the AI's Stop hook: inside a radio, hold it back once when it
+                                   got comments and wrote no row since (pitboard help send)
   pitboard radio -- COMMAND        run the AI (COMMAND, e.g. claude, codex --no-daemon) inside
                                    pitboard, so that sends on its board are typed into its chat (macOS)
   pitboard -s SESSION link         inside pitboard radio: link this board to it (works in Codex's
@@ -274,7 +276,11 @@ Reading 'changes':
 
 Thoughts:
   (The board calls them comments; commands and their output say thought.)
-  Settle every thought you received, never leave one:
+  Answer a thought on the board, as a row (new, set or ask without -q),
+  not in the chat alone; then settle it. The settle ties to it the rows
+  you wrote since it came (and since your last settle), and the board
+  shows them under its note as jumps: settle each answer apart to keep
+  them apart. Settle every thought you received, never leave one:
     pitboard -s ID settle N TEXT        (e.g. "answered", "not doing it")
   A state goes before TEXT: --done (the default), --doing (working on it)
   or --hold (put off, say why); the latest settle counts. Without a state
@@ -678,9 +684,11 @@ what the person does after it waits for the next send. How you are woken:
      {typedHead} answer to "Push?": ok / thought 12 on impl (Build it): looks good
 
    It is the person's own message: act on it as you would on 'changes'
-   (settle its thoughts as usual). When thoughts sent before are still
-   not settled at all, it ends with a reminder:
-   " / (AI: settle thoughts 12 15 with pitboard -s ID settle)".
+   (answer its thoughts on the board and settle them as usual). When it
+   brings thoughts, or thoughts sent before are still not settled at all,
+   it ends with a reminder:
+   " / (AI: answer on the board as rows (pitboard new or set), then
+   settle thoughts 12 15 with pitboard -s ID settle)".
    It counts as delivered: 'changes' does not give it again, and a
    waiting 'wait' ends printing only:
 
@@ -709,6 +717,16 @@ shows "AI 待機中" at the top right. A second 'wait' on the same session
 ends at once (exit 0, printing "already waiting (pid N)"), leaving it to
 the first. The radio does not type a send of only hide / unhide (nothing
 to wake you for): it goes with the next delivery.
+
+The Stop hook (for the person, optional): inside a radio, 'pitboard hook
+stop' holds the AI back once when it is about to stop after a send that
+brought comments without writing a row since (new, set or ask without
+-q): it tells it to write its answer on the board. The next stop goes
+through. Outside a radio, or on a board not linked to it, it does
+nothing. Claude Code (~/.claude/settings.json) and Codex
+(~/.codex/hooks.json) take the same entry under "hooks":
+
+  "Stop": [{"hooks": [{"type": "command", "command": "pitboard hook stop"}]}]
 `
 
 const browserText = `pitboard help browser: the board in a browser
