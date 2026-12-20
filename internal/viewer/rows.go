@@ -503,7 +503,8 @@ func (a *app) codeRows(pv *view, n *report.Node, ind int) []row {
 	return rs
 }
 
-// code draws a fenced block. Long lines wrap; a diff is colored. right
+// code draws a fenced block. Long lines wrap; a diff is colored, and a
+// shell in the code colors (page.CodeLines). right
 // goes at the end of the first row that is not blank when it fits there
 // beside the code, else on rows of its own under that row: the code is
 // wrapped the same either way.
@@ -515,7 +516,8 @@ func (a *app) code(n *report.Node, ind int, right text) []row {
 	var ps []piece
 	match := a.reportFind != "" && page.MatchesLine(n, a.reportFind)
 	add := func(ind int, t text) { ps = append(ps, piece{ind, t}) }
-	for _, ln := range n.Code {
+	colored := page.CodeLines(n.Lang, n.Code) // nil: no code colors
+	for i, ln := range n.Code {
 		// Tabs as they are drawn (clean: 4 spaces each), so the hang below
 		// is counted in the columns the line takes on screen.
 		ln = strings.ReplaceAll(ln, "\t", "    ")
@@ -537,6 +539,9 @@ func (a *app) code(n *report.Node, ind int, right text) []row {
 		room := a.room(ind, nil)
 		hang := min(codeHang(ln, n.Lang == "diff"), room/2)
 		t := plainText(ln, st)
+		if colored != nil {
+			t = codeText(colored[i])
+		}
 		if match {
 			t = marked(t, 0, page.Hits(ln, a.reportFind))
 		}
@@ -579,6 +584,16 @@ func (a *app) code(n *report.Node, ind int, right text) []row {
 		rows = append(rows, part)
 	}
 	return append(rows, below...)
+}
+
+// codeText is a line of code in its code colors (page.CodeLines), tabs
+// drawn as in code.
+func codeText(spans []page.CodeSpan) text {
+	var t text
+	for _, sp := range spans {
+		t = append(t, plainText(strings.ReplaceAll(sp.Text, "\t", "    "), codePalette[sp.Color])...)
+	}
+	return t
 }
 
 // codeHang is where a code line's own text starts: past its leading

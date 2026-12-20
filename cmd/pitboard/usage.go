@@ -179,7 +179,8 @@ Writing report.md:
     Door      id (required), path or url. One line: its title (a way out
               of the board, to a file or URL).
     Notice    id (required), at="YYYY-MM-DD HH:MM". Top level, 3 at most.
-    Code      lang (optional; "diff" is colored). Raw until </Code>.
+    Code      lang (optional; "sh" and "diff" are colored). Raw until
+              </Code>.
     Look      wraps whole lines of text and Code; tag at their depth.
   id: 1-16 of a-z 0-9 -, unique in the page.
 
@@ -494,8 +495,13 @@ Parts (anything else is an error):
             it are added or removed), look="y" (as on Item; read means
             everything it holds). Holds what a Section holds; may be at
             the top, in a Section or in a Fold. Starts closed.
-  Code      lang (optional; "diff" is colored). Raw until </Code>; the
-            indentation of the <Code> tag is removed from its lines.
+  Code      lang (optional). Raw until </Code>; the indentation of the
+            <Code> tag is removed from its lines. Give commands to
+            run lang="sh" (or bash, zsh, shell): both screens color them
+            as Claude Code does: strings red, comments green, builtin
+            commands cyan, keywords and a command's options blue.
+            "diff" colors + green, - red, @@ faint. No lang, or any other
+            language: plain.
   Look      no attributes. Wraps whole lines of text and Code inside an
             Item, or in a Section, a Fold or the top level: the lines you
             want the person to look at, e.g. what you changed in a line

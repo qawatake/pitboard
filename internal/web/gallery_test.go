@@ -361,6 +361,11 @@ inbox を広げた pitboard を作る。いまは **報告の書き方** を決�
     +  .row.cur > .rowbtn > .gut::before { content: ">"; }
     </Code>
   </Item>
+  <Item id="shcmd" state="done">試し方
+    <Code lang="sh">
+    cd "$dir" && pitboard -s ID set c-plan --add "- 直した所"   # 既にある行を直す
+    </Code>
+  </Item>
 </Section>
 
 <Section title="見せたいもの">
