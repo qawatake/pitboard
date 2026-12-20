@@ -454,6 +454,20 @@ AI が「まずこれを見て」と伝える部品 (書き方と描き方は SP
 - 一覧のページ `/` はボードを 1 行ずつ (題・場所・右上と同じ数)。置き場が見つからないボードは、その文を薄く出す
 - ブラウザのページを変えたら `scripts/check.sh` (vet・test・ギャラリー) が通るまで終わりではない (docs/spec/web-states.md)
 
+### ボードのファイル (files/)
+
+AI が人に見せたい絵・Markdown のメモ・HTML の page (行に収まらないもの) を、ローカル版の artifact として出す (`internal/web/files.go`)。
+
+- 置き場はセッションのディレクトリの `files/` (`report.md` の隣。中にフォルダを作ってよい)。URL は `serve` が出すボードの URL に `files/<名前>` を足したもの (`http://127.0.0.1:7482/s/<id>/files/design.png`)。AI への案内は `pitboard help browser`
+- 返すのは `files/` の中の普通のファイルだけ: 名前に `..`・空の部分・`.` で始まる部分・`\` があれば断る。外を指す link は `os.Root` が断る (中を指す相対の link は通す)。フォルダは一覧を出さない (404)。Host の決まりはほかの要求と同じ (guard)
+- 返し方は拡張子で決める: `.md` `.markdown` は描いた HTML、`.html` `.htm` はそのまま、画像 (png・jpeg・gif・webp・svg)・pdf・動画・テキストはその型で返す。知らない拡張子は `application/octet-stream` の添付 (ページとしては開かない)
+- どのファイルも CSP の `sandbox` を付けて返す (`FileCSP`): ブラウザはサーバーとは別の、名前の無い origin として扱うので、ボードを読むことも変えることもできない。`allow-scripts` だけを付け (HTML の page の script は動く)、`allow-same-origin`・`allow-forms`・`allow-top-navigation` は付けない。外への読み込みと通信も止める (`connect-src 'none'`、ほかの読み込みは `'self'` か `data:`)。止められないのは page が自分で別のサイトへ移ること (`location`・meta refresh) で、そのとき持ち出せるのはその page 自身の中身だけ
+- Markdown は依存を持たない小さな描き手 (`markdown.go`) で描く: 見出し (飛び先の id と `#` のリンク付き)・段落・入れ子のリスト・タスク・引用・GitHub の Alerts (`> [!NOTE]` など 5 種)・コードの塊・表・罫線、行の中のコード・強調・取り消し・リンク・画像、先頭の YAML front matter (畳んで出す)。書かれた HTML は文字のまま出す。リンクは http・https・mailto・相対だけ。ページの題は最初の 1 段目か 2 段目の見出し (無ければファイル名)。1 MiB を超えるものは描かない。深い入れ子 (32 段より下) は文字のまま、閉じない印が多くても時間は長さに比例する (サーバーは全ボードで 1 つなので、1 つのファイルで止めない)
+- コードの塊の色 (`mdcode.go`): シェルはボードと同じ `page.CodeLines`、diff は行ごと、ほかの言語 (go・js/ts・python・rust・ruby・java ほか C 系・sql・json・yaml・toml・lua・make) は文字列・コメント・数・キーワード・組み込みの名前と、yaml・toml・json のキーを塗る小さな字句解析。知らない言語はそのまま。fence の中のタブはそのまま残す (コピーしてもタブのまま)
+- Markdown の page が動かす script は、サーバーが埋め込んだものだけ (`/_md/` から。CSP の `script-src` をその path に絞る: `MarkdownScriptCSP`): コードの塊の「コピー」のボタン (`copy.js`) と、```` ```mermaid ```` の塊を図にする Mermaid (`mermaid.min.js` と `mermaid-init.js`。`securityLevel: "strict"`、配色は明るい・暗いに従う)。どちらも無い page は script を持たない (`MarkdownCSP`)
+- Mermaid は `third_party/mermaid/` の package.json と lockfile が版を固定し、`sh scripts/update-mermaid.sh` がその版の `dist/mermaid.min.js` と license を `internal/web/mermaid/` に写す (npm は `--ignore-scripts`。build はしない)。`TestMermaidMatchesLockfile` が lockfile の版と写したファイルの版・SHA-256 を照らす (CI の `mermaid` workflow も同じテストを走らせる)。版の更新は salver、security update は Dependabot (`.github/dependabot.yml`)
+- サーバーの `/favicon.ico` は `favicon.svg` を返す (icon を名乗らない HTML のファイルのタブにも pitboard の icon が出る)。Markdown の page は `favicon.svg` を名乗る
+
 ## コマンド
 
     pitboard [view]          viewer

@@ -1,3 +1,4 @@
 /pitboard
 /.pitboard/
 /.web-probe-tmp/
+/third_party/mermaid/node_modules/

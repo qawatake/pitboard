@@ -1,0 +1,4 @@
+# A false positive in Mermaid's minified build (embedded, third_party/mermaid):
+# generic-api-key matches a variable of its layout code. Only this line of
+# this file; it moves when the file is updated (scripts/update-mermaid.sh).
+internal/web/mermaid/mermaid.min.js:generic-api-key:634

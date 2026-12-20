@@ -1,0 +1,9 @@
+{
+  "name": "pitboard-mermaid",
+  "private": true,
+  "description": "The Mermaid build pitboard embeds (internal/web/mermaid). Update the version here (or let salver/Dependabot), then run scripts/update-mermaid.sh.",
+  "license": "MIT",
+  "dependencies": {
+    "mermaid": "12.4.1"
+  }
+}
