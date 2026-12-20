@@ -179,8 +179,8 @@ Writing report.md:
     Door      id (required), path or url. One line: its title (a way out
               of the board, to a file or URL).
     Notice    id (required), at="YYYY-MM-DD HH:MM". Top level, 3 at most.
-    Code      lang (optional; "sh" and "diff" are colored). Raw until
-              </Code>.
+    Code      lang (optional; "sh" (bash, zsh, shell) and "diff" are
+              colored). Raw until </Code>.
     Look      wraps whole lines of text and Code; tag at their depth.
   id: 1-16 of a-z 0-9 -, unique in the page.
 

@@ -110,21 +110,33 @@ func shellLines(lines []string) [][]CodeSpan {
 		first    string // the current command's first word
 		colored  bool
 		wordFrom = true // the next rune starts a word
+		// outer holds, for each ( or $( open, the command's state before
+		// it, taken back at its ): the word after $(date) is an argument.
+		outer []struct {
+			cmd   bool
+			first string
+		}
 	)
 	for li, line := range lines {
-		var spans []CodeSpan
-		add := func(s, color string) {
-			if s == "" {
+		rs := []rune(line)
+		// Runs as ranges of rs, made into text once at the end of the line
+		// (adding to a run's text each time would copy it over and over).
+		type run struct {
+			from, to int
+			color    string
+		}
+		var runs []run
+		add := func(from, to int, color string) {
+			if from >= to {
 				return
 			}
 			colored = colored || color != ""
-			if n := len(spans); n > 0 && spans[n-1].Color == color {
-				spans[n-1].Text += s
+			if n := len(runs); n > 0 && runs[n-1].color == color && runs[n-1].to == from {
+				runs[n-1].to = to
 				return
 			}
-			spans = append(spans, CodeSpan{Text: s, Color: color})
+			runs = append(runs, run{from, to, color})
 		}
-		rs := []rune(line)
 		i := 0
 		cont := false // the line ends in a backslash: the command goes on
 		if quote == 0 {
@@ -145,48 +157,64 @@ func shellLines(lines []string) [][]CodeSpan {
 					j++ // the closing quote
 					quote = 0
 				}
-				add(string(rs[i:j]), CodeString)
+				add(i, j, CodeString)
 				i = j
 			case r == ' ' || r == '\t':
 				j := i
 				for j < len(rs) && (rs[j] == ' ' || rs[j] == '\t') {
 					j++
 				}
-				add(string(rs[i:j]), "")
+				add(i, j, "")
 				i, wordFrom = j, true
 			case r == '#' && wordFrom:
-				add(string(rs[i:]), CodeComment)
+				add(i, len(rs), CodeComment)
 				i = len(rs)
 			case r == '\'' || r == '"':
 				quote = r
-				ansiC = r == '\'' && i > 0 && rs[i-1] == '$'
+				ansiC = r == '\'' && i > 0 && rs[i-1] == '$' && (i < 2 || rs[i-2] != '\\')
 				if wordFrom {
 					cmd, wordFrom = false, false
 				}
-				add(string(r), CodeString)
+				add(i, i+1, CodeString)
 				i++
 			case r == '\\':
 				if i+1 >= len(rs) {
 					cont = true
-					add(`\`, "")
+					add(i, i+1, "")
 					i++
 					continue
 				}
-				add(string(rs[i:i+2]), "")
+				add(i, i+2, "")
 				i += 2
 				if wordFrom {
 					cmd, wordFrom = false, false
 				}
-			case strings.ContainsRune(";&|()<>", r):
+			case r == '(':
+				// A subshell or $(...): a command starts inside it.
+				outer = append(outer, struct {
+					cmd   bool
+					first string
+				}{cmd, first})
+				add(i, i+1, "")
+				i, wordFrom = i+1, true
+				cmd, first = true, ""
+			case r == ')':
+				add(i, i+1, "")
+				i, wordFrom = i+1, true
+				if n := len(outer); n > 0 {
+					cmd, first = outer[n-1].cmd, outer[n-1].first
+					outer = outer[:n-1]
+				}
+			case strings.ContainsRune(";&|<>", r):
 				j := i
-				for j < len(rs) && strings.ContainsRune(";&|()<>", rs[j]) {
+				for j < len(rs) && strings.ContainsRune(";&|<>", rs[j]) {
 					j++
 				}
 				op := string(rs[i:j])
-				add(op, "")
+				add(i, j, "")
 				i, wordFrom = j, true
 				// A redirection (>, 2>&1, <) leaves the command as it was;
-				// ; & | && || ( start a new one.
+				// ; & | && || start a new one.
 				if !strings.ContainsAny(op, "<>") {
 					cmd, first = true, ""
 				}
@@ -195,49 +223,55 @@ func shellLines(lines []string) [][]CodeSpan {
 				for j < len(rs) && !strings.ContainsRune(" \t'\"\\;&|()<>", rs[j]) {
 					j++
 				}
-				w := string(rs[i:j])
+				w, from := string(rs[i:j]), i
 				i = j
 				if !wordFrom {
-					add(w, "") // the rest of a word begun by a quote
+					add(from, j, "") // the rest of a word begun by a quote
 					continue
 				}
 				wordFrom = false
 				switch {
 				case cmd && shellKeywords[w]:
-					add(w, CodeKeyword)
+					add(from, j, CodeKeyword)
 					cmd = shellCommandNext[w]
 					test = test || w == "[["
 					if w == "for" || w == "case" || w == "select" {
 						first = w
 					}
 				case cmd && shellBuiltins[w]:
-					add(w, CodeBuiltin)
+					add(from, j, CodeBuiltin)
 					cmd, first = false, w
 				case cmd && isAssignment(w):
-					add(w, "") // VAR=x cmd: the command comes after
+					add(from, j, "") // VAR=x cmd: the command comes after
 				case cmd && isOption(w): // [[ -f x ]]
-					add(w, CodeKeyword)
+					add(from, j, CodeKeyword)
 					cmd = false
 				case cmd:
-					add(w, "")
+					add(from, j, "")
 					cmd, first = false, w
 				case w == "]]" && test: // closes [[
 					test = false
-					add(w, CodeKeyword)
+					add(from, j, CodeKeyword)
 				case w == "in" && (first == "for" || first == "case" || first == "select"):
-					add(w, CodeKeyword)
+					add(from, j, CodeKeyword)
 					first = ""
 				case isOption(w):
-					add(w, CodeKeyword)
+					add(from, j, CodeKeyword)
 				default:
-					add(w, "")
+					add(from, j, "")
 				}
 			}
 		}
 		if quote == 0 && !cont {
 			cmd, first = true, ""
 		}
-		out[li] = spans
+		if len(runs) > 0 {
+			spans := make([]CodeSpan, len(runs))
+			for k, r := range runs {
+				spans[k] = CodeSpan{Text: string(rs[r.from:r.to]), Color: r.color}
+			}
+			out[li] = spans
+		}
 	}
 	if !colored {
 		return nil

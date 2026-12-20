@@ -48,6 +48,14 @@ func TestCodeLinesShell(t *testing.T) {
 		{`echo $'a\'b' c`, `[builtin:echo] $[string:'a\'b'] c`},
 		{`echo 'a\' b`, `[builtin:echo] [string:'a\'] b`},
 		{`echo } ]]`, `[builtin:echo] } ]]`},
+		// After $(...) the command goes on: set and done are arguments.
+		{`pitboard -s $(cat id) set c-plan`, `pitboard [keyword:-s] $(cat id) set c-plan`},
+		{`echo $(date) done`, `[builtin:echo] $(date) done`},
+		{`x=$(pwd) cd "$x"`, `x=$([builtin:pwd]) [builtin:cd] [string:"$x"]`},
+		{`(cd x && make) && echo ok`, `([builtin:cd] x && make) && [builtin:echo] ok`},
+		{`echo $(( 1 + 2 )) set`, `[builtin:echo] $(( 1 + 2 )) set`},
+		// An escaped $ does not make the quote $'...'.
+		{`echo \$'a\' b`, `[builtin:echo] \$[string:'a\'] b`},
 	} {
 		got := CodeLines("sh", []string{c.in})
 		if got == nil {
@@ -143,6 +151,14 @@ func TestCodeLinesCached(t *testing.T) {
 
 // A large block is worked out in one pass (no backtracking): far under a
 // frame's time even the first time.
+// A very long line is worked out in time linear in its length.
+func BenchmarkCodeLinesLongLine(b *testing.B) {
+	line := strings.Repeat("abc ", 60000)
+	for b.Loop() {
+		shellLines([]string{line})
+	}
+}
+
 func BenchmarkCodeLinesLarge(b *testing.B) {
 	lines := make([]string, 3000)
 	for i := range lines {
