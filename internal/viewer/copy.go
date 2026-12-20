@@ -21,16 +21,30 @@ import (
 // no piece has, leaves).
 
 // clipboardWrite puts text on the system clipboard (tests replace it):
-// pbcopy on macOS; elsewhere wl-copy or xclip when there is one (none: nil,
-// OSC 52 is all there is).
+// pbcopy on macOS; elsewhere wl-copy under Wayland, xclip under X11, when
+// there is one (none: nil, OSC 52 is all there is).
 var clipboardWrite = func(ctx context.Context, text string) error {
-	var cmds [][]string
-	switch runtime.GOOS {
-	case "darwin":
-		cmds = [][]string{{"pbcopy"}}
-	default:
-		cmds = [][]string{{"wl-copy"}, {"xclip", "-selection", "clipboard", "-i"}}
+	return runFirst(ctx, clipCommands(runtime.GOOS, os.Getenv), text)
+}
+
+// clipCommands are the commands that may set the clipboard on goos, in the
+// order to try them: wl-copy needs a Wayland display, xclip an X one (an
+// X11 desktop may have wl-copy installed, which then fails).
+func clipCommands(goos string, getenv func(string) string) [][]string {
+	if goos == "darwin" {
+		return [][]string{{"pbcopy"}}
 	}
+	var cmds [][]string
+	if getenv("WAYLAND_DISPLAY") != "" {
+		cmds = append(cmds, []string{"wl-copy"})
+	}
+	if getenv("DISPLAY") != "" {
+		cmds = append(cmds, []string{"xclip", "-selection", "clipboard", "-i"})
+	}
+	return cmds
+}
+
+func runFirst(ctx context.Context, cmds [][]string, text string) error {
 	for _, c := range cmds {
 		if _, err := exec.LookPath(c[0]); err != nil {
 			continue
@@ -49,6 +63,9 @@ func runClip(ctx context.Context, c []string, text string) error {
 	cmd := exec.CommandContext(ctx, c[0], c[1:]...)
 	cmd.Stdin = strings.NewReader(text)
 	cmd.WaitDelay = 500 * time.Millisecond
+	// pbcopy reads its stdin in the locale's encoding: without a UTF-8
+	// one (tmux from launchd, ssh with no LANG) Japanese would be garbled.
+	cmd.Env = append(os.Environ(), "LC_CTYPE=UTF-8")
 	return cmd.Run()
 }
 

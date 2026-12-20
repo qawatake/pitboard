@@ -175,6 +175,9 @@ pre.code .c-comment { color: var(--code-comment); }
   vertical-align: bottom; white-space: nowrap; font-weight: 700;
 }
 :is(.section, .para.head, .row:is(.done,.hidden,.heading) > .rowbtn > .title) :is(.inline-key,.inline-mark) { color: inherit; }
+/* Code in a done or hidden row's title is as quiet as the title (the
+   terminal dims it there too). */
+.row:is(.done,.hidden) > .rowbtn > .title code.icode { color: inherit; }
 .optkey { color: var(--yours); font-weight: 700; }
 .err { color: var(--bad); }
 .msg { color: var(--quiet); margin: 1.5rem 0; }

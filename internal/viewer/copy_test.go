@@ -221,3 +221,29 @@ func TestCopyParagraphPicks(t *testing.T) {
 		t.Errorf("copied %q", *got)
 	}
 }
+
+// The clipboard command follows the display: wl-copy only under Wayland,
+// xclip only under X11 (an X11 desktop with wl-copy installed copies with
+// xclip), pbcopy on macOS, none without a display (OSC 52 only).
+func TestClipCommands(t *testing.T) {
+	env := func(m map[string]string) func(string) string { return func(k string) string { return m[k] } }
+	for _, c := range []struct {
+		goos string
+		env  map[string]string
+		want string
+	}{
+		{"darwin", nil, "pbcopy"},
+		{"linux", map[string]string{"WAYLAND_DISPLAY": "wayland-0", "DISPLAY": ":0"}, "wl-copy xclip"},
+		{"linux", map[string]string{"DISPLAY": ":0"}, "xclip"},
+		{"linux", map[string]string{"WAYLAND_DISPLAY": "wayland-0"}, "wl-copy"},
+		{"linux", nil, ""},
+	} {
+		var got []string
+		for _, cmd := range clipCommands(c.goos, env(c.env)) {
+			got = append(got, cmd[0])
+		}
+		if g := strings.Join(got, " "); g != c.want {
+			t.Errorf("%s %v: %q, want %q", c.goos, c.env, g, c.want)
+		}
+	}
+}

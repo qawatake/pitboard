@@ -32,7 +32,7 @@ func plainText(s, st string) text {
 }
 
 // inline renders inline Markdown (page.Spans): code spans (no backticks,
-// the normal color), links (title only) and **bold** (no asterisks).
+// the inline code color), links (title only) and **bold** (no asterisks).
 func inline(s, base string) text {
 	var t text
 	for _, sp := range page.Spans(s) {
