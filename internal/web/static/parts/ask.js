@@ -31,7 +31,7 @@ export const variants = [
   { name: 'answered, closed (key and head)', pick: 'unit' },
   { name: 'answered, open (● hangs)', pick: 'unit', open: true },
   { name: 'not answered, closed; waiting ●', pick: 'where' },
-  { name: 'answered with key y (y / n are option keys)', pick: 'merge' },
+  { name: 'answered with an option key', pick: 'merge' },
   { name: 'not answered, open; long option', pick: 'where', open: true },
   { name: 'long unbroken option', fixture: 'long', pick: 'lask', open: true },
   { name: 'hidden (H)', fixture: 'hidden', pick: 'h3' },

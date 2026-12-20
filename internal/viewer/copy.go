@@ -65,7 +65,14 @@ func runClip(ctx context.Context, c []string, text string) error {
 	cmd.WaitDelay = 500 * time.Millisecond
 	// pbcopy reads its stdin in the locale's encoding: without a UTF-8
 	// one (tmux from launchd, ssh with no LANG) Japanese would be garbled.
-	cmd.Env = append(os.Environ(), "LC_CTYPE=UTF-8")
+	// LC_ALL would win over LC_CTYPE, so it goes.
+	env := []string{"LC_CTYPE=UTF-8"}
+	for _, e := range os.Environ() {
+		if !strings.HasPrefix(e, "LC_ALL=") && !strings.HasPrefix(e, "LC_CTYPE=") {
+			env = append(env, e)
+		}
+	}
+	cmd.Env = env
 	return cmd.Run()
 }
 
@@ -89,20 +96,25 @@ func (a *app) startCopy(pv *view) {
 	case 1:
 		a.copyText(cs[0].Text)
 	default:
-		a.copying = cs
-		a.copySpans, a.copyBlocks = map[*report.Node][]string{}, map[*report.Node]string{}
-		for _, c := range cs {
-			if c.Span < 0 {
-				a.copyBlocks[c.Node] = c.Letter
-				continue
-			}
-			ls := a.copySpans[c.Node]
-			for len(ls) <= c.Span {
-				ls = append(ls, "")
-			}
-			ls[c.Span] = c.Letter
-			a.copySpans[c.Node] = ls
+		a.setCopying(cs)
+	}
+}
+
+// setCopying waits for a letter for cs, each drawn where its piece is.
+func (a *app) setCopying(cs []page.Code) {
+	a.copying = cs
+	a.copySpans, a.copyBlocks = map[*report.Node][]string{}, map[*report.Node]string{}
+	for _, c := range cs {
+		if c.Span < 0 {
+			a.copyBlocks[c.Node] = c.Letter
+			continue
 		}
+		ls := a.copySpans[c.Node]
+		for len(ls) <= c.Span {
+			ls = append(ls, "")
+		}
+		ls[c.Span] = c.Letter
+		a.copySpans[c.Node] = ls
 	}
 }
 

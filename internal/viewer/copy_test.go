@@ -247,3 +247,34 @@ func TestClipCommands(t *testing.T) {
 		}
 	}
 }
+
+// A rewrite that leaves the report as it was (a set to the same value)
+// keeps y waiting, and its letters stay on the rows: Load keeps the nodes
+// the letters are drawn by.
+func TestCopyLettersSurviveSameRewrite(t *testing.T) {
+	st := testStore(t)
+	os.WriteFile(st.ReportPath(), []byte(copySrc), 0o644)
+	a := testApp(t, st)
+	a.render()
+	pv := a.top()
+	pv.cur = "many"
+	a.handle(key{r: 'y'})
+	if len(a.copying) != 2 {
+		t.Fatalf("%d pieces", len(a.copying))
+	}
+	later := time.Now().Add(2 * time.Second)
+	os.Chtimes(st.ReportPath(), later, later)
+	a.tickReload()
+	if a.copying == nil {
+		t.Fatal("the same report left y")
+	}
+	// The letters are drawn by node: the line's node still has them (the
+	// rows may be drawn again at any time, on a resize say).
+	if n := a.top().nodeAt(a.top().cur); len(a.copySpans[n]) != 2 {
+		t.Errorf("the line's new node has letters %q", a.copySpans[n])
+	}
+	ls, _ := screen(t, a)
+	if i := rowOf(ls, "のどちらか"); i < 0 || !strings.Contains(ls[i], "amake と bmake i") {
+		t.Errorf("the letters are gone after the rewrite:\n%s", plainLines(ls))
+	}
+}
