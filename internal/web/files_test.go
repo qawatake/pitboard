@@ -1,6 +1,7 @@
 package web
 
 import (
+	"fmt"
 	"io"
 	"net/http"
 	"os"
@@ -125,7 +126,7 @@ func TestFilesStayInside(t *testing.T) {
 
 func TestMarkdown(t *testing.T) {
 	for _, c := range []struct{ src, want string }{
-		{"## H", "<h2 id=\"h\"><a class=\"anchor\" href=\"#h\" aria-label=\"この見出しへのリンク\">#</a>H</h2>\n"},
+		{"## H", "<h2 id=\"h\"><a class=\"anchor\" href=\"#h\" aria-label=\"この見出しへのリンク\">##</a>H</h2>\n"},
 		{"a\nb", "<p>a\nb</p>\n"},
 		{"- a\n  - b\n- c", "<ul>\n<li>a\n<ul>\n<li>b\n</li>\n</ul>\n</li>\n<li>c\n</li>\n</ul>\n"},
 		{"1. a\n2. b", "<ol>\n<li>a\n</li>\n<li>b\n</li>\n</ol>\n"},
@@ -232,6 +233,69 @@ func TestFilesFavicon(t *testing.T) {
 	resp, body := f.getFile("/favicon.ico", nil)
 	if resp.StatusCode != 200 || resp.Header.Get("Content-Type") != "image/svg+xml" || !strings.Contains(body, "<svg") {
 		t.Errorf("/favicon.ico: %d %s", resp.StatusCode, resp.Header.Get("Content-Type"))
+	}
+}
+
+// Each heading starts with a link to itself showing its level as #s
+// (h1 "#" ... h6 "######"); the heading's text, id and the page title
+// are as without the marker.
+func TestMarkdownHeadingMarker(t *testing.T) {
+	h := func(n int, id, text string) string {
+		return fmt.Sprintf(`<h%d id="%s"><a class="anchor" href="#%s" aria-label="この見出しへのリンク">%s</a>%s</h%d>`, n, id, id, strings.Repeat("#", n), text, n)
+	}
+	for n := 1; n <= 6; n++ {
+		src := strings.Repeat("#", n) + " A"
+		if got, want := Markdown(src), h(n, "a", "A")+"\n"; got != want {
+			t.Errorf("Markdown(%q)\n got %q\nwant %q", src, got, want)
+		}
+	}
+	for _, c := range []struct{ src, want string }{
+		{"####### A", "<p>####### A</p>\n"},
+		{"#A", "<p>#A</p>\n"},
+		{"\\# A", "<p># A</p>\n"},
+		{"##", h(2, "", "") + "\n"},
+		{"## foo ##", h(2, "foo", "foo") + "\n"},
+		{"## foo ###   ", h(2, "foo", "foo") + "\n"},
+		{"## foo#", h(2, "foo", "foo#") + "\n"},
+		{"## C# tips", h(2, "c-tips", "C# tips") + "\n"},
+		{"   ### indented", h(3, "indented", "indented") + "\n"},
+		{"    ### code", "<pre><code>### code\n</code></pre>\n"},
+		{"## **Bold** `code` [link](https://x.test) ~~s~~", h(2, "bold-code-linkhttpsxtest-s", `<strong>Bold</strong> <code>code</code> <a href="https://x.test">link</a> <del>s</del>`) + "\n"},
+		{"# Dup\n# Dup\n## Dup", h(1, "dup", "Dup") + "\n" + h(1, "dup-1", "Dup") + "\n" + h(2, "dup-2", "Dup") + "\n"},
+		{"- item\n\n  ## In list", "<ul>\n<li><p>item</p>\n" + h(2, "in-list", "In list") + "\n</li>\n</ul>\n"},
+		{"> ## In quote", "<blockquote>\n" + h(2, "in-quote", "In quote") + "\n</blockquote>\n"},
+		{"> [!NOTE]\n> ### In alert", "<div class=\"alert alert-note\"><p class=\"alert-title\">Note</p>\n" + h(3, "in-alert", "In alert") + "\n</div>\n"},
+		{"```\n# not a heading\n```", "<pre><code># not a heading\n</code></pre>\n"},
+		{"Foo\n===", "<p>Foo\n===</p>\n"},
+		{"Bar\n---", "<p>Bar</p>\n<hr>\n"},
+		{"## <script>x</script>", h(2, "scriptxscript", "&lt;script&gt;x&lt;/script&gt;") + "\n"},
+	} {
+		if got := Markdown(c.src); got != c.want {
+			t.Errorf("Markdown(%q)\n got %q\nwant %q", c.src, got, c.want)
+		}
+	}
+	for _, c := range []struct{ src, want string }{
+		{"# Using C#", "<title>Using C#</title>"},
+		{"###### deep", "<title>n.md</title>"},
+	} {
+		if page, _ := MarkdownPage("n.md", c.src); !strings.Contains(page, c.want) {
+			t.Errorf("%q: no %s", c.src, c.want)
+		}
+	}
+	// Always visible and inline (not in the left gutter), muted until the
+	// heading is hovered or the link focused, and left out of a copy.
+	for _, want := range []string{
+		"a.anchor{margin-right:.4em;color:var(--muted);text-decoration:none;font-weight:400;user-select:none;",
+		"h6:hover a.anchor,a.anchor:focus{color:var(--fg)}",
+	} {
+		if !strings.Contains(markdownCSS, want) {
+			t.Errorf("markdownCSS lacks %q", want)
+		}
+	}
+	for _, bad := range []string{"position:absolute", "opacity:0"} {
+		if i := strings.Index(markdownCSS, "a.anchor{"); strings.Contains(markdownCSS[i:i+strings.Index(markdownCSS[i:], "}")], bad) {
+			t.Errorf("a.anchor has %s", bad)
+		}
 	}
 }
 
