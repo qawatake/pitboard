@@ -292,8 +292,13 @@ func TestMarkdownHeadingMarker(t *testing.T) {
 			t.Errorf("markdownCSS lacks %q", want)
 		}
 	}
+	_, rule, ok := strings.Cut(markdownCSS, "a.anchor{")
+	rule, _, closed := strings.Cut(rule, "}")
+	if !ok || !closed {
+		t.Fatalf("markdownCSS has no a.anchor{...} rule")
+	}
 	for _, bad := range []string{"position:absolute", "opacity:0"} {
-		if i := strings.Index(markdownCSS, "a.anchor{"); strings.Contains(markdownCSS[i:i+strings.Index(markdownCSS[i:], "}")], bad) {
+		if strings.Contains(rule, bad) {
 			t.Errorf("a.anchor has %s", bad)
 		}
 	}
