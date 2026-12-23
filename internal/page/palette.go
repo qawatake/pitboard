@@ -12,7 +12,7 @@ import (
 // its meaning. Everything else is the normal text color (ColorNormal, no
 // name of its own on either screen), and hierarchy is spacing and weight.
 const (
-	ColorNormal    = ""          // the normal text color: no meaning (あなたの番, a message, code)
+	ColorNormal    = ""          // the normal text color: no meaning (あなたの番, a message)
 	ColorNeed      = "need"      // yellow: needs the person (waiting ●, 反応待ち, 未送信, a refusal)
 	ColorMove      = "move"      // green: moving (作業中, 対応中), the unread ●, an added diff line
 	ColorQuiet     = "quiet"     // faint: done, waiting on the AI, secondary notes, a diff's @@

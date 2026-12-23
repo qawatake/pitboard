@@ -287,6 +287,7 @@
            "\tfmt.Println(\"hi\")",
            "}"
           ],
+          "CodeBase": "plain",
           "Codes": [
            {
             "Key": "many/c1:func main() {\n\tfmt.Println(\"hi\")\n}",
@@ -3938,6 +3939,7 @@
         "Code": [
          "go test ./..."
         ],
+        "CodeBase": "plain",
         "Codes": [
          {
           "Key": "c1:go test ./...",
@@ -13053,6 +13055,7 @@
           "Code": [
            "const veryLongLine = \"a code line that is much longer than the box it sits in, and scrolls inside its own box only, never clipped\";"
           ],
+          "CodeBase": "plain",
           "Links": [
            {
             "Text": "https://example.com/a/very/long/path/that/has/no/spaces/at/all/and/keeps/going/for/a/while/until/it/overflows/the/box",

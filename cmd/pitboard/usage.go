@@ -180,7 +180,7 @@ Writing report.md:
               of the board, to a file or URL).
     Notice    id (required), at="YYYY-MM-DD HH:MM". Top level, 3 at most.
     Code      lang (optional; "sh" (bash, zsh, shell) and "diff" are
-              colored). Raw until </Code>.
+              colored by part). Raw until </Code>.
     Look      wraps whole lines of text and Code; tag at their depth.
   id: 1-16 of a-z 0-9 -, unique in the page.
 
@@ -501,7 +501,7 @@ Parts (anything else is an error):
             as Claude Code does: strings red, comments green, builtin
             commands cyan, keywords and a command's options blue.
             "diff" colors + green, - red, @@ faint. No lang, or any other
-            language: plain.
+            language: all in one color, a pale purple.
   Look      no attributes. Wraps whole lines of text and Code inside an
             Item, or in a Section, a Fold or the top level: the lines you
             want the person to look at, e.g. what you changed in a line
