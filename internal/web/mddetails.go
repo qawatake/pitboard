@@ -1,6 +1,7 @@
 package web
 
 import (
+	"html"
 	"regexp"
 	"strings"
 )
@@ -8,31 +9,19 @@ import (
 // <details> and <summary>, the only HTML a Markdown file may use: a block
 // that opens and closes. The tags written out are always our own: of what
 // the file's tag says only "open" is kept, so no other attribute (onclick,
-// style) gets through. A <details> with no </details> stays text.
+// style) gets through. A tag with no partner stays text.
 
 const tagAttrs = `(?:\s+[a-zA-Z][a-zA-Z0-9_-]*(?:=(?:"[^"]*"|'[^']*'|[^\s"'<>=` + "`" + `]+))?)*\s*>`
 
 var (
+	reDetailsAny   = regexp.MustCompile(`(?i)</?details[\s>]`)
 	reDetailsOpen  = regexp.MustCompile(`^<(?i:details)` + tagAttrs)
 	reDetailsClose = regexp.MustCompile(`^</(?i:details)\s*>`)
 	reSummaryOpen  = regexp.MustCompile(`^<(?i:summary)` + tagAttrs)
-	reSummaryClose = regexp.MustCompile(`</(?i:summary)\s*>`)
-	reAttr         = regexp.MustCompile(`\s([a-zA-Z][a-zA-Z0-9_-]*)(?:=(?:"[^"]*"|'[^']*'|[^\s"'<>=` + "`" + `]+))?`)
-	// reContainers is the marks of the quotes and lists a line is in.
-	reContainers = regexp.MustCompile(`^(?: *(?:>|[-*+] |\d{1,9}[.)] ))* *`)
+	// reSummaryEnd is a summary's end, or a tag that shows it has none.
+	reSummaryEnd = regexp.MustCompile(`(?i)</summary\s*>|</?details[\s>]`)
+	reAttr       = regexp.MustCompile(`\s([a-zA-Z][a-zA-Z0-9_-]*)(?:=(?:"[^"]*"|'[^']*'|[^\s"'<>=` + "`" + `]+))?`)
 )
-
-// closeMax is the longest </details> looked for at the end of a line.
-const closeMax = 32
-
-// mdPos is a place in lines: a line, and a byte in it.
-type mdPos struct{ line, col int }
-
-// mdSpan is a closing tag: where it starts, and where it ends in its line.
-type mdSpan struct {
-	mdPos
-	end int
-}
 
 // tagAt is the length of the tag re finds at the start of s (0: none). A
 // tag is short: only linkMax of s is read, so many tags take linear time.
@@ -43,147 +32,217 @@ func tagAt(re *regexp.Regexp, s string) int {
 	return len(re.FindString(s[:min(len(s), linkMax)]))
 }
 
-// opensDetails says whether line starts with a <details> tag.
-func opensDetails(line string) bool {
-	return indentOf(line) < 4 && tagAt(reDetailsOpen, line[indentOf(line):]) > 0
+// mdPos is a place in lines: a line, and a byte in it.
+type mdPos struct{ line, col int }
+
+// folds is the lines of one level of blocks (a file's, a quote's, a list
+// item's) and the <details> tags among them. A tag is read where a block
+// may start, a </details> also inside a paragraph.
+type folds struct {
+	src []string
+	// lines is src, each line without what was read of it as tags.
+	lines []string
+	// text is the tags that are text, as they have no partner.
+	text map[mdPos]bool
+	// alone is the tags found to have none while reading with text.
+	alone map[mdPos]bool
+	open  []openFold
+	any   bool // there may be a tag at all
 }
 
-// detailsPairs finds the </details> of each <details> in lines, in one
-// pass. A <details> counts at the start of a line (or right after another
-// such tag), a </details> at the start or the end of one, both also in a
-// quote or a list; neither counts in a fenced code block.
-func detailsPairs(lines []string) map[mdPos]mdSpan {
-	var open []mdPos
-	pairs := map[mdPos]mdSpan{}
-	shut := func(line, col, end int) {
-		if n := len(open); n > 0 {
-			pairs[open[n-1]] = mdSpan{mdPos{line, col}, end}
-			open = open[:n-1]
-		}
-	}
-	fence := ""
-	for i, l := range lines {
-		if fence != "" {
-			t := strings.TrimLeft(l, " >")
-			if strings.HasPrefix(t, fence) && strings.Trim(t, fence[:1]+" ") == "" {
-				fence = ""
-			}
-			continue
-		}
-		if !strings.ContainsAny(l, "<`~") {
-			continue
-		}
-		at := len(reContainers.FindString(l))
-		if m := fenceOpen(l[at:]); m != nil {
-			fence = m[2]
-			continue
-		}
-		for at < len(l) {
-			if n := tagAt(reDetailsOpen, l[at:]); n > 0 {
-				open = append(open, mdPos{i, at})
-				at += n
-			} else if n := tagAt(reDetailsClose, l[at:]); n > 0 {
-				shut(i, at, at+n)
-				at += n
-			} else {
-				break
-			}
-			at += indentOf(l[at:])
-		}
-		// The closing tags the rest of the line ends with, the first first.
-		var ends []mdSpan
-		for stop := len(l); stop > at; {
-			// Only the last tag's worth of the line is read each time.
-			t := strings.TrimRight(l[at:stop], " ")
-			from := strings.LastIndexByte(t[max(0, len(t)-closeMax):], '<')
-			if from < 0 {
-				break
-			}
-			from += max(0, len(t)-closeMax)
-			if n := tagAt(reDetailsClose, t[from:]); n == 0 || from+n != len(t) {
-				break
-			}
-			ends = append(ends, mdSpan{mdPos{i, at + from}, at + len(t)})
-			stop = at + from
-		}
-		for k := len(ends) - 1; k >= 0; k-- {
-			shut(i, ends[k].col, ends[k].end)
-		}
-	}
-	return pairs
+type openFold struct {
+	mdPos
+	deep bool // past maxDepth: text
 }
 
-// renderDetails renders the <details> at the start of lines[i], closed at
-// pairs, and says at which line what follows it starts.
-func renderDetails(b *mdOut, lines []string, i int, pairs map[mdPos]mdSpan, depth int) int {
-	at := mdPos{i, indentOf(lines[i])}
-	for {
-		end := pairs[at]
-		first := lines[at.line]
-		n := tagAt(reDetailsOpen, first[at.col:])
-		attr := ""
-		for _, m := range reAttr.FindAllStringSubmatch(first[at.col:at.col+n], -1) {
-			if strings.EqualFold(m[1], "open") {
-				attr = " open"
-			}
+// foldPasses is how often a level is read to find its tags without a
+// partner: one that turns into text may change what the lines after it are.
+const foldPasses = 3
+
+// findFolds reads lines, depth deep, for their folds.
+func findFolds(lines []string, depth int) *folds {
+	f := &folds{src: lines, lines: lines, text: map[mdPos]bool{}}
+	for _, l := range lines {
+		if reDetailsAny.MatchString(l) {
+			f.any = true
+			break
 		}
-		var body []string
-		if at.line == end.line {
-			body = []string{first[at.col+n : end.col]}
-		} else {
-			body = append(body, first[at.col+n:])
-			body = append(body, lines[at.line+1:end.line]...)
-			body = append(body, lines[end.line][:end.col])
+	}
+	if !f.any {
+		return f
+	}
+	for n := 1; ; n++ {
+		f.rewind()
+		f.alone = map[mdPos]bool{}
+		walkBlocks(nil, f, false, depth)
+		for _, o := range f.open {
+			f.alone[o.mdPos] = true
 		}
-		b.WriteString("<details" + attr + ">")
-		body = renderSummary(b, body)
-		b.WriteString("\n")
-		renderBlocks(b, body, false, depth+1)
+		if len(f.alone) == 0 || n == foldPasses {
+			break
+		}
+		for p := range f.alone {
+			f.text[p] = true
+		}
+	}
+	f.rewind()
+	return f
+}
+
+func (f *folds) rewind() {
+	f.lines = append(f.lines[:0:0], f.src...)
+	f.open = nil
+}
+
+// pos is the place of what is left of line i, after its indent.
+func (f *folds) pos(i int) mdPos {
+	return mdPos{i, len(f.src[i]) - len(f.lines[i]) + indentOf(f.lines[i])}
+}
+
+// at says whether line i starts with a tag that is not text.
+func (f *folds) at(i int) bool {
+	if !f.any || indentOf(f.lines[i]) >= 4 {
+		return false
+	}
+	t := strings.TrimLeft(f.lines[i], " ")
+	return (tagAt(reDetailsOpen, t) > 0 || tagAt(reDetailsClose, t) > 0) && !f.text[f.pos(i)]
+}
+
+// tag reads the tag line i starts with, a <details> with its <summary>,
+// and says at which line to go on; false: there is none. What follows the
+// tag on its line is left there as a line of its own.
+func (f *folds) tag(b *mdOut, i int) (int, bool) {
+	if !f.at(i) {
+		return i, false
+	}
+	at := f.pos(i)
+	line := strings.TrimLeft(f.lines[i], " ")
+	if n := tagAt(reDetailsClose, line); n > 0 {
+		f.lines[i] = strings.TrimLeft(line[n:], " ")
+		f.shut(b, at, line[:n])
+		return i, true
+	}
+	n := tagAt(reDetailsOpen, line)
+	tag := line[:n]
+	f.lines[i] = strings.TrimLeft(line[n:], " ")
+	summary, next, ok := f.summary(i)
+	// Folds nest no deeper than maxDepth in one level: deeper ones are text.
+	f.open = append(f.open, openFold{at, len(f.open) >= maxDepth})
+	if b == nil {
+		return next, true
+	}
+	if f.alone[at] {
+		f.open = f.open[:len(f.open)-1]
+		if ok {
+			tag += "<summary>" + summary + "</summary>"
+		}
+		b.WriteString("<p>" + html.EscapeString(tag) + "</p>\n")
+		return next, true
+	}
+	attr := ""
+	for _, m := range reAttr.FindAllStringSubmatch(tag, -1) {
+		if strings.EqualFold(m[1], "open") {
+			attr = " open"
+		}
+	}
+	b.WriteString("<details" + attr + ">")
+	if ok {
+		b.WriteString("<summary>" + inline(strings.TrimSpace(summary)) + "</summary>")
+	}
+	b.WriteString("\n")
+	return next, true
+}
+
+// shut closes the innermost open fold with the tag at.
+func (f *folds) shut(b *mdOut, at mdPos, tag string) {
+	if b != nil {
+		if f.alone[at] || len(f.open) == 0 {
+			b.WriteString("<p>" + html.EscapeString(tag) + "</p>\n")
+			return
+		}
+		f.open = f.open[:len(f.open)-1]
 		b.WriteString("</details>\n")
-
-		// What follows on the line of the closing tag.
-		rest := lines[end.line][end.end:]
-		next := mdPos{end.line, end.end + indentOf(rest)}
-		if _, ok := pairs[next]; ok {
-			at = next
-			continue
-		}
-		if !blank(rest) {
-			renderBlocks(b, []string{strings.TrimLeft(rest, " ")}, false, depth+1)
-		}
-		return end.line + 1
+		return
+	}
+	if len(f.open) == 0 {
+		f.alone[at] = true
+		return
+	}
+	o := f.open[len(f.open)-1]
+	f.open = f.open[:len(f.open)-1]
+	if o.deep {
+		f.alone[o.mdPos], f.alone[at] = true, true
 	}
 }
 
-// renderSummary renders the <summary> body starts with, if any, and gives
-// what is left of body.
-func renderSummary(b *mdOut, body []string) []string {
-	i := 0
-	for i < len(body) && blank(body[i]) {
-		i++
+// summary reads the <summary> that comes next from line i on: its text,
+// and the line what follows it is on. Its search ends at the next
+// <details> or </details>, so many of them take linear time.
+func (f *folds) summary(i int) (string, int, bool) {
+	k := i
+	for k < len(f.lines) && blank(f.lines[k]) {
+		k++
 	}
-	if i == len(body) {
-		return nil
+	if k == len(f.lines) {
+		return "", i, false
 	}
-	first := strings.TrimLeft(body[i], " ")
+	first := strings.TrimLeft(f.lines[k], " ")
 	n := tagAt(reSummaryOpen, first)
 	if n == 0 {
-		// The text beside the tag is not indented by the space between them.
-		if i == 0 {
-			body = append([]string{first}, body[1:]...)
-		}
-		return body
+		return "", i, false
 	}
 	var text []string
-	for l := first[n:]; ; l = body[i] {
-		if m := reSummaryClose.FindStringIndex(l); m != nil {
+	for l := first[n:]; ; l = f.lines[k] {
+		if m := reSummaryEnd.FindStringIndex(l); m != nil {
+			if !strings.EqualFold(l[m[0]:min(len(l), m[0]+3)], "</s") {
+				return "", i, false
+			}
 			text = append(text, l[:m[0]])
-			b.WriteString("<summary>" + inline(strings.TrimSpace(strings.Join(trimEach(text), "\n"))) + "</summary>")
-			return append([]string{strings.TrimLeft(l[m[1]:], " ")}, body[i+1:]...)
+			f.lines[k] = strings.TrimLeft(l[m[1]:], " ")
+			return strings.Join(trimEach(text), "\n"), k, true
 		}
 		text = append(text, l)
-		if i++; i == len(body) {
-			return body // no </summary>: it stays text
+		if k++; k == len(f.lines) {
+			return "", i, false
 		}
 	}
+}
+
+// cutAtClose finds the first </details> in line i of a paragraph that
+// closes a fold (not in `code`, not after a \): it gives the text before
+// it, and leaves the line from the tag on.
+func (f *folds) cutAtClose(i int) (string, bool) {
+	line := f.lines[i]
+	if len(f.open) == 0 || !reDetailsAny.MatchString(line) {
+		return "", false
+	}
+	start := len(f.src[i]) - len(line)
+	noTicks := map[int]bool{} // as in inlineAt
+	for k := 0; k < len(line); k++ {
+		switch line[k] {
+		case '\\':
+			k++
+		case '`':
+			n := 1
+			for k+n < len(line) && line[k+n] == '`' {
+				n++
+			}
+			end := -1
+			if !noTicks[n] {
+				if end = strings.Index(line[k+n:], line[k:k+n]); end < 0 {
+					noTicks[n] = true
+				}
+			}
+			if end >= 0 {
+				k += n + end
+			}
+			k += n - 1
+		case '<':
+			if tagAt(reDetailsClose, line[k:]) > 0 && !f.text[mdPos{i, start + k}] {
+				f.lines[i] = line[k:]
+				return line[:k], true
+			}
+		}
+	}
+	return "", false
 }

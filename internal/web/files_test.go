@@ -157,6 +157,9 @@ func TestMarkdownHostile(t *testing.T) {
 		"details":  strings.Repeat("<details>\n", 1<<16),
 		"folds":    strings.Repeat("<details>", 1<<15) + "x" + strings.Repeat("</details>", 1<<15),
 		"folded":   strings.Repeat("<details>\n", 1<<15) + strings.Repeat("</details>\n", 1<<15),
+		"summed":   strings.Repeat("<details><summary>", 1<<15),
+		"oneline":  strings.Repeat("<details>x</details>", 1<<15),
+		"quoted":   strings.Repeat("> <details>\n", 1<<16),
 		"unsummed": strings.Repeat("<details><summary>\n</details>\n", 1<<14),
 		"ticks": func() string {
 			var b strings.Builder
@@ -206,6 +209,25 @@ func TestMarkdownDetails(t *testing.T) {
 		{"<summary>x</summary>", "<p>&lt;summary&gt;x&lt;/summary&gt;</p>\n"},
 		{"<details>\n<summary>x\n</details>", "<details>\n<p>&lt;summary&gt;x</p>\n</details>\n"},
 		{"<detailsx>\n</detailsx>", "<p>&lt;detailsx&gt;\n&lt;/detailsx&gt;</p>\n"},
+		// Several tags on a line.
+		{"<details><summary>a</summary><details><summary>b</summary>\n\nx\n\n</details>\n\ny\n\n</details>",
+			"<details><summary>a</summary>\n<details><summary>b</summary>\n<p>x</p>\n</details>\n<p>y</p>\n</details>\n"},
+		{"<details><summary>a</summary>x</details><details><summary>b</summary>y</details> z",
+			"<details><summary>a</summary>\n<p>x</p>\n</details>\n<details><summary>b</summary>\n<p>y</p>\n</details>\n<p>z</p>\n"},
+		// Tags and fences in indented code are code.
+		{"<details>\n\n    <details>\n\nend\n\n</details>", "<details>\n<pre><code>&lt;details&gt;\n</code></pre>\n<p>end</p>\n</details>\n"},
+		{"<details>\n\n    </details>\n\nend\n\n</details>", "<details>\n<pre><code>&lt;/details&gt;\n</code></pre>\n<p>end</p>\n</details>\n"},
+		{"    ```\n\n<details>\nx\n</details>", "<pre><code>```\n</code></pre>\n<details>\n<p>x</p>\n</details>\n"},
+		// A fence left open in a quote or an item ends with it.
+		{"> ```\n> x\n\n<details>\ny\n</details>", "<blockquote>\n<pre><code>x\n</code></pre>\n</blockquote>\n<details>\n<p>y</p>\n</details>\n"},
+		{"- ```\n  x\n\n<details>\ny\n</details>", "<ul>\n<li><pre><code>x\n</code></pre>\n</li>\n</ul>\n<details>\n<p>y</p>\n</details>\n"},
+		{"<details>```\n</details>\n```\n</details>", "<details>\n<pre><code>&lt;/details&gt;\n</code></pre>\n</details>\n"},
+		{"<details>\n- a\n</details>", "<details>\n<ul>\n<li>a\n</li>\n</ul>\n</details>\n"},
+		{"<details>\na \\</details> `</details>`\nb</details>", "<details>\n<p>a &lt;/details&gt; <code>&lt;/details&gt;</code>\nb</p>\n</details>\n"},
+		// A tag that is text leaves the blocks around it as they were.
+		{"para\n<details>\nx", "<p>para\n&lt;details&gt;\nx</p>\n"},
+		{"> q\n<details> lazy", "<blockquote>\n<p>q\n&lt;details&gt; lazy</p>\n</blockquote>\n"},
+		{"- a\n<details> lazy", "<ul>\n<li>a\n&lt;details&gt; lazy\n</li>\n</ul>\n"},
 		// Other HTML is text, in a fold and in its summary too.
 		{"<details><summary><img src=x onerror=alert(1)></summary>\n<script>alert(1)</script>\n</details>",
 			"<details><summary>&lt;img src=x onerror=alert(1)&gt;</summary>\n<p>&lt;script&gt;alert(1)&lt;/script&gt;</p>\n</details>\n"},

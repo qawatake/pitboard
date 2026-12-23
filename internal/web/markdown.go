@@ -220,13 +220,20 @@ func renderBlocks(b *mdOut, lines []string, tight bool, depth int) {
 		b.WriteString("<p>" + html.EscapeString(strings.Join(lines, "\n")) + "</p>\n")
 		return
 	}
-	pairs := detailsPairs(lines)
+	walkBlocks(b, findFolds(lines, depth), tight, depth)
+}
+
+// walkBlocks reads the blocks of f's lines and renders them. When b is nil
+// it only reads them, to find f's folds: so a fold's tags are told from the
+// text of a code block, a quote or a list by the same reading that renders.
+func walkBlocks(b *mdOut, f *folds, tight bool, depth int) {
+	lines := f.lines
 	for i := 0; i < len(lines); {
-		line := lines[i]
-		if _, ok := pairs[mdPos{i, indentOf(line)}]; ok && indentOf(line) < 4 {
-			i = renderDetails(b, lines, i, pairs, depth)
+		if next, ok := f.tag(b, i); ok {
+			i = next
 			continue
 		}
+		line := lines[i]
 		switch {
 		case blank(line):
 			i++
@@ -244,6 +251,9 @@ func renderBlocks(b *mdOut, lines []string, tight bool, depth int) {
 				code = append(code, strings.TrimPrefix(lines[i], m[1]))
 				i++
 			}
+			if b == nil {
+				break
+			}
 			if strings.EqualFold(lang, "mermaid") {
 				// Drawn by Mermaid in the page; the text, escaped, is what it reads.
 				b.WriteString(`<pre class="mermaid">` + html.EscapeString(strings.Join(code, "\n")) + "</pre>\n")
@@ -260,6 +270,10 @@ func renderBlocks(b *mdOut, lines []string, tight bool, depth int) {
 			}
 			b.WriteString("</code></pre>\n")
 		case reHeading.MatchString(line):
+			i++
+			if b == nil {
+				break
+			}
 			m := reHeading.FindStringSubmatch(line)
 			n := string(rune('0' + len(m[1])))
 			if b.title == "" && len(m[1]) <= 2 {
@@ -267,15 +281,16 @@ func renderBlocks(b *mdOut, lines []string, tight bool, depth int) {
 			}
 			id := html.EscapeString(b.slug(plainText(m[2])))
 			b.WriteString("<h" + n + ` id="` + id + `"><a class="anchor" href="#` + id + `" aria-label="この見出しへのリンク">#</a>` + inline(m[2]) + "</h" + n + ">\n")
-			i++
 		case reRule.MatchString(line):
-			b.WriteString("<hr>\n")
 			i++
+			if b != nil {
+				b.WriteString("<hr>\n")
+			}
 		case strings.HasPrefix(strings.TrimLeft(line, " "), ">") && indentOf(line) < 4:
 			var q []string
 			for i < len(lines) && !blank(lines[i]) {
 				t := strings.TrimLeft(lines[i], " ")
-				if len(q) > 0 && opensDetails(lines[i]) {
+				if len(q) > 0 && f.at(i) {
 					break
 				}
 				if strings.HasPrefix(t, ">") {
@@ -283,6 +298,9 @@ func renderBlocks(b *mdOut, lines []string, tight bool, depth int) {
 				}
 				q = append(q, t)
 				i++
+			}
+			if b == nil {
+				break
 			}
 			if m := reAlert.FindStringSubmatch(q[0]); m != nil && alertKinds[strings.ToUpper(m[1])] != "" {
 				kind := strings.ToUpper(m[1])
@@ -295,7 +313,7 @@ func renderBlocks(b *mdOut, lines []string, tight bool, depth int) {
 			renderBlocks(b, q, false, depth+1)
 			b.WriteString("</blockquote>\n")
 		case reItem.MatchString(line) && indentOf(line) < 4:
-			i = renderList(b, lines, i, depth)
+			i = renderList(b, f, i, depth)
 		case i+1 < len(lines) && strings.Contains(line, "|") && reTableSep.MatchString(lines[i+1]) && strings.Contains(lines[i+1], "-"):
 			i = renderTable(b, lines, i)
 		case indentOf(line) >= 4:
@@ -304,6 +322,9 @@ func renderBlocks(b *mdOut, lines []string, tight bool, depth int) {
 				code = append(code, strings.TrimPrefix(lines[i], "    "))
 				i++
 			}
+			if b == nil {
+				break
+			}
 			for len(code) > 0 && blank(code[len(code)-1]) {
 				code = code[:len(code)-1]
 			}
@@ -311,14 +332,21 @@ func renderBlocks(b *mdOut, lines []string, tight bool, depth int) {
 		default:
 			var p []string
 			for i < len(lines) && !blank(lines[i]) {
-				if len(p) > 0 && startsBlock(lines[i]) {
+				if len(p) > 0 && (startsBlock(lines[i]) || f.at(i)) {
+					break
+				}
+				if text, ok := f.cutAtClose(i); ok {
+					p = append(p, text)
 					break
 				}
 				p = append(p, lines[i])
 				i++
 			}
+			if b == nil {
+				break
+			}
 			text := inline(strings.Join(trimEach(p), "\n"))
-			if tight {
+			if tight && len(f.open) == 0 {
 				b.WriteString(text + "\n")
 			} else {
 				b.WriteString("<p>" + text + "</p>\n")
@@ -333,7 +361,7 @@ func startsBlock(line string) bool {
 		return false
 	}
 	return fenceOpen(line) != nil || reHeading.MatchString(line) || reRule.MatchString(line) ||
-		strings.HasPrefix(strings.TrimLeft(line, " "), ">") || reItem.MatchString(line) || opensDetails(line)
+		strings.HasPrefix(strings.TrimLeft(line, " "), ">") || reItem.MatchString(line)
 }
 
 func trimEach(ls []string) []string {
@@ -344,23 +372,14 @@ func trimEach(ls []string) []string {
 	return out
 }
 
-// renderList renders the list starting at lines[i], and says where it
-// ends.
-func renderList(b *mdOut, lines []string, i, depth int) int {
+// renderList renders the list starting at line i of f, and says where it
+// ends (b nil: only that).
+func renderList(b *mdOut, f *folds, i, depth int) int {
+	lines := f.lines
 	m := reItem.FindStringSubmatch(lines[i])
 	base := len(m[1])
+	mark := m[2]
 	ordered := m[2][0] >= '0' && m[2][0] <= '9'
-	tag := "ul"
-	if ordered {
-		tag = "ol"
-		if n := strings.TrimRight(m[2], ".)"); n != "1" {
-			b.WriteString(`<ol start="` + html.EscapeString(strings.TrimLeft(n, "0")) + `">` + "\n")
-		} else {
-			b.WriteString("<ol>\n")
-		}
-	} else {
-		b.WriteString("<ul>\n")
-	}
 	type item struct {
 		lines []string
 	}
@@ -401,7 +420,7 @@ func renderList(b *mdOut, lines []string, i, depth int) int {
 			}
 			if indentOf(l) >= content {
 				it.lines = append(it.lines, l[content:])
-			} else if reItem.MatchString(l) || startsBlock(l) {
+			} else if reItem.MatchString(l) || startsBlock(l) || f.at(i) {
 				break
 			} else {
 				it.lines = append(it.lines, strings.TrimLeft(l, " ")) // a lazy line of its paragraph
@@ -422,6 +441,20 @@ func renderList(b *mdOut, lines []string, i, depth int) int {
 				}
 			}
 		}
+	}
+	if b == nil {
+		return i
+	}
+	tag := "ul"
+	if ordered {
+		tag = "ol"
+		if n := strings.TrimRight(mark, ".)"); n != "1" {
+			b.WriteString(`<ol start="` + html.EscapeString(strings.TrimLeft(n, "0")) + `">` + "\n")
+		} else {
+			b.WriteString("<ol>\n")
+		}
+	} else {
+		b.WriteString("<ul>\n")
 	}
 	for _, it := range items {
 		ls := it.lines
@@ -475,6 +508,11 @@ func splitRow(line string) []string {
 }
 
 func renderTable(b *mdOut, lines []string, i int) int {
+	if b == nil {
+		for i += 2; i < len(lines) && !blank(lines[i]) && strings.Contains(lines[i], "|"); i++ {
+		}
+		return i
+	}
 	head := splitRow(lines[i])
 	var align []string
 	for _, c := range splitRow(lines[i+1]) {
