@@ -372,8 +372,8 @@ func TestTerminalPaletteOnly(t *testing.T) {
 }
 
 // A Code block of a known language is drawn in the code colors, as Claude
-// Code draws one; the same block with no lang stays the normal color, and
-// a diff keeps its own colors.
+// Code draws one; the same block with no lang is all in one color, and a
+// diff keeps its own colors.
 func TestCodeColored(t *testing.T) {
 	st := testStore(t)
 	code := "set -e; pitboard -s ID set c-plan --add \"- 直した所\"   # 直す\n"
@@ -398,15 +398,92 @@ func TestCodeColored(t *testing.T) {
 			t.Errorf("want %q in:\n%q", want, s)
 		}
 	}
-	// The block with no lang: the line as written, no escape inside it.
+	// The block with no lang: the line as written in its one color, no
+	// escape inside it.
 	plain := 0
 	for _, l := range raw {
-		if strings.Contains(l, "set -e; pitboard -s ID set c-plan --add \"- 直した所\"   # 直す") {
+		if strings.Contains(l, codePalette[page.CodePlain]+"set -e; pitboard -s ID set c-plan --add \"- 直した所\"   # 直す") {
 			plain++
 		}
 	}
 	if plain != 1 {
 		t.Errorf("want the plain block's line once, got %d in:\n%q", plain, s)
+	}
+}
+
+// The one color of a block with no lang goes on over a wrapped line, is
+// faint in a done item (as an inline code span there), and is not put on
+// a shell block with nothing to color, nor on a diff's context lines.
+func TestCodePlainColored(t *testing.T) {
+	st := testStore(t)
+	long := strings.Repeat("abcdefghi ", 30)
+	os.WriteFile(st.ReportPath(), []byte("<Item id=\"a\">x\n<Code lang=\"go\">\n"+long+"\n</Code>\n<Code lang=\"sh\">\nmake shellword\n</Code>\n<Code lang=\"diff\">\n context\n</Code>\n</Item>\n"+
+		"<Item id=\"d\" state=\"done\">y\n<Code>\nfinished\n</Code>\n</Item>\n"), 0o644)
+	a := testApp(t, st)
+	pv := a.top()
+	pv.open["a"], pv.open["d"] = true, true
+	plain := codePalette[page.CodePlain]
+	seen := map[string]int{}
+	for _, r := range a.rows(pv) {
+		for _, w := range []string{"abcdefghi", "shellword", "context", "finished"} {
+			if !strings.Contains(r.line, w) {
+				continue
+			}
+			seen[w]++
+			var want bool
+			switch w {
+			case "abcdefghi":
+				want = strings.Contains(r.line, plain+w)
+			case "finished":
+				want = strings.Contains(r.line, dim+plain+w)
+			default:
+				want = !strings.Contains(r.line, plain)
+			}
+			if !want {
+				t.Errorf("%s: %q", w, r.line)
+			}
+		}
+	}
+	if len(seen) != 4 || seen["abcdefghi"] < 2 {
+		t.Errorf("lines seen: %v", seen)
+	}
+}
+
+// A Code block in one color whose first lines are only spaces or tabs:
+// its stop, its ● and an unread Look's bar go on its first visible line,
+// not on the blank ones (which the color must not make look drawn on).
+func TestCodePlainBlankFirst(t *testing.T) {
+	const block = "<Code%s>\n \t \n\u3000\nvisible\n</Code>\n"
+	for _, lang := range []string{"", ` lang="go"`} {
+		code := fmt.Sprintf(block, lang)
+		for _, c := range []struct{ name, src, sign string }{
+			{"top level", code, ""},
+			{"in an Item", "<Item id=\"a\">x\n" + code + "</Item>\n", ""},
+			{"in a done Item", "<Item id=\"a\" state=\"done\">x\n" + code + "</Item>\n", ""},
+			{"first in a Look", "<Item id=\"a\">x\n<Look>\n" + code + "</Look>\n</Item>\n", "●"},
+			{"later in a Look", "<Item id=\"a\">x\n<Look>\ntext\n\n" + code + "</Look>\n</Item>\n", "│"},
+		} {
+			st := testStore(t)
+			os.WriteFile(st.ReportPath(), []byte(c.src), 0o644)
+			a := testApp(t, st)
+			pv := a.top()
+			pv.open["a"] = true
+			a.render()
+			stops := 0
+			for _, r := range a.rows(pv) {
+				n := pv.nodeAt(r.key)
+				if r.key == "" || n == nil || n.Kind != report.KindCode {
+					continue
+				}
+				stops++
+				if !strings.Contains(r.line, "visible") || !strings.Contains(r.line, c.sign) {
+					t.Errorf("%s%s: the stop is on %q, want the visible line with %q", c.name, lang, r.line, c.sign)
+				}
+			}
+			if stops != 1 {
+				t.Errorf("%s%s: %d stops on the block, want 1", c.name, lang, stops)
+			}
+		}
 	}
 }
 

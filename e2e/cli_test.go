@@ -36,12 +36,15 @@ func wantLines(t *testing.T, got string, want ...string) {
 	}
 }
 
+// hookRE matches a hook command in the help and takes its name.
+var hookRE = regexp.MustCompile(`pitboard hook\s+(\S+)`)
+
 // SPEC.md "コマンド": -h names every command and the help topics; what
 // only some sessions need is in a topic.
 func TestHelpMentionsEveryCommand(t *testing.T) {
 	s := newSandbox(t)
 	out := s.mustRun("-h")
-	for _, cmd := range []string{"view", "serve", "path", "changes", "settle", "open", "check", "wait", "radio", "link", "help", "--skill", "-h",
+	for _, cmd := range []string{"view", "serve", "path", "changes", "settle", "open", "check", "wait", "pitboard hook nudge", "radio", "link", "help", "--skill", "-h",
 		"A layout to start from", "Manners", "Topics (pitboard help TOPIC):"} {
 		if !strings.Contains(out, cmd) {
 			t.Errorf("-h does not mention %q", cmd)
@@ -50,9 +53,15 @@ func TestHelpMentionsEveryCommand(t *testing.T) {
 	if send := s.mustRun("help", "send"); !strings.Contains(send, "pitboard radio -- claude") || !strings.Contains(send, "already waiting (pid N)") {
 		t.Errorf("help send:\n%s", send)
 	}
-	// What is gone: the Claude Code hooks, PITBOARD_SEND, and 'wait' as the
-	// cheapest way.
-	for _, w := range []string{"pitboard hook", "PITBOARD_SEND", "prompt-submit", "UserPromptSubmit", "cheapest"} {
+	// What is gone: the older hooks (prompt-submit, post-tool, stop,
+	// session-start), PITBOARD_SEND, and 'wait' as the cheapest way. Hook
+	// nudge is the only hook there is.
+	for _, m := range hookRE.FindAllStringSubmatch(out, -1) {
+		if m[1] != "nudge" {
+			t.Errorf("-h still says %q", m[0])
+		}
+	}
+	for _, w := range []string{"PITBOARD_SEND", "prompt-submit", "UserPromptSubmit", "cheapest"} {
 		if strings.Contains(out, w) {
 			t.Errorf("-h still says %q", w)
 		}

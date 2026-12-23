@@ -111,7 +111,11 @@ func highlight(lang, code string) string {
 		}
 		return b.String()
 	case slices.Contains(page.ShellLangs, lang):
-		for i, l := range page.CodeLines(lang, strings.Split(code, "\n")) {
+		lines := page.CodeLines(lang, strings.Split(code, "\n"))
+		if lines == nil { // nothing in the block has a color
+			return html.EscapeString(code)
+		}
+		for i, l := range lines {
 			if i > 0 {
 				b.WriteByte('\n')
 			}
