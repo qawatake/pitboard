@@ -200,7 +200,10 @@ type Thing struct {
 	// CodeLines is Code as runs of code colors, when its language is
 	// colored that way (see CodeLines; not a diff).
 	CodeLines [][]CodeSpan `json:",omitempty"`
-	Depth     int          `json:",omitempty"` // how deep in Folds (and Asks, for options)
+	// CodeBase is the code color all of Code is drawn in ("": it has
+	// colors of its own, a shell or a diff). See CodeBase.
+	CodeBase string `json:",omitempty"`
+	Depth    int    `json:",omitempty"` // how deep in Folds (and Asks, for options)
 	// None is what a Section that holds nothing shows, faint, under its
 	// heading (MsgNone; "" otherwise). See EmptySection.
 	None string `json:",omitempty"`
@@ -427,7 +430,7 @@ func (b *Board) thing(n *report.Node, comments map[int]*Comment, showHidden bool
 		Lang: n.Lang, Code: n.Code, Depth: n.Depth, Hidden: b.IsHidden(n),
 	}
 	if n.Kind == report.KindCode {
-		t.CodeLines = CodeLines(n.Lang, n.Code)
+		t.CodeLines, t.CodeBase = CodeLines(n.Lang, n.Code), CodeBase(n.Lang)
 	}
 	if report.ContainsMarkTag(n.Reason) {
 		t.NoteSpans = Spans(n.Reason)
