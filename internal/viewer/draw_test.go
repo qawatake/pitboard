@@ -449,6 +449,44 @@ func TestCodePlainColored(t *testing.T) {
 	}
 }
 
+// A Code block in one color whose first lines are only spaces or tabs:
+// its stop, its ● and an unread Look's bar go on its first visible line,
+// not on the blank ones (which the color must not make look drawn on).
+func TestCodePlainBlankFirst(t *testing.T) {
+	const block = "<Code%s>\n \t \n\u3000\nvisible\n</Code>\n"
+	for _, lang := range []string{"", ` lang="go"`} {
+		code := fmt.Sprintf(block, lang)
+		for _, c := range []struct{ name, src, sign string }{
+			{"top level", code, ""},
+			{"in an Item", "<Item id=\"a\">x\n" + code + "</Item>\n", ""},
+			{"in a done Item", "<Item id=\"a\" state=\"done\">x\n" + code + "</Item>\n", ""},
+			{"first in a Look", "<Item id=\"a\">x\n<Look>\n" + code + "</Look>\n</Item>\n", "●"},
+			{"later in a Look", "<Item id=\"a\">x\n<Look>\ntext\n\n" + code + "</Look>\n</Item>\n", "│"},
+		} {
+			st := testStore(t)
+			os.WriteFile(st.ReportPath(), []byte(c.src), 0o644)
+			a := testApp(t, st)
+			pv := a.top()
+			pv.open["a"] = true
+			a.render()
+			stops := 0
+			for _, r := range a.rows(pv) {
+				n := pv.nodeAt(r.key)
+				if r.key == "" || n == nil || n.Kind != report.KindCode {
+					continue
+				}
+				stops++
+				if !strings.Contains(r.line, "visible") || !strings.Contains(r.line, c.sign) {
+					t.Errorf("%s%s: the stop is on %q, want the visible line with %q", c.name, lang, r.line, c.sign)
+				}
+			}
+			if stops != 1 {
+				t.Errorf("%s%s: %d stops on the block, want 1", c.name, lang, stops)
+			}
+		}
+	}
+}
+
 // An inline code span is drawn in the inline code color (#8787ff), as
 // Claude Code draws one, and only the span: the text around it is not.
 func TestInlineCodeColored(t *testing.T) {

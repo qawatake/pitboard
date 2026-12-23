@@ -517,11 +517,22 @@ func (a *app) code(n *report.Node, ind int, base string, right text) []row {
 	}
 	var ps []piece
 	match := a.reportFind != "" && page.MatchesLine(n, a.reportFind)
-	add := func(ind int, t text) { ps = append(ps, piece{ind, t}) }
 	colored := page.CodeLines(n.Lang, n.Code) // nil: no code colors
 	plain := ""                               // the color of the whole block
 	if c := page.CodeBase(n.Lang); c != "" {
 		plain = base + codePalette[c]
+	}
+	add := func(ind int, t text) {
+		// A row of spaces only takes no color: it must stay blank as drawn
+		// (codeRows puts the cursor on the first row that is not).
+		if plain != "" && strings.TrimSpace(t.plain()) == "" {
+			for i := range t {
+				if t[i].st == plain {
+					t[i].st = ""
+				}
+			}
+		}
+		ps = append(ps, piece{ind, t})
 	}
 	for i, ln := range n.Code {
 		// Tabs as they are drawn (clean: 4 spaces each), so the hang below
