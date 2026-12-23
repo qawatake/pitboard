@@ -23,8 +23,9 @@ import (
 // or script from the web). An HTML page may run its own scripts and show
 // the files beside it. What CSP cannot stop is the page going elsewhere
 // itself (location = ..., <meta http-equiv=refresh>): such a page could
-// carry what it holds away in that URL. It holds only itself, though: it
-// cannot read a board or another file. Markdown has no such way out (its
+// carry what it holds away in that URL. In the frame of a tab (live.go) it
+// can do so only when the person clicks in it. It holds only itself,
+// though: it cannot read a board or another file. Markdown has no such way out (its
 // HTML is shown as text, but for <details> and <summary>, and it runs no
 // script of its own).
 
@@ -92,21 +93,32 @@ func (h *hosted) handleFile(w http.ResponseWriter, r *http.Request, name string)
 		return
 	}
 	defer root.Close()
-	f, err := root.Open(filepath.FromSlash(name))
+	f, err := openRegular(root, name) // a folder is never listed
 	if err != nil {
 		http.NotFound(w, r)
 		return
 	}
 	defer f.Close()
 	fi, err := f.Stat()
-	if err != nil || !fi.Mode().IsRegular() {
-		http.NotFound(w, r) // a folder is never listed
+	if err != nil {
+		http.NotFound(w, r)
 		return
 	}
 	ext := strings.ToLower(path.Ext(name))
+	kind := liveKind(ext)
+	framed := false
+	if kind != "" {
+		// What is answered depends on who asks (live.go).
+		w.Header().Set("Vary", "Sec-Fetch-Dest")
+		framed = kind == liveFrame && r.Header.Get("Sec-Fetch-Dest") == "iframe"
+	}
 	if ext == ".md" || ext == ".markdown" {
 		if fi.Size() > fileMax {
 			http.Error(w, "pitboard: 大きすぎて表示しません", http.StatusRequestEntityTooLarge)
+			return
+		}
+		if r.Header.Get("Sec-Fetch-Dest") == "document" {
+			h.handleShell(w, r, root, name)
 			return
 		}
 		b, err := io.ReadAll(io.LimitReader(f, fileMax))
@@ -119,9 +131,17 @@ func (h *hosted) handleFile(w http.ResponseWriter, r *http.Request, name string)
 		if scripts {
 			csp = MarkdownScriptCSP(r.Host)
 		}
+		if framed {
+			csp = frameCSP(MarkdownScriptCSP(r.Host))
+			page += frameScript
+		}
 		w.Header().Set("Content-Security-Policy", csp)
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		io.WriteString(w, page)
+		return
+	}
+	if kind != "" && r.Header.Get("Sec-Fetch-Dest") == "document" {
+		h.handleShell(w, r, root, name)
 		return
 	}
 	ct := fileTypes[ext]
@@ -130,5 +150,15 @@ func (h *hosted) handleFile(w http.ResponseWriter, r *http.Request, name string)
 		w.Header().Set("Content-Disposition", "attachment")
 	}
 	w.Header().Set("Content-Type", ct)
+	if framed {
+		b, err := io.ReadAll(f)
+		if err != nil {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Content-Security-Policy", frameCSP(FileCSP))
+		w.Write(addFrameScript(ext, b))
+		return
+	}
 	http.ServeContent(w, r, "", fi.ModTime(), f)
 }
