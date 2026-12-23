@@ -160,6 +160,11 @@ func TestMarkdownHostile(t *testing.T) {
 		"summed":   strings.Repeat("<details><summary>", 1<<15),
 		"oneline":  strings.Repeat("<details>x</details>", 1<<15),
 		"quoted":   strings.Repeat("> <details>\n", 1<<16),
+		// Each piece of a line must not read the line, or the next, again.
+		"tabled":   strings.Repeat("<details>x</details>", 1<<13) + "|\n" + strings.Repeat("-", 1<<17) + "x",
+		"spaced":   strings.Repeat("<details>x</details>", 1<<15) + strings.Repeat(" ", 1<<19),
+		"parted":   strings.Repeat("<details>x</details>", 1<<15) + strings.Repeat("\ny", 1<<17),
+		"hidden":   "<details><summary>`\n" + strings.Repeat("` </details><details><summary> `\n", 1<<13),
 		"unsummed": strings.Repeat("<details><summary>\n</details>\n", 1<<14),
 		"ticks": func() string {
 			var b strings.Builder
@@ -228,6 +233,22 @@ func TestMarkdownDetails(t *testing.T) {
 		{"para\n<details>\nx", "<p>para\n&lt;details&gt;\nx</p>\n"},
 		{"> q\n<details> lazy", "<blockquote>\n<p>q\n&lt;details&gt; lazy</p>\n</blockquote>\n"},
 		{"- a\n<details> lazy", "<ul>\n<li>a\n&lt;details&gt; lazy\n</li>\n</ul>\n"},
+		// Tags whose blocks change with each one that turns into text.
+		{"<details>```\n\n</details>\n\n<details>~~~\n\npara\n<details>\n<summary class=\"k\">S</summary>\nmore",
+			"<p>&lt;details&gt;```</p>\n<p>&lt;/details&gt;</p>\n<p>&lt;details&gt;~~~</p>\n<p>para\n&lt;details&gt;\n&lt;summary class=&#34;k&#34;&gt;S&lt;/summary&gt;\nmore</p>\n"},
+		// A tag's line ends a table; a tag that is text is a row of it.
+		{"|a|b|\n|-|-|\n|1|2|\n<details><summary>x | y</summary>\n\nz\n\n</details>",
+			"<table>\n<thead><tr><th>a</th><th>b</th></tr></thead>\n<tbody>\n<tr><td>1</td><td>2</td></tr>\n</tbody></table>\n<details><summary>x | y</summary>\n<p>z</p>\n</details>\n"},
+		{"<details>\n\n|a|\n|-|\n|1|\n</details> x | y",
+			"<details>\n<table>\n<thead><tr><th>a</th></tr></thead>\n<tbody>\n<tr><td>1</td></tr>\n</tbody></table>\n</details>\n<p>x | y</p>\n"},
+		{"|a|\n|-|\n<details>|", "<table>\n<thead><tr><th>a</th></tr></thead>\n<tbody>\n<tr><td>&lt;details&gt;</td></tr>\n</tbody></table>\n"},
+		// A tag in the code of a summary, or in code over a line break.
+		{"<details><summary>The `</details>` tag</summary>\n\nx\n\n</details>",
+			"<details><summary>The <code>&lt;/details&gt;</code> tag</summary>\n<p>x</p>\n</details>\n"},
+		{"<details><summary>The `<details>` tag</summary>\n\nx\n\n</details>",
+			"<details><summary>The <code>&lt;details&gt;</code> tag</summary>\n<p>x</p>\n</details>\n"},
+		{"<details><summary>a ` b \\</summary>\nx `c`\n</details>", "<details><summary>a ` b \\</summary>\n<p>x <code>c</code></p>\n</details>\n"},
+		{"<details>\na `x\ny </details> z` b\n</details>", "<details>\n<p>a <code>x y &lt;/details&gt; z</code> b</p>\n</details>\n"},
 		// Other HTML is text, in a fold and in its summary too.
 		{"<details><summary><img src=x onerror=alert(1)></summary>\n<script>alert(1)</script>\n</details>",
 			"<details><summary>&lt;img src=x onerror=alert(1)&gt;</summary>\n<p>&lt;script&gt;alert(1)&lt;/script&gt;</p>\n</details>\n"},
@@ -235,6 +256,15 @@ func TestMarkdownDetails(t *testing.T) {
 		if got := Markdown(c.src); got != c.want {
 			t.Errorf("Markdown(%q)\n got %q\nwant %q", c.src, got, c.want)
 		}
+	}
+}
+
+// Tags that do not settle in foldPasses are all text, and none is lost.
+func TestMarkdownDetailsUnsettled(t *testing.T) {
+	const n = foldPasses
+	got := Markdown(strings.Repeat("<details>```\n\n</details>\n\n<details>~~~\n\n", n) + "<details>\nx\n</details>")
+	if strings.Contains(got, "<details") || strings.Count(got, "&lt;details&gt;") != 2*n+1 || strings.Count(got, "&lt;/details&gt;") != n+1 {
+		t.Errorf("got %q", got)
 	}
 }
 

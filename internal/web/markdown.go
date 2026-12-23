@@ -200,7 +200,9 @@ func fenceOpen(line string) []string {
 	return m
 }
 
-func blank(s string) bool { return strings.TrimSpace(s) == "" }
+// blank reads s only up to its first mark: it is asked of each piece of a
+// line of many tags (folds).
+func blank(s string) bool { return strings.TrimLeftFunc(s, unicode.IsSpace) == "" }
 
 func indentOf(s string) int { return len(s) - len(strings.TrimLeft(s, " ")) }
 
@@ -314,8 +316,8 @@ func walkBlocks(b *mdOut, f *folds, tight bool, depth int) {
 			b.WriteString("</blockquote>\n")
 		case reItem.MatchString(line) && indentOf(line) < 4:
 			i = renderList(b, f, i, depth)
-		case i+1 < len(lines) && strings.Contains(line, "|") && reTableSep.MatchString(lines[i+1]) && strings.Contains(lines[i+1], "-"):
-			i = renderTable(b, lines, i)
+		case f.table(i):
+			i = renderTable(b, f, i)
 		case indentOf(line) >= 4:
 			var code []string
 			for i < len(lines) && (indentOf(lines[i]) >= 4 || blank(lines[i])) {
@@ -331,17 +333,7 @@ func walkBlocks(b *mdOut, f *folds, tight bool, depth int) {
 			b.WriteString("<pre><code>" + html.EscapeString(strings.Join(code, "\n")) + "\n</code></pre>\n")
 		default:
 			var p []string
-			for i < len(lines) && !blank(lines[i]) {
-				if len(p) > 0 && (startsBlock(lines[i]) || f.at(i)) {
-					break
-				}
-				if text, ok := f.cutAtClose(i); ok {
-					p = append(p, text)
-					break
-				}
-				p = append(p, lines[i])
-				i++
-			}
+			p, i = f.paragraph(i)
 			if b == nil {
 				break
 			}
@@ -507,11 +499,16 @@ func splitRow(line string) []string {
 	return append(cells, strings.TrimSpace(cur.String()))
 }
 
-func renderTable(b *mdOut, lines []string, i int) int {
+// renderTable renders the table whose head is line i of f, and says where
+// it ends (b nil: only that).
+func renderTable(b *mdOut, f *folds, i int) int {
+	lines := f.lines
+	end := i + 2
+	for end < len(lines) && !blank(lines[end]) && strings.Contains(lines[end], "|") && !f.at(end) {
+		end++
+	}
 	if b == nil {
-		for i += 2; i < len(lines) && !blank(lines[i]) && strings.Contains(lines[i], "|"); i++ {
-		}
-		return i
+		return end
 	}
 	head := splitRow(lines[i])
 	var align []string
@@ -540,10 +537,9 @@ func renderTable(b *mdOut, lines []string, i int) int {
 		cell("th", k, c)
 	}
 	b.WriteString("</tr></thead>\n<tbody>\n")
-	i += 2
-	for i < len(lines) && !blank(lines[i]) && strings.Contains(lines[i], "|") {
+	for _, l := range lines[i+2 : end] {
 		b.WriteString("<tr>")
-		row := splitRow(lines[i])
+		row := splitRow(l)
 		for k := range head {
 			c := ""
 			if k < len(row) {
@@ -552,10 +548,9 @@ func renderTable(b *mdOut, lines []string, i int) int {
 			cell("td", k, c)
 		}
 		b.WriteString("</tr>\n")
-		i++
 	}
 	b.WriteString("</tbody></table>\n")
-	return i
+	return end
 }
 
 // safeURL is u if it may be followed (http, https, mailto, or relative),
