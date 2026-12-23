@@ -778,7 +778,8 @@ http://127.0.0.1:7482/s/0a1b2c3d/:
 
   - 出典: [設計の図](http://127.0.0.1:7482/s/0a1b2c3d/files/design.png)
 
-Markdown (.md) is shown rendered; pictures and HTML as they are, and a
+Markdown (.md) is shown rendered (<details> with a <summary> folds; other
+HTML in it is shown as text); pictures and HTML as they are, and a
 relative link or <img> reaches the files beside it. Only what is under
 files/ is served: no "..", no dot file, no link leading out of it, no
 folder listing. Each file is shown sandboxed, apart from the board: an

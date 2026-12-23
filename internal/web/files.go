@@ -25,7 +25,8 @@ import (
 // itself (location = ..., <meta http-equiv=refresh>): such a page could
 // carry what it holds away in that URL. It holds only itself, though: it
 // cannot read a board or another file. Markdown has no such way out (its
-// HTML is shown as text, and it runs no script).
+// HTML is shown as text, but for <details> and <summary>, and it runs no
+// script of its own).
 
 // FileCSP is the Content-Security-Policy of a board's file.
 const FileCSP = "sandbox allow-scripts; default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self'; font-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'"
