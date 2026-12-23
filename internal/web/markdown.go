@@ -10,9 +10,10 @@ import (
 
 // A small Markdown renderer for a board's files (no dependency): headings,
 // paragraphs, lists (nested, with [ ] and [x]), quotes, fenced code, rules,
-// tables, and inline code, emphasis, strike, links and pictures. HTML in
-// the source is shown as text, never passed through; a link goes only to
-// http, https, mailto or a relative address.
+// tables, <details> with its <summary> (mddetails.go), and inline code,
+// emphasis, strike, links and pictures. Any other HTML in the source is
+// shown as text, never passed through; a link goes only to http, https,
+// mailto or a relative address.
 
 // MarkdownPage is src rendered as a whole HTML page, and whether it loads a
 // script (a code block's copy button, Mermaid for a diagram: then it is
@@ -76,8 +77,11 @@ h1:hover a.anchor,h2:hover a.anchor,h3:hover a.anchor,h4:hover a.anchor,h5:hover
 .alert>:last-child{margin-bottom:0}
 .alert-title{margin:0 0 .3em;font-weight:600;color:var(--al)}
 .alert-note{--al:#0969da}.alert-tip{--al:#1a7f37}.alert-important{--al:#8250df}.alert-warning{--al:#9a6700}.alert-caution{--al:#cf222e}
-details.front{margin:0 0 1em;color:var(--muted)}
-details.front summary{cursor:pointer;font-size:.9em}
+details{margin:0 0 1em}
+details>summary{cursor:pointer}
+details[open]>summary{margin-bottom:.6em}
+details.front{color:var(--muted)}
+details.front summary{font-size:.9em}
 @media (prefers-color-scheme:dark){.alert-note{--al:#4493f8}.alert-tip{--al:#3fb950}.alert-important{--al:#ab7df8}.alert-warning{--al:#d29922}.alert-caution{--al:#f85149}}
 li.task input{margin:0 .4em 0 -1.3em}
 `
@@ -216,8 +220,13 @@ func renderBlocks(b *mdOut, lines []string, tight bool, depth int) {
 		b.WriteString("<p>" + html.EscapeString(strings.Join(lines, "\n")) + "</p>\n")
 		return
 	}
+	pairs := detailsPairs(lines)
 	for i := 0; i < len(lines); {
 		line := lines[i]
+		if _, ok := pairs[mdPos{i, indentOf(line)}]; ok && indentOf(line) < 4 {
+			i = renderDetails(b, lines, i, pairs, depth)
+			continue
+		}
 		switch {
 		case blank(line):
 			i++
@@ -266,6 +275,9 @@ func renderBlocks(b *mdOut, lines []string, tight bool, depth int) {
 			var q []string
 			for i < len(lines) && !blank(lines[i]) {
 				t := strings.TrimLeft(lines[i], " ")
+				if len(q) > 0 && opensDetails(lines[i]) {
+					break
+				}
 				if strings.HasPrefix(t, ">") {
 					t = strings.TrimPrefix(strings.TrimPrefix(t, ">"), " ")
 				}
@@ -321,7 +333,7 @@ func startsBlock(line string) bool {
 		return false
 	}
 	return fenceOpen(line) != nil || reHeading.MatchString(line) || reRule.MatchString(line) ||
-		strings.HasPrefix(strings.TrimLeft(line, " "), ">") || reItem.MatchString(line)
+		strings.HasPrefix(strings.TrimLeft(line, " "), ">") || reItem.MatchString(line) || opensDetails(line)
 }
 
 func trimEach(ls []string) []string {

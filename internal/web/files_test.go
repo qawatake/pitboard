@@ -154,6 +154,10 @@ func TestMarkdownHostile(t *testing.T) {
 		"lists":    strings.Repeat("- ", 1<<18) + "x",
 		"nested":   strings.Repeat("*_", 1<<16) + "x" + strings.Repeat("_*", 1<<16),
 		"lt":       strings.Repeat("<", 1<<20),
+		"details":  strings.Repeat("<details>\n", 1<<16),
+		"folds":    strings.Repeat("<details>", 1<<15) + "x" + strings.Repeat("</details>", 1<<15),
+		"folded":   strings.Repeat("<details>\n", 1<<15) + strings.Repeat("</details>\n", 1<<15),
+		"unsummed": strings.Repeat("<details><summary>\n</details>\n", 1<<14),
 		"ticks": func() string {
 			var b strings.Builder
 			for n := 1500; n > 0; n-- {
@@ -169,6 +173,45 @@ func TestMarkdownHostile(t *testing.T) {
 		}
 		if out == "" {
 			t.Errorf("%s: nothing", name)
+		}
+	}
+}
+
+// <details> and <summary> fold, with the Markdown in them rendered; of
+// their attributes only open is kept, and any other HTML stays text.
+func TestMarkdownDetails(t *testing.T) {
+	for _, c := range []struct{ src, want string }{
+		{"<details> <summary>Fruit (2)</summary>\n\n- a\n- b\n\n</details>",
+			"<details><summary>Fruit (2)</summary>\n<ul>\n<li>a\n</li>\n<li>b\n</li>\n</ul>\n</details>\n"},
+		{"<details>\n<summary>\nA **b** `c`\n</summary>\ntext\n</details>\nafter",
+			"<details><summary>A <strong>b</strong> <code>c</code></summary>\n<p>text</p>\n</details>\n<p>after</p>\n"},
+		{"<details><summary>s</summary>one line</details>", "<details><summary>s</summary>\n<p>one line</p>\n</details>\n"},
+		{"<DETAILS class=\"x\" OPEN onclick='alert(1)'><summary style=\"y\">s</summary></DETAILS>", "<details open><summary>s</summary>\n</details>\n"},
+		{"<details data-x=\"a open b\">\n\nx\n\n</details>", "<details>\n<p>x</p>\n</details>\n"},
+		{"<details><summary>a</summary>\n\n<details><summary>b</summary>\n\nx\n\n</details>\n\ny\n\n</details>",
+			"<details><summary>a</summary>\n<details><summary>b</summary>\n<p>x</p>\n</details>\n<p>y</p>\n</details>\n"},
+		{"<details>\na\n</details><details>\nb\n</details> c", "<details>\n<p>a</p>\n</details>\n<details>\n<p>b</p>\n</details>\n<p>c</p>\n"},
+		{"para\n<details>\nx\n</details>", "<p>para</p>\n<details>\n<p>x</p>\n</details>\n"},
+		{"> q\n<details>\nx\n</details>", "<blockquote>\n<p>q</p>\n</blockquote>\n<details>\n<p>x</p>\n</details>\n"},
+		{"<details>\n\n- <details><summary>b</summary>\n\n  x\n\n  </details>\n\n</details>",
+			"<details>\n<ul>\n<li><details><summary>b</summary>\n<p>x</p>\n</details>\n</li>\n</ul>\n</details>\n"},
+		{"> <details>\n> x\n> </details>", "<blockquote>\n<details>\n<p>x</p>\n</details>\n</blockquote>\n"},
+		// A tag in code closes nothing and opens nothing.
+		{"<details>\n\n```\n</details>\n```\n\n</details>", "<details>\n<pre><code>&lt;/details&gt;\n</code></pre>\n</details>\n"},
+		{"```\n<details>\nx\n</details>\n```", "<pre><code>&lt;details&gt;\nx\n&lt;/details&gt;\n</code></pre>\n"},
+		{"the `<details>` tag", "<p>the <code>&lt;details&gt;</code> tag</p>\n"},
+		// What is not whole stays text.
+		{"<details>\nx", "<p>&lt;details&gt;\nx</p>\n"},
+		{"x\n</details>", "<p>x\n&lt;/details&gt;</p>\n"},
+		{"<summary>x</summary>", "<p>&lt;summary&gt;x&lt;/summary&gt;</p>\n"},
+		{"<details>\n<summary>x\n</details>", "<details>\n<p>&lt;summary&gt;x</p>\n</details>\n"},
+		{"<detailsx>\n</detailsx>", "<p>&lt;detailsx&gt;\n&lt;/detailsx&gt;</p>\n"},
+		// Other HTML is text, in a fold and in its summary too.
+		{"<details><summary><img src=x onerror=alert(1)></summary>\n<script>alert(1)</script>\n</details>",
+			"<details><summary>&lt;img src=x onerror=alert(1)&gt;</summary>\n<p>&lt;script&gt;alert(1)&lt;/script&gt;</p>\n</details>\n"},
+	} {
+		if got := Markdown(c.src); got != c.want {
+			t.Errorf("Markdown(%q)\n got %q\nwant %q", c.src, got, c.want)
 		}
 	}
 }
