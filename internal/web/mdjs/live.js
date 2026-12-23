@@ -6,7 +6,12 @@
   'use strict';
   const root = document.documentElement;
   const url = location.pathname + location.search;
-  let shown = root.dataset.v;
+  let shown = root.dataset.v; // the version of what is seen
+  // The file's own key: only a page served as this file has it, so what
+  // another file says (one the frame went to) does not count.
+  let key = root.dataset.key;
+  // status is what the server answers for the file: 0 when it does not.
+  const status = () => fetch(url, { method: 'HEAD' }).then((r) => r.status, () => 0);
 
   // clean is what a file said of itself, with nothing else in it.
   const num = (n) => (typeof n === 'number' && isFinite(n) ? n : 0);
@@ -26,19 +31,22 @@
   function framed() {
     let cur = null; // the frame seen
     let next = null; // the one loading under it
-    let again = false; // changed while next was loading
+    let again = null; // what changed while next was loading
     let state = clean(history.state && history.state.pitboard);
     let saveTimer = 0;
     let savedAt = 0;
 
-    function make() {
+    function make(info) {
       const f = document.createElement('iframe');
       f.setAttribute('sandbox', 'allow-scripts allow-top-navigation-by-user-activation');
       f.allow = 'clipboard-write *; fullscreen *';
       f.src = url + location.hash;
+      f.info = info;
       return f;
     }
-    const tell = (f, m) => f.contentWindow.postMessage(m, '*'); // its origin is opaque
+    // Its port is held by the file's page: what is sent there never
+    // reaches a page the frame went to since.
+    const tell = (f, m) => { if (f.port) f.port.postMessage(m); };
     function give(f) {
       f.given = JSON.stringify(state);
       tell(f, { pitboard: 'restore', state });
@@ -51,6 +59,19 @@
       history.replaceState({ pitboard: state }, '');
     }
 
+    // focus gives the keys to the file. Straight from one frame to the
+    // other Chromium loses them at every second time: this window has them
+    // in between. A tab that does not have them takes none; when it gets
+    // them, the listener of focus below passes them on.
+    let passing = false; // window.focus() may call the listener below
+    function focus() {
+      if (passing || !document.hasFocus()) return;
+      passing = true;
+      window.focus();
+      cur.focus();
+      passing = false;
+    }
+
     // swap shows next in place of cur.
     function swap() {
       if (!next) return;
@@ -58,37 +79,60 @@
       cur = next;
       next = null;
       clearTimeout(cur.late);
-      cur.focus(); // the keys go on to the file
+      shown = cur.info.v;
+      named(cur.info);
+      old.blur();
+      focus();
       old.remove();
-      if (again) load();
+      if (again) load(again);
     }
 
-    async function load() {
-      if (next) { again = true; return; }
-      again = false;
-      const f = next = make();
-      // Gone again since: the last view stays.
-      const ok = await fetch(url, { method: 'HEAD' }).then((r) => r.ok, () => false);
-      if (!ok) {
-        next = null;
-        if (again) load();
+    // drop leaves the last view: the file is gone again, or the server is.
+    // shown stays, so the stream's next event loads it.
+    function drop() {
+      clearTimeout(next.late);
+      next.remove();
+      next = null;
+      if (again) load(again);
+    }
+
+    async function load(info) {
+      if (next) {
+        if (info.v !== next.info.v) again = info;
         return;
       }
-      // Ready says when; a file whose script does not run is shown anyway.
-      const late = (ms) => { clearTimeout(f.late); f.late = setTimeout(() => { if (next === f) swap(); }, ms); };
+      again = null;
+      const f = next = make(info);
+      const s = await status();
+      if (s === 0 || s === 404) { drop(); return; }
+      // Ready says when. What has no script to say it (an error, a file
+      // that ends in an open comment) is shown if the server still has it.
+      const late = (ms) => {
+        clearTimeout(f.late);
+        f.late = setTimeout(async () => {
+          const now = await status();
+          if (next !== f) return;
+          if (now === 0 || now === 404) drop(); else swap();
+        }, ms);
+      };
       late(10000);
-      f.addEventListener('load', () => late(2500));
+      f.addEventListener('load', () => late(s === 200 ? 2500 : 50));
       document.body.prepend(f); // under cur
     }
 
+    // hello, from the file's own page, brings the port for all the rest.
     addEventListener('message', (e) => {
       const f = cur && e.source === cur.contentWindow ? cur : next && e.source === next.contentWindow ? next : null;
       const m = e.data;
-      if (!f || !m || typeof m !== 'object') return;
-      if (m.pitboard === 'hello' && !f.told) {
-        f.told = true;
-        give(f);
-      } else if (m.pitboard === 'ready' && f === next) {
+      if (!f || !m || m.pitboard !== 'hello' || m.key !== key || !e.ports[0]) return;
+      if (f.port) f.port.close();
+      const port = f.port = e.ports[0];
+      port.onmessage = (e) => { if (f.port === port) heard(f, e.data); };
+      give(f);
+    });
+    function heard(f, m) {
+      if (!m || typeof m !== 'object') return;
+      if (m.pitboard === 'ready' && f === next) {
         // Scrolled in the meantime: once more, from where it is now.
         if (f.given !== JSON.stringify(state) && !f.twice) { f.twice = true; give(f); } else swap();
       } else if (m.pitboard === 'state' && f === cur) {
@@ -98,7 +142,7 @@
         if (wait <= 0) save();
         else if (!saveTimer) saveTimer = setTimeout(save, wait);
       }
-    });
+    }
 
     // A link to #x in the file acts on this tab, whose address has the
     // same path, so only the hash changes; the file is told to go there.
@@ -121,9 +165,13 @@
       for (const e of [cur, document.body]) e.style.width = e.style.height = '';
     });
 
-    // The keys go to the file.
-    addEventListener('focus', () => cur.focus());
-    cur = make();
+    addEventListener('focus', focus);
+    cur = make(null);
+    // The server went before the file came: what is seen is no version.
+    const first = cur;
+    first.addEventListener('load', async () => {
+      if (!first.port && await status() === 0 && cur === first) shown = '';
+    }, { once: true });
     document.body.append(cur);
     cur.focus();
     return load;
@@ -135,6 +183,7 @@
     const name = document.title;
     let img = null;
     let full = false;
+    let asked = ''; // the version being loaded
     function fit() {
       const large = img.naturalWidth > innerWidth || img.naturalHeight > innerHeight;
       img.className = !large ? '' : full ? 'full' : 'small';
@@ -154,31 +203,37 @@
     const first = new Image();
     first.src = url;
     put(first);
-    return async function () {
+    first.addEventListener('error', () => { if (img === first) shown = ''; });
+    return async function ({ v }) {
+      if (asked === v) return;
+      asked = v;
       const i = new Image();
       // Else this page's own copy of the picture would be shown again.
-      i.src = url + (location.search ? '&' : '?') + 'v=' + shown;
-      const v = shown;
-      try { await i.decode(); } catch { return; } // half written, or gone again
-      if (v === shown) put(i);
+      i.src = url + (location.search ? '&' : '?') + 'v=' + v;
+      // Refused when half written, gone again, or the server is.
+      const ok = await i.decode().then(() => true, () => false);
+      if (asked !== v) return;
+      asked = '';
+      if (ok) { shown = v; put(i); }
     };
+  }
+
+  // named gives the tab the title and icon of the file.
+  function named(s) {
+    document.title = s.title;
+    let icon = document.querySelector('link[rel=icon]');
+    if (s.icon && !icon) {
+      icon = document.createElement('link');
+      icon.rel = 'icon';
+      document.head.append(icon);
+    }
+    if (s.icon && icon.getAttribute('href') !== s.icon) icon.href = s.icon;
   }
 
   function changed(e) {
     const s = JSON.parse(e.data);
-    if (s.v === shown) return;
-    shown = s.v;
-    if (!root.classList.contains('picture')) {
-      document.title = s.title;
-      let icon = document.querySelector('link[rel=icon]');
-      if (s.icon && !icon) {
-        icon = document.createElement('link');
-        icon.rel = 'icon';
-        document.head.append(icon);
-      }
-      if (s.icon && icon.getAttribute('href') !== s.icon) icon.href = s.icon;
-    }
-    reload();
+    key = s.key; // another once the server started again
+    if (s.v !== shown) reload(s);
   }
 
   // The stream is open only while the tab is seen: a browser keeps six

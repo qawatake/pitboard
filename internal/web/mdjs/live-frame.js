@@ -7,7 +7,10 @@
   const me = document.currentScript;
   if (me) me.remove();
   if (parent === window) return;
-  const tell = (m) => parent.postMessage(m, location.origin);
+  // Said and heard over a port of this page's own, handed to the shell
+  // with the key that shows it is the file's.
+  const { port1: port, port2 } = new MessageChannel();
+  const tell = (m) => port.postMessage(m);
   const page = () => document.scrollingElement || document.documentElement;
 
   // A fold is known by its summary and those of the folds around it, with
@@ -134,9 +137,8 @@
     addEventListener(t, () => { want = null; }, { capture: true, passive: true });
   }
 
-  addEventListener('message', (e) => {
+  port.onmessage = (e) => {
     const m = e.data;
-    if (e.source !== parent || !m || (m.pitboard !== 'restore' && m.pitboard !== 'go')) return;
     if (m.pitboard === 'go' && m.hash !== location.hash) location.replace(m.hash || '#');
     if (m.state) {
       turn(m.state.folds);
@@ -144,7 +146,7 @@
     }
     started = true;
     if (m.pitboard === 'restore' || m.state) settle(); else report();
-  });
+  };
 
   addEventListener('scroll', (e) => {
     if (e.target instanceof Element && e.target !== page()) panes.add(e.target);
@@ -165,18 +167,35 @@
     const l = linkOf(e);
     if (!l) return;
     report(true); // where the entry being left was
+    // javascript: runs in the page it is in (runs, below).
+    if (!/^(https?|mailto):$/.test(l.to.protocol)) return;
     if (/^(|_self|_parent)$/i.test(l.a.getAttribute('target') || '')) l.a.setAttribute('target', '_top');
   }, true);
+  // runs does what a javascript: link says, which Chromium refuses in a
+  // sandboxed frame. The file's policy is asked as for any script of it.
+  function runs(l) {
+    let code = l.to.href.slice('javascript:'.length);
+    try { code = decodeURIComponent(code); } catch { /* as written */ }
+    const s = document.createElementNS('http://www.w3.org/1999/xhtml', 'script');
+    s.textContent = code;
+    document.documentElement.append(s);
+    s.remove();
+  }
   // A link to where the address already is changes nothing on the tab:
   // the file goes there itself.
   addEventListener('click', (e) => {
     const l = linkOf(e);
     if (!l || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (l.to.protocol === 'javascript:' && /^(|_self|_parent|_top)$/i.test(l.a.getAttribute('target') || '')) {
+      e.preventDefault();
+      runs(l);
+      return;
+    }
     if (l.a.getAttribute('target') !== '_top' || !l.href.includes('#')) return;
     if (l.to.href.split('#')[0] !== location.href.split('#')[0] || l.to.hash !== location.hash) return;
     e.preventDefault();
     location.replace(l.to.hash || '#');
   });
 
-  tell({ pitboard: 'hello' });
+  parent.postMessage({ pitboard: 'hello', key: me && me.getAttribute('data-key') }, location.origin, [port2]);
 })();

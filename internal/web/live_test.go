@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -82,6 +83,55 @@ func TestLiveAnswers(t *testing.T) {
 	}
 	if resp, _ := f.getFile(f.base+"/files/none.md", dest("document")); resp.StatusCode != 404 {
 		t.Errorf("a shell for no file: %d", resp.StatusCode)
+	}
+}
+
+var reKey = regexp.MustCompile(`data-key="([0-9a-f]{32})"`)
+
+// The shell and its framed file have the same key, which another file, or
+// the same name on another board, does not; the file as it is has none.
+func TestLiveKey(t *testing.T) {
+	f := setup(t)
+	files := []string{"a.html", "b.html", "n.md", "v.svg"}
+	f.put("a.html", "a")
+	f.put("b.html", "a")
+	f.put("n.md", "a")
+	f.put("v.svg", "<svg></svg>")
+	seen := map[string]string{}
+	for _, name := range files {
+		_, shell := f.getFile(f.base+"/files/"+name, dest("document"))
+		_, framed := f.getFile(f.base+"/files/"+name, dest("iframe"))
+		_, raw := f.getFile(f.base+"/files/"+name, nil)
+		s, in := reKey.FindStringSubmatch(shell), reKey.FindStringSubmatch(framed)
+		if s == nil || in == nil || s[1] != in[1] {
+			t.Fatalf("%s: keys %v and %v", name, s, in)
+		}
+		if strings.Contains(raw, "data-key") {
+			t.Errorf("%s: a key in the file as it is", name)
+		}
+		if other := seen[s[1]]; other != "" {
+			t.Errorf("%s and %s have one key", name, other)
+		}
+		seen[s[1]] = name
+	}
+	if fileKey("one", "a.html") == fileKey("two", "a.html") {
+		t.Error("two boards' files have one key")
+	}
+	if st := f.watchFile("a.html")(5 * time.Second); st == nil || seen[st.Key] != "a.html" {
+		t.Errorf("the stream's key: %+v", st)
+	}
+}
+
+// A Markdown file too large to render says so in the shell's frame too.
+func TestLiveTooLarge(t *testing.T) {
+	f := setup(t)
+	f.put("n.md", strings.Repeat("x", fileMax+1))
+	for d, ancestors := range map[string]string{"iframe": "'self'", "empty": "'none'"} {
+		resp, _ := f.getFile(f.base+"/files/n.md", dest(d))
+		csp := resp.Header.Get("Content-Security-Policy")
+		if resp.StatusCode != 413 || !strings.HasPrefix(csp, "sandbox") || !strings.Contains(csp, "frame-ancestors "+ancestors) {
+			t.Errorf("%s: %d %s", d, resp.StatusCode, csp)
+		}
 	}
 }
 

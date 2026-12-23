@@ -114,6 +114,9 @@ func (h *hosted) handleFile(w http.ResponseWriter, r *http.Request, name string)
 	}
 	if ext == ".md" || ext == ".markdown" {
 		if fi.Size() > fileMax {
+			if framed { // the shell shows this too
+				w.Header().Set("Content-Security-Policy", frameCSP(FileCSP))
+			}
 			http.Error(w, "pitboard: 大きすぎて表示しません", http.StatusRequestEntityTooLarge)
 			return
 		}
@@ -133,7 +136,7 @@ func (h *hosted) handleFile(w http.ResponseWriter, r *http.Request, name string)
 		}
 		if framed {
 			csp = frameCSP(MarkdownScriptCSP(r.Host))
-			page += frameScript
+			page += frameScript(fileKey(h.id, name))
 		}
 		w.Header().Set("Content-Security-Policy", csp)
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -157,7 +160,7 @@ func (h *hosted) handleFile(w http.ResponseWriter, r *http.Request, name string)
 			return
 		}
 		w.Header().Set("Content-Security-Policy", frameCSP(FileCSP))
-		w.Write(addFrameScript(ext, b))
+		w.Write(addFrameScript(ext, fileKey(h.id, name), b))
 		return
 	}
 	http.ServeContent(w, r, "", fi.ModTime(), f)

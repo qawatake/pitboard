@@ -2,6 +2,8 @@ package web
 
 import (
 	"bytes"
+	"crypto/hmac"
+	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/binary"
@@ -79,24 +81,38 @@ func liveKind(ext string) string {
 	return ""
 }
 
-const frameScript = `<script src="` + MdJSPath + `live-frame.js"></script>`
+// fileKey is what tells the shell of the file name of board id that a page
+// in its frame is that file: given to the shell and to the framed file
+// only. Another file, which the frame may go to, has another key and
+// cannot make this one.
+func fileKey(id, name string) string {
+	m := hmac.New(sha256.New, []byte(liveSecret))
+	fmt.Fprintf(m, "%s\x00%s", id, name)
+	return hex.EncodeToString(m.Sum(nil)[:16])
+}
+
+var liveSecret = rand.Text()
+
+func frameScript(key string) string {
+	return `<script src="` + MdJSPath + `live-frame.js" data-key="` + key + `"></script>`
+}
 
 // addFrameScript is an HTML or SVG file with live-frame.js: after an HTML
 // page's end, where it changes nothing before it; as the last element of
 // an SVG. One it cannot be put in goes as it is.
-func addFrameScript(ext string, b []byte) []byte {
+func addFrameScript(ext, key string, b []byte) []byte {
 	if bytes.HasPrefix(b, []byte("\xff\xfe")) || bytes.HasPrefix(b, []byte("\xfe\xff")) {
 		return b // UTF-16
 	}
 	if ext != ".svg" {
-		return append(b, frameScript...)
+		return append(b, frameScript(key)...)
 	}
 	end := bytes.LastIndex(b, []byte("</svg>"))
 	if end < 0 {
 		return b
 	}
 	return slices.Concat(b[:end],
-		[]byte(`<script xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="`+MdJSPath+`live-frame.js"/>`),
+		[]byte(`<script xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="`+MdJSPath+`live-frame.js" data-key="`+key+`"/>`),
 		b[end:])
 }
 
@@ -137,11 +153,12 @@ func shellCSP(host, base string) string {
 const fileEventsPath = "/api/file-events"
 
 // fileState is what the shell is told of a file: V changes when the file
-// (or one it may use) does; Title and Icon are the tab's.
+// (or one it may use) does; Title and Icon are the tab's; Key is fileKey.
 type fileState struct {
 	V     string `json:"v"`
 	Title string `json:"title"`
 	Icon  string `json:"icon"`
+	Key   string `json:"key"`
 }
 
 // handleShell answers a tab opened on the file name with the shell.
@@ -161,12 +178,12 @@ func (h *hosted) handleShell(w http.ResponseWriter, r *http.Request, root *os.Ro
 	w.Header().Set("Content-Security-Policy", shellCSP(r.Host, base))
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	fmt.Fprintf(w, `<!DOCTYPE html>
-<html class="%s" data-v="%s" data-events="%s"><head><meta charset="utf-8">
+<html class="%s" data-v="%s" data-key="%s" data-events="%s"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 %s<title>%s</title>
 <style>%s</style></head>
 <body><script src="%slive.js"></script></body></html>
-`, class, st.V, html.EscapeString(base+fileEventsPath+"?name="+url.QueryEscape(name)), icon, html.EscapeString(st.Title), liveCSS, MdJSPath)
+`, class, st.V, fileKey(h.id, name), html.EscapeString(base+fileEventsPath+"?name="+url.QueryEscape(name)), icon, html.EscapeString(st.Title), liveCSS, MdJSPath)
 }
 
 var (
@@ -330,7 +347,7 @@ func (s *Server) handleFileEvents(w http.ResponseWriter, r *http.Request, b *hos
 				unsettled++
 			}
 			if v != "" && v != told && (unsettled == 0 || unsettled >= fileUnsettled) {
-				st := fileState{V: v}
+				st := fileState{V: v, Key: fileKey(b.id, name)}
 				st.Title, st.Icon = fileTitle(root, name)
 				j, _ := json.Marshal(st)
 				fmt.Fprintf(w, "data: %s\n\n", j)
