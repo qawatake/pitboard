@@ -12,11 +12,12 @@ import (
 // one of the scripts a Markdown page may run (MarkdownScriptCSP), and only a
 // page with a ```mermaid block loads it.
 
-//go:embed mermaid/mermaid.min.js mdjs/mermaid-init.js mdjs/copy.js
+//go:embed mermaid/mermaid.min.js mdjs/mermaid-init.js mdjs/copy.js mdjs/live.js mdjs/live-frame.js
 var mermaidFS embed.FS
 
 // MdJSPath is where the scripts of a Markdown page are served: Mermaid,
-// what starts it, and the copy buttons of code blocks.
+// what starts it, and the copy buttons of code blocks; and the scripts of
+// a file's tab (live.go).
 const MdJSPath = "/_md/"
 
 // mdScripts are the files under MdJSPath, by name.
@@ -24,6 +25,8 @@ var mdScripts = map[string]string{
 	"mermaid.min.js":  "mermaid/mermaid.min.js",
 	"mermaid-init.js": "mdjs/mermaid-init.js",
 	"copy.js":         "mdjs/copy.js",
+	"live.js":         "mdjs/live.js",
+	"live-frame.js":   "mdjs/live-frame.js",
 }
 
 // handleMdJS serves a script of mdScripts (name: after MdJSPath).

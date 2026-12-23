@@ -780,14 +780,18 @@ http://127.0.0.1:7482/s/0a1b2c3d/:
 
 Markdown (.md) is shown rendered (<details> with a <summary> folds; other
 HTML in it is shown as text); pictures and HTML as they are, and a
-relative link or <img> reaches the files beside it. Only what is under
+relative link or <img> reaches the files beside it. An open tab of a
+Markdown, HTML or picture file shows the new contents by itself when the
+file (or, for a page, any file under files/) is written, where the person
+had scrolled to: write the file again and do not ask for a reload. Only
+what is under
 files/ is served: no "..", no dot file, no link leading out of it, no
 folder listing. Each file is shown sandboxed, apart from the board: an
 HTML page's scripts run, but it cannot read or change a board or another
 file, and loads nothing from other sites (a picture from the web does not
-show: put it in files/). It can still go to another page by itself
-(location, meta refresh), so do not put a page there that you did not
-write and read. The person needs the server running
+show: put it in files/). In some browsers it can still go to another page
+by itself (location, meta refresh), so do not put a page there that you
+did not write and read. The person needs the server running
 ('pitboard -s ID serve').
 `
 
