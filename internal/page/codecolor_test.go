@@ -198,6 +198,21 @@ func TestCodeLinesNone(t *testing.T) {
 	}
 }
 
+// A block that is neither a shell (nothing to color in it or not) nor a
+// diff is in one color as a whole.
+func TestCodeBase(t *testing.T) {
+	for _, lang := range append([]string{"diff", "SH", " Bash "}, ShellLangs...) {
+		if got := CodeBase(lang); got != "" {
+			t.Errorf("lang %q: %q, want its own colors", lang, got)
+		}
+	}
+	for _, lang := range []string{"", "go", "console", "text"} {
+		if got := CodeBase(lang); got != CodePlain {
+			t.Errorf("lang %q: %q, want %q", lang, got, CodePlain)
+		}
+	}
+}
+
 // Every code color is a name of its own, not one of the palette's.
 func TestCodeColorsApart(t *testing.T) {
 	for _, c := range CodeColors {

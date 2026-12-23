@@ -372,8 +372,8 @@ func TestTerminalPaletteOnly(t *testing.T) {
 }
 
 // A Code block of a known language is drawn in the code colors, as Claude
-// Code draws one; the same block with no lang stays the normal color, and
-// a diff keeps its own colors.
+// Code draws one; the same block with no lang is all in one color, and a
+// diff keeps its own colors.
 func TestCodeColored(t *testing.T) {
 	st := testStore(t)
 	code := "set -e; pitboard -s ID set c-plan --add \"- 直した所\"   # 直す\n"
@@ -398,15 +398,54 @@ func TestCodeColored(t *testing.T) {
 			t.Errorf("want %q in:\n%q", want, s)
 		}
 	}
-	// The block with no lang: the line as written, no escape inside it.
+	// The block with no lang: the line as written in its one color, no
+	// escape inside it.
 	plain := 0
 	for _, l := range raw {
-		if strings.Contains(l, "set -e; pitboard -s ID set c-plan --add \"- 直した所\"   # 直す") {
+		if strings.Contains(l, codePalette[page.CodePlain]+"set -e; pitboard -s ID set c-plan --add \"- 直した所\"   # 直す") {
 			plain++
 		}
 	}
 	if plain != 1 {
 		t.Errorf("want the plain block's line once, got %d in:\n%q", plain, s)
+	}
+}
+
+// The one color of a block with no lang goes on over a wrapped line, is
+// faint in a done item (as an inline code span there), and is not put on
+// a shell block with nothing to color, nor on a diff's context lines.
+func TestCodePlainColored(t *testing.T) {
+	st := testStore(t)
+	long := strings.Repeat("abcdefghi ", 30)
+	os.WriteFile(st.ReportPath(), []byte("<Item id=\"a\">x\n<Code lang=\"go\">\n"+long+"\n</Code>\n<Code lang=\"sh\">\nmake shellword\n</Code>\n<Code lang=\"diff\">\n context\n</Code>\n</Item>\n"+
+		"<Item id=\"d\" state=\"done\">y\n<Code>\nfinished\n</Code>\n</Item>\n"), 0o644)
+	a := testApp(t, st)
+	pv := a.top()
+	pv.open["a"], pv.open["d"] = true, true
+	plain := codePalette[page.CodePlain]
+	seen := map[string]int{}
+	for _, r := range a.rows(pv) {
+		for _, w := range []string{"abcdefghi", "shellword", "context", "finished"} {
+			if !strings.Contains(r.line, w) {
+				continue
+			}
+			seen[w]++
+			var want bool
+			switch w {
+			case "abcdefghi":
+				want = strings.Contains(r.line, plain+w)
+			case "finished":
+				want = strings.Contains(r.line, dim+plain+w)
+			default:
+				want = !strings.Contains(r.line, plain)
+			}
+			if !want {
+				t.Errorf("%s: %q", w, r.line)
+			}
+		}
+	}
+	if len(seen) != 4 || seen["abcdefghi"] < 2 {
+		t.Errorf("lines seen: %v", seen)
 	}
 }
 

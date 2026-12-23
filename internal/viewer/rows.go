@@ -194,7 +194,7 @@ func (a *app) rows(pv *view) []row {
 			rows = append(rows, row{})
 		case report.KindCode:
 			blank()
-			rows = append(rows, a.codeRows(pv, n, ind+2)...)
+			rows = append(rows, a.codeRows(pv, n, ind+2, "")...)
 			rows = append(rows, row{})
 		case report.KindChoice:
 			defer func() {
@@ -475,8 +475,8 @@ func (a *app) measured(indent, extra int, mark text, n *report.Node, base string
 // codeRows is code block n as a line the cursor stops at: its stop (and
 // so the cursor) on its first hit or first nonblank row, what the person
 // wrote on it at that row's end (code).
-func (a *app) codeRows(pv *view, n *report.Node, ind int) []row {
-	rs := a.code(n, ind, a.right(pv, n))
+func (a *app) codeRows(pv *view, n *report.Node, ind int, base string) []row {
+	rs := a.code(n, ind, base, a.right(pv, n))
 	if len(rs) == 0 || !pv.lines[n.Key] {
 		return rs
 	}
@@ -503,12 +503,14 @@ func (a *app) codeRows(pv *view, n *report.Node, ind int) []row {
 	return rs
 }
 
-// code draws a fenced block. Long lines wrap; a diff is colored, and a
-// shell in the code colors (page.CodeLines). right
+// code draws a fenced block. Long lines wrap; a diff is colored, a
+// shell in the code colors (page.CodeLines), and any other block in one
+// (page.CodeBase), over base (dim in a done item, as an inline code span
+// there). right
 // goes at the end of the first row that is not blank when it fits there
 // beside the code, else on rows of its own under that row: the code is
 // wrapped the same either way.
-func (a *app) code(n *report.Node, ind int, right text) []row {
+func (a *app) code(n *report.Node, ind int, base string, right text) []row {
 	type piece struct {
 		ind int
 		t   text
@@ -517,11 +519,15 @@ func (a *app) code(n *report.Node, ind int, right text) []row {
 	match := a.reportFind != "" && page.MatchesLine(n, a.reportFind)
 	add := func(ind int, t text) { ps = append(ps, piece{ind, t}) }
 	colored := page.CodeLines(n.Lang, n.Code) // nil: no code colors
+	plain := ""                               // the color of the whole block
+	if c := page.CodeBase(n.Lang); c != "" {
+		plain = base + codePalette[c]
+	}
 	for i, ln := range n.Code {
 		// Tabs as they are drawn (clean: 4 spaces each), so the hang below
 		// is counted in the columns the line takes on screen.
 		ln = strings.ReplaceAll(ln, "\t", "    ")
-		st := ""
+		st := plain
 		if n.Lang == "diff" {
 			switch {
 			case strings.HasPrefix(ln, "@@"):
@@ -648,7 +654,7 @@ func (a *app) contents(pv *view, n *report.Node, ind int) []row {
 				rows = append(rows, a.lineRows(pv, b, a.measured(ind, 0, nil, b, base, a.right(pv, b)))...)
 			}
 		case report.KindCode:
-			rows = append(rows, a.codeRows(pv, b, ind+markW)...)
+			rows = append(rows, a.codeRows(pv, b, ind+markW, base)...)
 		default: // list lines: the run of them up to the next blank line is one list
 			j := i + 1
 			for j < len(body) && body[j].Kind == b.Kind && !gap[body[j]] && !body[j].Head {
