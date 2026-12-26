@@ -41,16 +41,35 @@ type Edit struct {
 	Clear bool
 	Place Place
 	// Quiet leaves the row unmarked: no look="y" for a new or retitled
-	// row, no <Look> around added lines (for progress lines).
+	// row, no <Look> around added lines (for progress lines). A row that
+	// ends up in a quiet="y" part is always left unmarked.
 	Quiet bool
+	// Unread is the marked lines of the report the person has not read
+	// (the row, or a line of its <Look>), each with how to say which it
+	// is. Asked only when the edit would take marks off (nil: all read).
+	Unread func(nodes []*Node) map[*Node]string
 }
 
-// EditError is an edit that would add problems to the report: nothing is
-// written.
-type EditError struct{ Probs []string }
+// EditError is an edit that would add problems to the report, or hide from
+// the person what they have not read: nothing is written.
+type EditError struct {
+	Probs []string
+	// Unread is the marks not read yet that quiet="y" would take off.
+	Unread []string
+}
 
 func (e *EditError) Error() string {
-	return "not written: the edit would make the report wrong:\n" + strings.Join(e.Probs, "\n")
+	var out []string
+	if len(e.Unread) > 0 {
+		out = append(out, `not written: the person has not read these yet, and nothing in quiet="y" is marked for them:`)
+		out = append(out, e.Unread...)
+		out = append(out, `Keep them outside quiet="y" until the person has read them.`)
+	}
+	if len(e.Probs) > 0 {
+		out = append(out, "not written: the edit would make the report wrong:")
+		out = append(out, e.Probs...)
+	}
+	return strings.Join(out, "\n")
 }
 
 // Span is the 1-based lines a part is written on, from its opening tag to
@@ -260,28 +279,65 @@ func oneLine(s string) error {
 }
 
 // SetRow changes the row with id: its attributes, its title, lines added
-// to its contents, where it is.
+// to its contents, where it is. When it becomes quiet (moved into a
+// quiet="y" part, or given quiet="y"), the marks the person has read come
+// off it, and one they have not read refuses the edit.
 func SetRow(src, id string, e Edit) (string, error) {
-	d, err := load(src)
+	out, quiet, err := setRow(src, id, e)
 	if err != nil {
 		return "", err
+	}
+	if !quiet {
+		return finish(src, out)
+	}
+	// Again, without the marks it had and those the edit would add.
+	from, unread, err := unmark(src, id, e.Unread)
+	if err != nil {
+		return "", err
+	}
+	e.Quiet = true
+	if out, _, err = setRow(from, id, e); err != nil {
+		return "", err
+	}
+	out, err = finish(src, out)
+	if len(unread) == 0 {
+		return out, err
+	}
+	refused := &EditError{}
+	if err != nil && !errors.As(err, &refused) {
+		return "", err
+	}
+	refused.Unread = unread
+	return "", refused
+}
+
+// setRow is SetRow before the marks it had and the check; quiet says
+// whether the row ends up a quiet="y" part or in one.
+func setRow(src, id string, e Edit) (out string, quiet bool, err error) {
+	d, err := load(src)
+	if err != nil {
+		return "", false, err
 	}
 	counts := foldCounts(d.nodes)
 	n, err := d.target(id)
 	if err != nil {
-		return "", err
+		return "", false, err
 	}
+	around, own := inQuiet(n.Up), n.Quiet
 	name := tagName(n)
 	start := n.line - 1
 	t, ok := splitTag(d.lines[start])
 	if !ok {
-		return "", fmt.Errorf("line %d: cannot read the <%s> tag", n.line, name)
+		return "", false, fmt.Errorf("line %d: cannot read the <%s> tag", n.line, name)
 	}
 	newState, newStatus := false, false
 	for _, a := range e.Attrs {
 		t.set(a.Name, a.Value)
 		newState = newState || a.Name == "state"
 		newStatus = newStatus || a.Name == "status"
+		if a.Name == "quiet" && (name == "Section" || name == "Fold") {
+			own = a.Value == "y"
+		}
 	}
 	if newState && !newStatus {
 		// A status says what the state does not; a new state makes it stale.
@@ -289,14 +345,14 @@ func SetRow(src, id string, e Edit) (string, error) {
 	}
 	if e.HasTitle {
 		if err := oneLine(e.Title); err != nil {
-			return "", err
+			return "", false, err
 		}
 		switch name {
 		case "Fold", "Section":
 			t.set("title", e.Title)
 		default:
 			if err := d.setTitle(n, &t, e.Title); err != nil {
-				return "", err
+				return "", false, err
 			}
 		}
 		if !e.Quiet && name != "Ask" && name != "Notice" && name != "Section" && !t.has("look") {
@@ -306,34 +362,34 @@ func SetRow(src, id string, e Edit) (string, error) {
 	d.lines[start] = t.String()
 	if e.Clear || len(e.Add) > 0 {
 		if name == "Ask" || name == "Door" {
-			return "", fmt.Errorf("a %s holds no lines of text (put them in an Item)", name)
+			return "", false, fmt.Errorf("a %s holds no lines of text (put them in an Item)", name)
 		}
 	}
 	if e.Clear {
 		d.clear(n, name)
 		if d, err = load(d.src()); err != nil {
-			return "", err
+			return "", false, err
 		}
 		if n, err = d.target(id); err != nil {
-			return "", err
+			return "", false, err
 		}
 	}
 	if len(e.Add) > 0 {
 		// A Notice is always in view: it takes no marks.
 		if err := d.addLines(n, name, e.Add, !e.Quiet && name != "Notice"); err != nil {
-			return "", err
+			return "", false, err
 		}
 	}
-	out := d.src()
+	out = d.src()
 	if !e.Place.empty() {
 		if name == "Section" {
-			return "", errors.New("a Section stays where it is (it is at the top level)")
+			return "", false, errors.New("a Section stays where it is (it is at the top level)")
 		}
-		if out, err = moveRow(out, id, e.Place); err != nil {
-			return "", err
+		if out, around, err = moveRow(out, id, e.Place); err != nil {
+			return "", false, err
 		}
 	}
-	return finish(src, recount(out, counts))
+	return recount(out, counts), around || own, nil
 }
 
 // target is the row with id, or else a Section or Fold (as Container
@@ -563,20 +619,22 @@ func reindent(block []string, from, to string) []string {
 	return out
 }
 
-func moveRow(src, id string, p Place) (string, error) {
+// moveRow moves the row with id to p; quiet says whether that is in a
+// quiet="y" part.
+func moveRow(src, id string, p Place) (out string, quiet bool, err error) {
 	d, err := load(src)
 	if err != nil {
-		return "", err
+		return "", false, err
 	}
 	n, err := d.row(id)
 	if err != nil {
-		return "", err
+		return "", false, err
 	}
 	if p.In != "" {
 		if c, err := Container(d.nodes, p.In); err == nil {
 			for u := c; u != nil; u = u.Up {
 				if u == n {
-					return "", fmt.Errorf("%s cannot go into itself", id)
+					return "", false, fmt.Errorf("%s cannot go into itself", id)
 				}
 			}
 		}
@@ -585,18 +643,19 @@ func moveRow(src, id string, p Place) (string, error) {
 	from := leading(block[0])
 	rest, err := load(strings.Join(cut(d.lines, n.line-1, n.end), "\n"))
 	if err != nil {
-		return "", err
+		return "", false, err
 	}
 	at, indent, err := rest.place(p, id)
 	if err != nil {
-		return "", err
+		return "", false, err
 	}
 	rest.lines = splice(rest.lines, at, at, reindent(block, from, indent))
-	return rest.src(), nil
+	return rest.src(), rest.quietAt(at), nil
 }
 
 // NewItem adds an Item at e.Place: <Item id="id">title</Item>, with
-// e.Attrs, look="y" unless e.Quiet, and e.Add as its contents.
+// e.Attrs, look="y" unless e.Quiet or in a quiet="y" part, and e.Add as
+// its contents.
 func NewItem(src, id, title string, e Edit) (string, error) {
 	if err := oneLine(title); err != nil {
 		return "", err
@@ -605,13 +664,15 @@ func NewItem(src, id, title string, e Edit) (string, error) {
 	for _, a := range e.Attrs {
 		t.set(a.Name, a.Value)
 	}
-	if !e.Quiet && !t.has("look") {
-		t.set("look", "y")
-	}
 	t.rest = title
-	block := []string{t.String() + "</Item>"}
-	if len(e.Add) > 0 {
-		block = []string{t.String()}
+	block := func(quiet bool) []string {
+		if !e.Quiet && !quiet && !t.has("look") {
+			t.set("look", "y")
+		}
+		if len(e.Add) == 0 {
+			return []string{t.String() + "</Item>"}
+		}
+		block := []string{t.String()}
 		for _, a := range e.Add {
 			for _, l := range strings.Split(a, "\n") {
 				if blank(l) {
@@ -621,7 +682,7 @@ func NewItem(src, id, title string, e Edit) (string, error) {
 				}
 			}
 		}
-		block = append(block, "</Item>")
+		return append(block, "</Item>")
 	}
 	return insertNew(src, id, block, e.Place)
 }
@@ -640,10 +701,12 @@ func NewAsk(src, id, question string, options []Attr, place Place) (string, erro
 		block = append(block, fmt.Sprintf(`  <Option key="%s">%s</Option>`, o.Name, o.Value))
 	}
 	block = append(block, "</Ask>")
-	return insertNew(src, id, block, place)
+	return insertNew(src, id, func(bool) []string { return block }, place)
 }
 
-func insertNew(src, id string, block []string, p Place) (string, error) {
+// insertNew puts a new part at p: block is its lines, given whether that
+// is in a quiet="y" part.
+func insertNew(src, id string, block func(quiet bool) []string, p Place) (string, error) {
 	d, err := load(src)
 	if err != nil {
 		return "", err
@@ -661,7 +724,7 @@ func insertNew(src, id string, block []string, p Place) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	d.lines = splice(d.lines, at, at, reindent(block, "", indent))
+	d.lines = splice(d.lines, at, at, reindent(block(d.quietAt(at)), "", indent))
 	return finish(src, recount(d.src(), counts))
 }
 

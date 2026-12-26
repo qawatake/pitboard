@@ -41,12 +41,12 @@ type partSpec struct {
 
 var parts = map[string]partSpec{
 	"Title":   {attrs: map[string]bool{}, parents: []string{""}, oneLine: true},
-	"Section": {attrs: map[string]bool{"title": true}, parents: []string{""}, holdsAny: true},
+	"Section": {attrs: map[string]bool{"title": true, "quiet": false}, parents: []string{""}, holdsAny: true},
 	"Item":    {attrs: map[string]bool{"id": true, "state": false, "status": false, "note": false, "ask": false, "wait": false, "look": false}, parents: []string{"", "Section", "Fold"}},
 	"Ask":     {attrs: map[string]bool{"id": true, "look": false}, parents: []string{"", "Section", "Fold"}},
 	"Option":  {attrs: map[string]bool{"key": true}, parents: []string{"Ask"}, oneLine: true},
 	"Door":    {attrs: map[string]bool{"id": true, "path": false, "url": false, "ask": false, "look": false}, parents: []string{"", "Section", "Fold"}, oneLine: true},
-	"Fold":    {attrs: map[string]bool{"title": true, "id": false, "look": false}, parents: []string{"", "Section", "Fold"}, holdsAny: true},
+	"Fold":    {attrs: map[string]bool{"title": true, "id": false, "look": false, "quiet": false}, parents: []string{"", "Section", "Fold"}, holdsAny: true},
 	"Notice":  {attrs: map[string]bool{"id": true, "at": false}, parents: []string{""}},
 	"Code":    {attrs: map[string]bool{"lang": false}, parents: []string{"", "Section", "Fold", "Item", "Notice"}},
 	// Look wraps lines of text: it is no part of its own (its lines are
@@ -168,6 +168,15 @@ func (p *reportParser) errLost(line int, format string, args ...any) {
 	p.probs = append(p.probs, Problem{Line: line, Msg: fmt.Sprintf(format, args...), lost: true})
 }
 
+// errAttr is the error for an attribute part name does not take.
+func (p *reportParser) errAttr(line int, name, attr string) {
+	if attr == "quiet" {
+		p.errf(line, `<%s> has no attribute "quiet": quiet="y" goes on a <Section> or a <Fold>`, name)
+		return
+	}
+	p.errf(line, "<%s> has no attribute %q", name, attr)
+}
+
 // Partial says whether some of the report could not be shown as written.
 func Partial(probs []Problem) bool {
 	for _, p := range probs {
@@ -241,6 +250,7 @@ func parseReportUnsafe(src string) ([]*Node, []Problem, []Problem) {
 	}
 	assignKeys(p.nodes)
 	lookKeys(p.nodes)
+	p.checkQuiet(p.nodes)
 	setDepth(p.nodes, 0)
 	sort.SliceStable(p.probs, func(i, j int) bool { return p.probs[i].Line < p.probs[j].Line })
 	sort.SliceStable(p.warnings, func(i, j int) bool { return p.warnings[i].Line < p.warnings[j].Line })
@@ -353,7 +363,7 @@ func (p *reportParser) open(no int, raw, trim string) {
 	attrs := map[string]string{}
 	for _, a := range reAttr.FindAllStringSubmatch(attrText, -1) {
 		if _, ok := spec.attrs[a[1]]; !ok {
-			p.errf(no, "<%s> has no attribute %q", name, a[1])
+			p.errAttr(no, name, a[1])
 			continue
 		}
 		if _, dup := attrs[a[1]]; dup {
@@ -444,6 +454,13 @@ func (p *reportParser) open(no int, raw, trim string) {
 			n.Look = v
 		}
 	}
+	if v, ok := attrs["quiet"]; ok {
+		if v != "y" {
+			p.errf(no, "quiet %q: the only value is \"y\" (the person need not read what is in it)", v)
+		} else {
+			n.Quiet = true
+		}
+	}
 	if id := attrs["id"]; id != "" {
 		switch {
 		case !reIDForm.MatchString(id):
@@ -518,7 +535,7 @@ func (p *reportParser) open(no int, raw, trim string) {
 // indentation.
 func (p *reportParser) openLook(no int, raw, attrText, rest string) {
 	for _, a := range reAttr.FindAllStringSubmatch(attrText, -1) {
-		p.errf(no, "<Look> has no attribute %q", a[1])
+		p.errAttr(no, "Look", a[1])
 	}
 	indent := len(raw) - len(strings.TrimLeft(raw, " \t"))
 	f := &frame{name: "Look", line: no, indent: indent, shift: -1}
