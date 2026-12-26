@@ -3,7 +3,8 @@
 // own indent (after a diff's sign), as on the terminal. A diff is colored
 // by page's meaning (DiffColor: + move, - bad, @@ quiet), all one weight;
 // a shell in the code colors page worked out (CodeLines: runs of
-// keyword, builtin, string, comment), the same as on the terminal.
+// keyword, builtin, string, comment), the same as on the terminal; any
+// other block in one color (CodeBase: plain).
 // Its copy button (top right, on hover and on focus) copies its lines as
 // written (t.Code, not the colored runs).
 
@@ -34,7 +35,7 @@ export function diffClass(l) {
 
 export function draw(cx, t) {
   const pre = el('pre', 'code');
-  const code = el('code');
+  const code = el('code', t.CodeBase ? 'c-' + t.CodeBase : '');
   const diff = t.Lang === 'diff';
   (t.Code || []).forEach((l, i) => {
     const runs = t.CodeLines && t.CodeLines[i];

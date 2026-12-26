@@ -34,7 +34,7 @@ const (
 
 // The palette (page.Palette) on a terminal: each name's color. A color is
 // used for its name's meaning only, and nothing is colored outside it:
-// code is the normal color (but see codePalette), the editor's label and
+// code has colors of its own (codePalette), the editor's label and
 // g's letters and digits are structure, a message is the normal color (a
 // refusal need), format errors bad, a diff's @@ quiet, + move, - bad.
 const (
@@ -53,9 +53,9 @@ var palette = map[string]string{
 }
 
 // codePalette is each code color (page.CodeColors) here, apart from the
-// palette, inside a shell Code block and an inline code span only: the
-// terminal's own colors, as Claude Code draws its code (so they follow the terminal's light
-// or dark scheme).
+// palette, inside a Code block and an inline code span only. A shell's are
+// the terminal's own colors, as Claude Code draws its code (so they follow
+// the terminal's light or dark scheme).
 var codePalette = map[string]string{
 	page.CodeKeyword: "\x1b[34m", // blue (structure is the bright one)
 	page.CodeBuiltin: cyan,
@@ -65,6 +65,9 @@ var codePalette = map[string]string{
 	// a light or dark scheme: the terminal's own blues are the code's
 	// keywords and the palette's structure.
 	page.CodeInline: "\x1b[38;5;105m",
+	// A pale purple (256-color 146, #afafd7), the same on a light or dark
+	// scheme: quieter than an inline span, as a block is a lot of text.
+	page.CodePlain: "\x1b[38;5;146m",
 }
 
 func sty(code, s string) string {

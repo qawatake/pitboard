@@ -371,6 +371,8 @@ func (s *Server) serveBoard(w http.ResponseWriter, r *http.Request, b *hosted, p
 		b.handlePage(w, r)
 	case p == "/api/events" && r.Method == http.MethodGet:
 		s.handleEvents(w, r, b.id)
+	case p == fileEventsPath && r.Method == http.MethodGet:
+		s.handleFileEvents(w, r, b)
 	case p == "/api/act" && r.Method == http.MethodPost:
 		s.post(w, r, b.handleAct)
 	case p == "/api/send" && r.Method == http.MethodPost:

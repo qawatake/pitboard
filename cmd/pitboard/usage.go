@@ -180,7 +180,7 @@ Writing report.md:
               of the board, to a file or URL).
     Notice    id (required), at="YYYY-MM-DD HH:MM". Top level, 3 at most.
     Code      lang (optional; "sh" (bash, zsh, shell) and "diff" are
-              colored). Raw until </Code>.
+              colored by part). Raw until </Code>.
     Look      wraps whole lines of text and Code; tag at their depth.
   id: 1-16 of a-z 0-9 -, unique in the page.
 
@@ -501,7 +501,7 @@ Parts (anything else is an error):
             as Claude Code does: strings red, comments green, builtin
             commands cyan, keywords and a command's options blue.
             "diff" colors + green, - red, @@ faint. No lang, or any other
-            language: plain.
+            language: all in one color, a pale purple.
   Look      no attributes. Wraps whole lines of text and Code inside an
             Item, or in a Section, a Fold or the top level: the lines you
             want the person to look at, e.g. what you changed in a line
@@ -778,15 +778,20 @@ http://127.0.0.1:7482/s/0a1b2c3d/:
 
   - 出典: [設計の図](http://127.0.0.1:7482/s/0a1b2c3d/files/design.png)
 
-Markdown (.md) is shown rendered; pictures and HTML as they are, and a
-relative link or <img> reaches the files beside it. Only what is under
+Markdown (.md) is shown rendered (<details> with a <summary> folds; other
+HTML in it is shown as text); pictures and HTML as they are, and a
+relative link or <img> reaches the files beside it. An open tab of a
+Markdown, HTML or picture file shows the new contents by itself when the
+file (or, for a page, any file under files/) is written, where the person
+had scrolled to: write the file again and do not ask for a reload. Only
+what is under
 files/ is served: no "..", no dot file, no link leading out of it, no
 folder listing. Each file is shown sandboxed, apart from the board: an
 HTML page's scripts run, but it cannot read or change a board or another
 file, and loads nothing from other sites (a picture from the web does not
-show: put it in files/). It can still go to another page by itself
-(location, meta refresh), so do not put a page there that you did not
-write and read. The person needs the server running
+show: put it in files/). In some browsers it can still go to another page
+by itself (location, meta refresh), so do not put a page there that you
+did not write and read. The person needs the server running
 ('pitboard -s ID serve').
 `
 

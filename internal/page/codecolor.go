@@ -6,24 +6,36 @@ import (
 	"sync"
 )
 
-// The colors of code: what a Code block of a shell (lang="sh") is drawn
-// in, apart from the palette. They are used inside such a block only, and
-// say what a piece of the command is, not something about the board. They
-// follow Claude Code's code blocks, which use the terminal's own colors: a
-// string red, a comment green, a builtin command cyan, a keyword or a
-// command's option blue. Everything else in the block is the normal
-// color.
+// The colors of code, apart from the palette: they say that a text is
+// code, or what a piece of a command is, not something about the board.
+// Those of a shell's Code block (lang="sh") follow Claude Code's code
+// blocks, which use the terminal's own colors: a string red, a comment
+// green, a builtin command cyan, a keyword or a command's option blue;
+// everything else in the block is the normal color. A block that is
+// neither a shell nor a diff is in one color, CodePlain (see CodeBase).
 const (
 	CodeInline  = "inline"  // an inline code span (`code`), whole, in any line
 	CodeKeyword = "keyword" // a shell keyword (if, for, done) or a command's option (--in, -s)
 	CodeBuiltin = "builtin" // a builtin command (cd, echo, export)
 	CodeString  = "string"  // a quoted string ("答え", 'x')
 	CodeComment = "comment" // a comment (# 札を付ける)
+	CodePlain   = "plain"   // the whole text of a Code block that is neither a shell nor a diff
 )
 
 // CodeColors is every code color, in order (tests check both screens map
 // each one).
-var CodeColors = []string{CodeKeyword, CodeBuiltin, CodeString, CodeComment, CodeInline}
+var CodeColors = []string{CodeKeyword, CodeBuiltin, CodeString, CodeComment, CodeInline, CodePlain}
+
+// CodeBase is the code color a Code block of language lang is drawn in as
+// a whole: CodePlain, so that one sees where the code ends, or "" for a
+// shell (CodeLines) and a diff (DiffColor), which have colors of their
+// own.
+func CodeBase(lang string) string {
+	if lang == "diff" || isShell(lang) {
+		return ""
+	}
+	return CodePlain
+}
 
 // CodeSpan is a run of a code line in one code color ("" for the normal
 // color).
@@ -44,7 +56,6 @@ var ShellLangs = []string{"sh", "bash", "zsh", "shell"}
 // byte comes back as U+FFFD, as both screens draw it anyway). The same block is worked out once (see
 // codeCache), so screens may ask for it on every draw.
 func CodeLines(lang string, lines []string) [][]CodeSpan {
-	lang = strings.ToLower(strings.TrimSpace(lang))
 	if len(lines) == 0 || !isShell(lang) {
 		return nil
 	}
@@ -65,7 +76,10 @@ func CodeLines(lang string, lines []string) [][]CodeSpan {
 	return got
 }
 
-func isShell(lang string) bool { return slices.Contains(ShellLangs, lang) }
+// isShell is whether lang, in any case, is one of ShellLangs.
+func isShell(lang string) bool {
+	return slices.Contains(ShellLangs, strings.ToLower(strings.TrimSpace(lang)))
+}
 
 // codeCache keeps the runs of the blocks worked out, by text (the
 // languages colored are all the shell).
