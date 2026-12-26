@@ -102,6 +102,16 @@ func TestQuietIsAnAttribute(t *testing.T) {
 			t.Errorf("%s:\n%s", step[0], b)
 		}
 	}
+	// --quiet is -q: with a value, it was meant as the attribute.
+	for _, v := range []string{"y", ""} {
+		_, err := runOut(t, "set", "Log", "New title", "--quiet="+v)
+		if err == nil || !strings.Contains(err.Error(), "not written") || !strings.HasSuffix(err.Error(), " write quiet="+v) {
+			t.Errorf("--quiet=%s: %v", v, err)
+		}
+		if b, _ := os.ReadFile(st.ReportPath()); string(b) != src {
+			t.Errorf("--quiet=%s wrote:\n%s", v, b)
+		}
+	}
 	for _, args := range [][]string{{"set", "Log", "quiet=n"}, {"set", "l", "quiet=y"}, {"new", "x", "X", "quiet=y", "--in", "Log"}} {
 		if _, err := runOut(t, args...); err == nil || !strings.Contains(err.Error(), "not written") {
 			t.Errorf("%v: %v", args, err)

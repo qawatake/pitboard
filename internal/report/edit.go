@@ -548,8 +548,9 @@ func cut(lines []string, from, to int) []string {
 }
 
 // place is where lines go for p: the line index to insert before and the
-// indentation of a row there.
-func (d *doc) place(p Place, moving string) (int, string, error) {
+// indentation of a row there. quiet says whether that is in a quiet="y"
+// part.
+func (d *doc) place(p Place, moving string) (at int, indent string, quiet bool, err error) {
 	n := 0
 	for _, s := range []string{p.In, p.Before, p.After} {
 		if s != "" {
@@ -558,34 +559,34 @@ func (d *doc) place(p Place, moving string) (int, string, error) {
 	}
 	switch {
 	case n == 0:
-		return 0, "", errors.New("say where: --in SECTION (a title, its start, or a Fold's id), --before ID or --after ID")
+		return 0, "", false, errors.New("say where: --in SECTION (a title, its start, or a Fold's id), --before ID or --after ID")
 	case n > 1:
-		return 0, "", errors.New("give one of --in, --before and --after")
+		return 0, "", false, errors.New("give one of --in, --before and --after")
 	case p.Top && p.In == "":
-		return 0, "", errors.New("--top goes with --in")
+		return 0, "", false, errors.New("--top goes with --in")
 	}
 	if id := p.Before + p.After; id != "" {
 		if id == moving {
-			return 0, "", fmt.Errorf("%s cannot go next to itself", id)
+			return 0, "", false, fmt.Errorf("%s cannot go next to itself", id)
 		}
 		r, err := d.row(id)
 		if err != nil {
-			return 0, "", err
+			return 0, "", false, err
 		}
 		indent := leading(d.lines[r.line-1])
 		if p.Before != "" {
-			return r.line - 1, indent, nil
+			return r.line - 1, indent, inQuiet(r.Up), nil
 		}
-		return r.end, indent, nil
+		return r.end, indent, inQuiet(r.Up), nil
 	}
 	c, err := Container(d.nodes, p.In)
 	if err != nil {
-		return 0, "", err
+		return 0, "", false, err
 	}
 	if c.end == 0 || c.end == c.line {
-		return 0, "", fmt.Errorf("%q has no closing line of its own to put a row before", c.Text)
+		return 0, "", false, fmt.Errorf("%q has no closing line of its own to put a row before", c.Text)
 	}
-	indent := leading(d.lines[c.line-1]) + "  "
+	indent = leading(d.lines[c.line-1]) + "  "
 	var first *Node
 	for _, k := range c.Kids {
 		if partRow(k) && k.line > 0 {
@@ -598,9 +599,9 @@ func (d *doc) place(p Place, moving string) (int, string, error) {
 		indent = leading(d.lines[first.line-1])
 	}
 	if p.Top && first != nil {
-		return first.line - 1, indent, nil
+		return first.line - 1, indent, inQuiet(c), nil
 	}
-	return c.end - 1, indent, nil
+	return c.end - 1, indent, inQuiet(c), nil
 }
 
 // reindent moves block (written at from) to the indentation to.
@@ -645,12 +646,12 @@ func moveRow(src, id string, p Place) (out string, quiet bool, err error) {
 	if err != nil {
 		return "", false, err
 	}
-	at, indent, err := rest.place(p, id)
+	at, indent, quiet, err := rest.place(p, id)
 	if err != nil {
 		return "", false, err
 	}
 	rest.lines = splice(rest.lines, at, at, reindent(block, from, indent))
-	return rest.src(), rest.quietAt(at), nil
+	return rest.src(), quiet, nil
 }
 
 // NewItem adds an Item at e.Place: <Item id="id">title</Item>, with
@@ -720,11 +721,11 @@ func insertNew(src, id string, block func(quiet bool) []string, p Place) (string
 		return "", fmt.Errorf("id %q is taken (pitboard set %s ... changes that row)", id, id)
 	}
 	counts := foldCounts(d.nodes)
-	at, indent, err := d.place(p, "")
+	at, indent, quiet, err := d.place(p, "")
 	if err != nil {
 		return "", err
 	}
-	d.lines = splice(d.lines, at, at, reindent(block(d.quietAt(at)), "", indent))
+	d.lines = splice(d.lines, at, at, reindent(block(quiet), "", indent))
 	return finish(src, recount(d.src(), counts))
 }
 

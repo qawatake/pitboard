@@ -188,6 +188,34 @@ func TestNewInQuiet(t *testing.T) {
 	}
 }
 
+// A quiet Fold left open does not make the Sections after it quiet.
+func TestUnclosedQuietFold(t *testing.T) {
+	src := lines(
+		`<Section title="Log">`,
+		`  <Fold title="F" quiet="y">`,
+		`    text`,
+		`</Section>`,
+		`<Section title="Now">`,
+		`  <Item id="a">A</Item>`,
+		`  <Item id="m" look="y">M</Item>`,
+		`</Section>`)
+	for _, p := range []Place{{In: "Now"}, {In: "Now", Top: true}, {Before: "a"}, {After: "a"}} {
+		got, err := NewItem(src, "n", "N", Edit{Place: p})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if s := section(t, got, "n"); s != `<Item id="n" look="y">N</Item>` {
+			t.Errorf("%+v new: %s", p, s)
+		}
+		if got, err = SetRow(src, "m", Edit{Place: p}); err != nil {
+			t.Fatal(err)
+		}
+		if s := section(t, got, "m"); s != `<Item id="m" look="y">M</Item>` {
+			t.Errorf("%+v moved: %s", p, s)
+		}
+	}
+}
+
 func TestSetInQuietMarksNothing(t *testing.T) {
 	for _, id := range []string{"l", "li", "lf", "done", "Log"} {
 		e := Edit{Title: "New", HasTitle: true, Add: []string{"- a"}, Clear: true}

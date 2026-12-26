@@ -59,16 +59,6 @@ func (n *Node) label() string {
 	return "<" + tagName(n) + ">"
 }
 
-// quietAt says whether a line inserted before the line index at would be
-// in a quiet="y" part.
-func (d *doc) quietAt(at int) bool {
-	in := false
-	WalkAll(d.nodes, func(n *Node) {
-		in = in || (n.Quiet && n.line <= at && (n.end == 0 || at < n.end))
-	})
-	return in
-}
-
 // mark is a look="y" row, or a <Look>.
 type mark struct {
 	row  *Node // nil for a Look

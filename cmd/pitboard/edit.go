@@ -77,6 +77,9 @@ func readEditArgs(args []string, options bool) (editArgs, error) {
 		var err error
 		switch flag {
 		case "q", "quiet":
+			if flag == "quiet" && hasV {
+				return a, fmt.Errorf("not written: --quiet is -q and takes no value; for the attribute of a Section or Fold write quiet=%s", v)
+			}
 			a.edit.Quiet = true
 		case "top":
 			a.edit.Place.Top = true
