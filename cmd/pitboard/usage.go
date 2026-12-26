@@ -191,6 +191,9 @@ Writing report.md:
   whole (an answer, a result), and when you change the contents of a
   line they saw, wrap the changed lines in <Look>. Leave read Looks in
   place; wrap the next change in a new Look. Never mark progress lines.
+  quiet="y" on a Section or Fold: the person need not read what is in it
+  (a record, a routine job; never "For you"). It can hold no mark, Ask or
+  wait="you", and set and new mark nothing there.
 
 A layout to start from:
   The layout is yours; from the top:
@@ -329,9 +332,9 @@ problem, exit 1); otherwise it prints nothing (or the warnings of
   pitboard show SECTION            a Section or Fold as written
 
   pitboard set ID|SECTION [TITLE] [NAME=VALUE ...] [--clear] [--add LINE ...] [PLACE] [-q]
-    NAME=VALUE    state status note wait look path url at title; an empty
-                  VALUE removes it (note=). A new state without a status
-                  drops the old status
+    NAME=VALUE    state status note wait look path url at title, and quiet
+                  (a Section or Fold); an empty VALUE removes it (note=).
+                  A new state without a status drops the old status
     TITLE         a word without NAME=: the row's new first line (for a
                   Section or Fold, its title); --title TEXT when it starts
                   with NAME=
@@ -363,11 +366,21 @@ person unless you give -q:
     nothing; give look=y yourself when the change is news
 Give -q for progress lines ("Never mark progress lines").
 
+In a quiet="y" Section or Fold (pitboard help format) nothing is marked:
+  - set and new add no mark there, with or without -q
+  - look=y, wait=you and ask are refused there
+  - a row moved in (or what a part holds when you set quiet=y on it) loses
+    the marks the person has read; the lines in a <Look> stay. If one is
+    unread, or there is an Ask or wait="you", nothing is written, and the
+    message lists them all: leave the row outside until the person has
+    read it. Marks taken off do not come back when it moves out
+
 A Section or Fold whose title ends in the number of rows it holds
 ("Decided (3)") is counted again when a row goes in or out.
 
 Examples:
   pitboard set impl state=done --in decided --add "- merged in #12"
+  pitboard set Checks quiet=y
   pitboard set Now --clear --add "- **You**: nothing (waiting for CI)" --add "- next: the docs" -q
   pitboard new a-cli "> When does the CLI come?" --in "For you" --add "Next, after the viewer"
   pitboard new tests "Write the e2e tests" status=queued --in "In progress" -q
@@ -452,8 +465,9 @@ Parts (anything else is an error):
             a new at alone does not show a Notice the person hid again:
             change its title too.
   Title     the page title, one line
-  Section   title="..." (required). Holds Item Ask Door Code Fold Look and text.
-            Not inside another Section or a Fold.
+  Section   title="..." (required), quiet="y" (see Quiet). Holds Item Ask
+            Door Code Fold Look and text. Not inside another Section or a
+            Fold.
   Item      id (required), state = todo (default) | doing | done,
             status (a short word shown at the right end),
             note (why the status; shown when opened),
@@ -493,8 +507,9 @@ Parts (anything else is an error):
             look="y" as on Item.
   Fold      title (required), id (optional; keeps it open when folds above
             it are added or removed), look="y" (as on Item; read means
-            everything it holds). Holds what a Section holds; may be at
-            the top, in a Section or in a Fold. Starts closed.
+            everything it holds), quiet="y" (see Quiet). Holds what a
+            Section holds; may be at the top, in a Section or in a Fold.
+            Starts closed.
   Code      lang (optional). Raw until </Code>; the indentation of the
             <Code> tag is removed from its lines. Give commands to
             run lang="sh" (or bash, zsh, shell): both screens color them
@@ -546,6 +561,16 @@ Marks: the board puts a yellow ● beside each Ask not answered yet (on
   An unsent choice or comment clears awaiting too. To read sent answers
   and comments, use changes. Listing marks keeps them unread and preserves
   the next delivery from changes.
+
+Quiet: quiet="y" on a Section or a Fold says the person need not read what
+  is in it. Give it to what you keep for the record or for yourself: a
+  routine job (a periodic check), a log, decisions already told. Not to
+  "For you", nor to a part with a row that needs the person's hand. It
+  goes for all it holds, Folds in it too, and check refuses in it:
+  look="y", <Look>, an Ask (answered or not) and wait="you" (and look="y"
+  on the quiet Fold itself). Take the mark off, or move the row out. It is
+  drawn as any other Section or Fold; whether a Fold is closed is another
+  matter. The row commands keep to it (pitboard help rows).
 
 check: a report that fails it is not shown; the person keeps seeing the
   last one that passed, with a line saying you are fixing it. check also

@@ -38,6 +38,7 @@ type Node struct {
 	Reason string // note: why, shown when opened
 	Wait   string // Item: "you" when it cannot move on without the person
 	Look   string // Item / Door / Fold (/ Ask): "y" when the AI wants it read
+	Quiet  bool   // Section / Fold: quiet="y", nothing in it asks for the person
 	// At is when the AI put up a Notice (local time; zero when not given).
 	// Not part of what the line is: it never shows a hidden notice again.
 	At    time.Time

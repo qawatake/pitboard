@@ -27,7 +27,7 @@ const (
 
 // attrNames are the attributes set takes as NAME=VALUE; any other word
 // with "=" is text.
-var reAttrArg = regexp.MustCompile(`^(state|status|note|wait|look|title|path|url|at)=`)
+var reAttrArg = regexp.MustCompile(`^(state|status|note|wait|look|quiet|title|path|url|at)=`)
 
 var reOptionArg = regexp.MustCompile(`^([a-z])=`)
 
@@ -77,6 +77,9 @@ func readEditArgs(args []string, options bool) (editArgs, error) {
 		var err error
 		switch flag {
 		case "q", "quiet":
+			if flag == "quiet" && hasV {
+				return a, fmt.Errorf("not written: --quiet is -q and takes no value; for the attribute of a Section or Fold write quiet=%s", v)
+			}
 			a.edit.Quiet = true
 		case "top":
 			a.edit.Place.Top = true
@@ -157,6 +160,7 @@ func runRow(st *board.Store, cmd string, args []string, out io.Writer) error {
 		default:
 			return fmt.Errorf("set: one TEXT (the new title) at most; quote it: %q", strings.Join(a.words, " "))
 		}
+		a.edit.Unread = unreadMarks(st)
 		if next, err = report.SetRow(src, args[0], a.edit); err != nil {
 			return err
 		}

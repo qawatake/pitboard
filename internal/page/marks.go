@@ -1,6 +1,8 @@
 package page
 
 import (
+	"slices"
+
 	"github.com/qawatake/pitboard/internal/board"
 	"github.com/qawatake/pitboard/internal/report"
 )
@@ -258,6 +260,12 @@ type Marked struct {
 // so is what is inside an Ask. A Fold's or an Item's own mark here is
 // only its own unread; what it holds counts on its own.
 func (b *Board) Lines(showHidden bool) []Marked { return b.linesIn(b.Report.Nodes, showHidden) }
+
+// UnreadLines is the lines of ns (a report, perhaps not the one on screen)
+// marked unread: a look="y" row, and the first line in view of a Look.
+func (b *Board) UnreadLines(ns []*report.Node) []Marked {
+	return slices.DeleteFunc(b.linesIn(ns, false), func(l Marked) bool { return l.Mark != MarkNew })
+}
 
 // linesIn is Lines of the report's lines ns (and what they hold).
 func (b *Board) linesIn(top []*report.Node, showHidden bool) []Marked {
