@@ -20,7 +20,8 @@ func runHook(args []string, session string, in io.Reader, out io.Writer) error {
 		return nil
 	}
 	var input struct {
-		StopHookActive bool `json:"stop_hook_active"`
+		StopHookActive bool   `json:"stop_hook_active"`
+		TranscriptPath string `json:"transcript_path"`
 	}
 	if in != nil {
 		b, _ := io.ReadAll(io.LimitReader(in, 1<<20))
@@ -33,7 +34,7 @@ func runHook(args []string, session string, in io.Reader, out io.Writer) error {
 	if st == nil {
 		return nil
 	}
-	hold, err := st.StopCheck()
+	hold, err := st.StopCheck(input.TranscriptPath)
 	if err != nil || !hold {
 		return nil
 	}

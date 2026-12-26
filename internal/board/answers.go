@@ -207,24 +207,15 @@ const StopNudge = "pitboard: comments came from the board and you have not writt
 	"then settle the comments. If nothing needs writing, stop again: this is asked once."
 
 // StopCheck says whether the AI, about to stop, should be held back once:
-// the latest send delivered to it (up to what it has read) brought a
-// thought, it has written no row since (ai.jsonl), and it was neither
-// held back for that send nor let stop after it yet (a turn later than
-// the one the send started is not held back for it). The hold, or the
-// first stop let through after the send, is recorded.
-func (s *Store) StopCheck() (bool, error) {
+// the latest send it has read that brought a thought (see readSend), it has
+// written no row since (ai.jsonl), and it was neither held back for that
+// send nor let stop after it yet (a turn later than the one the send
+// started is not held back for it). The hold, or the first stop let through
+// after the send, is recorded. transcript is the path of the AI's
+// transcript ("": not known).
+func (s *Store) StopCheck(transcript string) (bool, error) {
 	evs := s.Events()
-	seen := s.Seen()
-	send, prev := 0, 0
-	for _, e := range evs {
-		if e.Op != "send" || e.N > seen {
-			continue
-		}
-		if broughtThought(evs, prev, e.N) {
-			send = e.N
-		}
-		prev = e.N
-	}
+	send := s.readSend(evs, transcript)
 	if send == 0 {
 		return false, nil
 	}
@@ -262,13 +253,58 @@ func (s *Store) StopCheck() (bool, error) {
 	return hold && err == nil, err
 }
 
-// broughtThought says whether the send at n brought a thought (one written
-// or rewritten since the send before, prev, and not taken back).
-func broughtThought(evs []Event, prev, n int) bool {
-	for _, e := range deliverable(evs, prev, n) {
-		if e.Op == "thought" || e.Op == "edit" {
-			return true
+// readSend is the latest send that brought a thought and that the AI has
+// read (0: none). One after the latest typed send was read with 'changes'
+// or 'wait', by the AI itself. One up to it may have been typed into the
+// AI's chat (only the latest typed one is known) and still wait in its
+// queue: it is read once the transcript shows a thought of it handed over.
+// A send with a stop recorded was read, whatever the transcript shows now:
+// none before it is looked at.
+func (s *Store) readSend(evs []Event, transcript string) int {
+	seen, lastTyped := s.Seen(), s.lastTyped()
+	type delivery struct {
+		send     int
+		thoughts []Event
+	}
+	var ds []delivery
+	prev := 0
+	for _, e := range evs {
+		if e.Op != "send" || e.N > seen {
+			continue
+		}
+		if ts := broughtThoughts(evs, prev, e.N); len(ts) > 0 {
+			ds = append(ds, delivery{e.N, ts})
+		}
+		prev = e.N
+	}
+	recorded := map[int]bool{}
+	for _, r := range s.AIRecords() {
+		if r.Op == "stop" || r.Op == "pass" {
+			recorded[r.Send] = true
 		}
 	}
-	return false
+	var msgs []handed
+	loaded := false
+	for _, d := range slices.Backward(ds) {
+		if d.send > lastTyped || recorded[d.send] {
+			return d.send
+		}
+		if !loaded {
+			msgs, loaded = handedMessages(transcript), true
+		}
+		for _, h := range msgs {
+			if slices.ContainsFunc(d.thoughts, h.tells) {
+				return d.send
+			}
+		}
+	}
+	return 0
+}
+
+// broughtThoughts is the thoughts the send at n brought (written or
+// rewritten since the send before, prev, and not taken back).
+func broughtThoughts(evs []Event, prev, n int) []Event {
+	return slices.DeleteFunc(deliverable(evs, prev, n), func(e Event) bool {
+		return e.Op != "thought" && e.Op != "edit"
+	})
 }

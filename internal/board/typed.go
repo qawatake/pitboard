@@ -126,12 +126,18 @@ func (s *Store) TypedSince(since int) bool {
 	if last <= since || last > s.Seen() {
 		return false
 	}
+	return s.lastTyped() == last
+}
+
+// lastTyped is the number of the latest send typed into the AI's chat (0:
+// none).
+func (s *Store) lastTyped() int {
 	b, err := os.ReadFile(s.typedPath())
 	if err != nil {
-		return false
+		return 0
 	}
 	n, _ := strconv.Atoi(strings.TrimSpace(string(b)))
-	return n == last
+	return n
 }
 
 // NeedsAI says whether any of evs asks something of the AI (hide and
