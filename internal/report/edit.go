@@ -140,12 +140,16 @@ func (d *doc) row(id string) (*Node, error) {
 		}
 	})
 	if found == nil {
-		return nil, fmt.Errorf("no row has id %q (pitboard show lists them)", id)
+		return nil, noRow(id)
 	}
 	if found.end == 0 {
 		return nil, fmt.Errorf("<%s id=%q> is not closed: fix it first (pitboard check)", tagName(found), id)
 	}
 	return found, nil
+}
+
+func noRow(id string) error {
+	return fmt.Errorf("no row has id %q (pitboard show lists them)", id)
 }
 
 var reCount = regexp.MustCompile(`^(.*\S)\s*\((\d+)\)$`)
@@ -366,13 +370,8 @@ func setRow(src, id string, e Edit) (out string, quiet bool, err error) {
 		}
 	}
 	if e.Clear {
+		// n is not looked for again: its title may be a new one by now.
 		d.clear(n, name)
-		if d, err = load(d.src()); err != nil {
-			return "", false, err
-		}
-		if n, err = d.target(id); err != nil {
-			return "", false, err
-		}
 	}
 	if len(e.Add) > 0 {
 		// A Notice is always in view: it takes no marks.
@@ -385,11 +384,18 @@ func setRow(src, id string, e Edit) (out string, quiet bool, err error) {
 		if name == "Section" {
 			return "", false, errors.New("a Section stays where it is (it is at the top level)")
 		}
+		if n.ID != id { // found by its title: only a row with an id moves
+			return "", false, noRow(id)
+		}
 		if out, around, err = moveRow(out, id, e.Place); err != nil {
 			return "", false, err
 		}
 	}
-	return recount(out, counts), around || own, nil
+	given := 0
+	if e.HasTitle && n.ID == "" && newBase(n.Text, e.Title) {
+		given = n.line // still its line: without an id it did not move
+	}
+	return recount(out, counts, given), around || own, nil
 }
 
 // target is the row with id, or else a Section or Fold (as Container
@@ -410,7 +416,8 @@ func (d *doc) target(id string) (*Node, error) {
 }
 
 // clear takes out n's lines of text: an Item's contents after its title,
-// or the text of a Section or Fold (the rows in it stay).
+// or the text of a Section or Fold (the rows in it stay). n.end is then
+// the closing tag's new line; the lines of the nodes after it are stale.
 func (d *doc) clear(n *Node, name string) {
 	start, end := n.line-1, n.end-1
 	if start == end {
@@ -431,6 +438,7 @@ func (d *doc) clear(n *Node, name string) {
 			return
 		}
 		d.lines = splice(d.lines, keep+1, end+1, []string{leading(d.lines[start]) + closing})
+		n.end = keep + 2
 		return
 	}
 	in := map[int]bool{}
@@ -456,6 +464,7 @@ func (d *doc) clear(n *Node, name string) {
 		mid = mid[:len(mid)-1]
 	}
 	d.lines = splice(d.lines, start+1, end, mid)
+	n.end = start + len(mid) + 2
 }
 
 // setTitle puts title in place of n's first line of text.
@@ -726,7 +735,7 @@ func insertNew(src, id string, block func(quiet bool) []string, p Place) (string
 		return "", err
 	}
 	d.lines = splice(d.lines, at, at, reindent(block(quiet), "", indent))
-	return finish(src, recount(d.src(), counts))
+	return finish(src, recount(d.src(), counts, 0))
 }
 
 // RemoveRows takes the rows with ids out of the report.
@@ -747,7 +756,7 @@ func RemoveRows(src string, ids []string) (string, error) {
 		}
 		out = strings.Join(cut(d.lines, n.line-1, n.end), "\n")
 	}
-	return finish(src, recount(out, counts))
+	return finish(src, recount(out, counts, 0))
 }
 
 // RowSource is the row with id, or a Section or Fold (as Container finds
@@ -804,8 +813,17 @@ func rowsIn(n *Node) int {
 	return c
 }
 
+// newBase says whether title, given in place of old, ends in a number
+// after other words than old does.
+func newBase(old, title string) bool {
+	o, t := reCount.FindStringSubmatch(old), reCount.FindStringSubmatch(title)
+	return t != nil && (o == nil || o[1] != t[1])
+}
+
 // recount sets the count in the titles of counts to the rows they hold.
-func recount(src string, counts map[string]bool) string {
+// The part on line given is left as it is: its title is a new one, not the
+// one in counts (0: none).
+func recount(src string, counts map[string]bool, given int) string {
 	if len(counts) == 0 {
 		return src
 	}
@@ -814,7 +832,7 @@ func recount(src string, counts map[string]bool) string {
 		return src
 	}
 	WalkAll(d.nodes, func(n *Node) {
-		if n.Kind != KindSection && n.Kind != KindDetails || n.line == 0 {
+		if n.Kind != KindSection && n.Kind != KindDetails || n.line == 0 || n.line == given {
 			return
 		}
 		m := reCount.FindStringSubmatch(n.Text)
