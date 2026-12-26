@@ -729,7 +729,9 @@ nudge' holds the AI back once when it is about to stop after a send that
 brought comments without writing a row since (new, set or ask, -q or
 not, or report.md rewritten): it tells it to write its answer on the
 board. The next stop goes through, and so do the turns after it until
-the next such send. Outside a radio, or on a board not linked to it, it
+the next such send. A send typed while the AI is in a turn counts only
+once the AI has been given it, as its transcript (transcript_path in the
+hook's input) shows. Outside a radio, or on a board not linked to it, it
 does nothing. Claude Code (~/.claude/settings.json) and Codex
 (~/.codex/hooks.json) take the same entry under "hooks":
 
