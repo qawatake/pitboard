@@ -141,3 +141,25 @@ func TestHelpSaysItemListsHide(t *testing.T) {
 		t.Error("help changes does not say in ID")
 	}
 }
+
+func TestHelpTellsOfQuiet(t *testing.T) {
+	for topic, ws := range map[string][]string{
+		"-h":     {`quiet="y" on a Section or Fold`, `never "For you"`},
+		"rows":   {"and quiet", "with or without -q", "until the person has"},
+		"format": {"\nQuiet: ", `"For you"`, "Take the mark off, or move the row out"},
+	} {
+		args := []string{"help", topic}
+		if topic == "-h" {
+			args = args[1:]
+		}
+		var out strings.Builder
+		if err := run(args, &out); err != nil {
+			t.Fatal(err)
+		}
+		for _, w := range ws {
+			if !strings.Contains(out.String(), w) {
+				t.Errorf("%s lacks %q", topic, w)
+			}
+		}
+	}
+}

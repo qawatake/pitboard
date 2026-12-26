@@ -51,12 +51,12 @@
 |---|---|---|---|
 | `Notice` | `id` (必須)、`at` (任意。付けた時刻、端末のローカル時刻で `YYYY-MM-DD HH:MM`。0 埋めで、ある日付・時刻だけ (`9:05` や `2026-02-30` は不可)。書式が違えばエラー。`-h` の作法では必ず付ける) | `Item` と同じ形: 1 行目が題、2 行目以降が中身 (文と `Code`、任意)。最上位にだけ置ける。3 つまで | コメント / `x` |
 | `Title` | - | 題 (1 行) | - |
-| `Section` | `title` (必須) | 部品と文 | - |
+| `Section` | `title` (必須)、`quiet` (値は `y` だけ。人が見なくてよい所。下の「人が見なくてよい所」) | 部品と文 | - |
 | `Item` | `id` (必須)、`state` = `todo` (既定) / `doing` / `done`、`status` (右端に出す短い語)、`note` (status の理由。開いたとき見せる)、`wait` (値は `you` だけ。人が何かしないと進まない印。`status` が黄になる。`state="done"` には付けられない)、`look` (値は `y` だけ。人に読んでほしい行。緑の `●`。題・`state`・`status`・`note` が変わると、また未読。中身の変化では付かない: 中身の一部を見せるときは `Look` で囲む) | 1 行目が題、2 行目以降が開いたときの中身 (文と `Code`) | コメント / `x` |
 | `Ask` | `id` (必須)、`look` (付けてよいが意味は無い。反応待ちの黄が出る) | 1 行目が問い、続けて `Option` を 2 つ以上 | 選択肢のキー (人が答えるただ 1 つの道) / コメント |
 | `Option` | `key` (必須。英小文字 1 字、`Ask` の中で一意。viewer のキー `c` `g` `j` `k` `l` `m` `q` `r` `s` `u` `x` `y` は不可。一覧の正はコードの `ViewerKeys`。`e` と `n` は使ってよい) | 選択肢の文 (1 行) | - |
 | `Door` | `id` (必須)、`path` か `url` のどちらか 1 つ (両方・どちらも無しはエラー。`url` は `scheme:` で始まる URL。開けない scheme (下の「開ける URL」) はエラー)、`look` (`Item` と同じ) | 題 (1 行) | コメント / `x` / `g` の数字で開く (`url` のとき。SPEC.md「`Door` の `url`」。enter は何もしない) |
-| `Fold` | `title` (必須)、`id` (任意。開閉とカーソルを id で追う。無ければページ内で何番目の Fold かで追い、題の変化では閉じない)、`look` (`Item` と同じ。中身すべてで読んだかを見る) | 部品と文。閉じた状態で始まる | enter で開閉 / コメント / `x` |
+| `Fold` | `title` (必須)、`id` (任意。開閉とカーソルを id で追う。無ければページ内で何番目の Fold かで追い、題の変化では閉じない)、`look` (`Item` と同じ。中身すべてで読んだかを見る)、`quiet` (`Section` と同じ) | 部品と文。閉じた状態で始まる | enter で開閉 / コメント / `x` |
 | `Look` | - | 文と `Code`。人に見てほしい行だけを行ごと囲む (人が読んだ行の中身の一部を直したときなど。行の途中の一部は囲めない: タグは行頭に置き、`</Look>` は行末でもよい)。`Item` の中身と、`Section` `Fold` と最上位の直下の文に置ける。1 行の段落は `<Look>文</Look>` と、その行ごと 1 行で囲んでもよい | (囲んだ行で) `r` / コメント |
 | `Code` | `lang` (任意。`diff` なら差分の色を付ける。`sh` (`bash` `zsh` `shell` も) ならシェルとして色分けする (コードの色: SPEC.md の色の節)。無い・ほかの言語なら全体を 1 色 (`page.CodePlain`) で塗る) | 終わりのタグまで生のまま。字下げは開始タグの位置を基準に取り除く | - |
 | (文) | - | 段落と `- ` の箇条書き | 1 段目の `- ` の行は `x` で隠せる (`Item` の中身でも) |
@@ -66,6 +66,16 @@
 - 入れ子: `Section` と `Fold` は `Item` `Ask` `Door` `Code` `Fold` `Look` と文を持てる。`Section` の中に `Section` は不可。`Item` の中は文と `Code` と `Look` だけ。`Notice` の中は文と `Code` だけ。`Look` の中は文と `Code` だけ (`Look` の中に `Look` は不可)。`Look` は部品 (`Item` など) を囲めない (行には `look="y"`)。`Item` の題は囲めない (中身だけ)
 - `Door` は 1 行: `→ 題`。行き先 (パスか URL) は行の中には出さず、カーソルがその行にあるときだけ案内の行の左端に出す (SPEC.md「行き先」)。だから題の長さと折り返しは、カーソルによらず同じ。`url` の `Door` は題を押すと開く: リンクと同じ `structure` の色 + 下線 (端末では題の字に OSC 8 を付ける)。開き方は SPEC.md「`Door` の `url`」。`path` の `Door` は題を `structure` の色で、下線は付けない (開かないので)。`Door` は行き先が 1 つだけなので、題にリンク・ジャンプ (`[題](url)`、むき出しの URL、`[文](#id)`) は書けない (check のエラー。別の行き先は別の `Door` か、上の `Item` の文に書く)
 - 開ける URL: `Door` の `url` と文中の `[題](url)` (`#id` 以外) は、scheme が `[a-z][a-z0-9+.-]*` で、`javascript` `data` `vbscript` `file` `blob` `filesystem` `about` でないものだけ (大文字小文字は区別しない。判定は `internal/report` の 1 か所 (`report.Opens`) で、端末・ブラウザ・check が同じものを使う)。`http` `https` 以外 (`myapp://…` など) は、それを開くアプリがあるときだけ開く。開くアプリが無いときにどうなるかは端末・ブラウザ・OS 次第で、pitboard は何も言わない。scheme の無い文中の `[題](docs/x.md)` はエラーではないが、開かない
+
+## 人が見なくてよい所 (`quiet="y"`)
+
+`Section` と `Fold` に `quiet="y"` を書くと、「中は人が見なくてよい」という意味になる。記録や、定期の仕事 (定期チェックなど)、もう伝えた決定に付ける。「あなたへ」や、人の手が要る行のある所には付けない。
+畳んでいるか (`Fold`) は見え方で、これとは別。見え方は `quiet` の有無で変わらない (端末もブラウザも)。
+
+- 値は `y` だけ。`Section` と `Fold` のほかには書けない
+- 中 (入れ子の `Fold` とその中身も) には、人を呼ぶものを置けない: `look="y"`、`<Look>`、`Ask` (答えが済んでいても)、`wait="you"`。`quiet="y"` の `Fold` 自身の `look="y"` も。check のエラー (自動では直さない)
+- 読んだか・隠した行・コメントの結び付きの鍵には入れない (付け外しで変わらない)
+- 行コマンド (`set` `new` `ask`) がどう守るかは SPEC.md の「行コマンドと `quiet`」
 
 ## 描き方
 
@@ -151,7 +161,7 @@
 
 ## check が見ること
 
-知らない部品・属性、必須の属性の欠け、`id` の重複と書式、閉じていない部品、入れ子の違反、`Notice` が 4 つ以上、`Option` が 2 つ未満、`state` の値、`ask` 属性 (廃止。どの値でも `ask="y" was removed: write an <Ask> with <Option>s instead (e.g. <Option key="a">入れる</Option> <Option key="b">見てから</Option>)`)、`wait` の値 (`you` だけ) と `done` への `wait`、`look` の値 (`y` だけ)、`Look` の置き場所 (部品を囲んだ: `<Look> wraps lines of text only: put look="y" on the row instead`。`Notice` の中、`Look` の中の `Look`、`Item` の題を囲んだ)、行の途中の `<Look>` `</Look>` (`<Look> wraps whole lines, not part of one: …`。`- <Look>二</Look>` のように箇条の頭なら、通る形 `"<Look>" / "- 二" / "</Look>"` を示す。題の行なら題を囲んだエラー。行の途中で開いて閉じないままでも、エラーは 1 つ)、空の `Look` (部品を囲んだエラーのあとは言わない)、上の箇条の続きになった `Look` の中の行 (`the lines in <Look> continue the list line above it: …`)、ジャンプ `[文](#id)` の `id` を持つ行が無い (`jump to #id: no row has id "id" …`)、`Link` という部品 (`Door` の前の名前。互換は持たない: `<Link> is now <Door>: rename the tag to <Door>, keeping its attributes`。その `id` は数えるので、そこへのジャンプはエラーにならない)、箇条の字下げが 2 の倍数でない (番号の下の、文の位置に揃えた字下げは除く)、4 段以上の入れ子、`Door` の題の中のリンク・ジャンプ (`<Door> goes to one place, its path or url: its title can't hold a link or a jump ([text](...), a bare URL, [text](#id)); put another place in a Door of its own, or in the text of an Item`)、`Door` の `url` に scheme が無い (`url "x.md": write a URL with its scheme (https://… or an app's own, e.g. myapp://…)`)、開けない scheme の URL (`Door` の `url` と、文中の `[題](url)`。`url "javascript:…": scheme "javascript" can't be opened (use http(s) or an app's own scheme)`)、空白か制御文字の入った URL (`Door` の `url` と、scheme のある文中の `[題](url)`。`url "https://a b": a URL can't have spaces or control characters (write a space as %20)`。端末の OSC 8 と開くコマンドに、同じ URL を渡すため)。
+知らない部品・属性、必須の属性の欠け、`id` の重複と書式、閉じていない部品、入れ子の違反、`Notice` が 4 つ以上、`Option` が 2 つ未満、`state` の値、`ask` 属性 (廃止。どの値でも `ask="y" was removed: write an <Ask> with <Option>s instead (e.g. <Option key="a">入れる</Option> <Option key="b">見てから</Option>)`)、`wait` の値 (`you` だけ) と `done` への `wait`、`look` の値 (`y` だけ)、`quiet` の値 (`y` だけ) と、`Section` `Fold` 以外への `quiet`、`quiet="y"` の中の `look="y"` `<Look>` `Ask` `wait="you"` (直し方 (印を外す・外へ出す) を添える)、`Look` の置き場所 (部品を囲んだ: `<Look> wraps lines of text only: put look="y" on the row instead`。`Notice` の中、`Look` の中の `Look`、`Item` の題を囲んだ)、行の途中の `<Look>` `</Look>` (`<Look> wraps whole lines, not part of one: …`。`- <Look>二</Look>` のように箇条の頭なら、通る形 `"<Look>" / "- 二" / "</Look>"` を示す。題の行なら題を囲んだエラー。行の途中で開いて閉じないままでも、エラーは 1 つ)、空の `Look` (部品を囲んだエラーのあとは言わない)、上の箇条の続きになった `Look` の中の行 (`the lines in <Look> continue the list line above it: …`)、ジャンプ `[文](#id)` の `id` を持つ行が無い (`jump to #id: no row has id "id" …`)、`Link` という部品 (`Door` の前の名前。互換は持たない: `<Link> is now <Door>: rename the tag to <Door>, keeping its attributes`。その `id` は数えるので、そこへのジャンプはエラーにならない)、箇条の字下げが 2 の倍数でない (番号の下の、文の位置に揃えた字下げは除く)、4 段以上の入れ子、`Door` の題の中のリンク・ジャンプ (`<Door> goes to one place, its path or url: its title can't hold a link or a jump ([text](...), a bare URL, [text](#id)); put another place in a Door of its own, or in the text of an Item`)、`Door` の `url` に scheme が無い (`url "x.md": write a URL with its scheme (https://… or an app's own, e.g. myapp://…)`)、開けない scheme の URL (`Door` の `url` と、文中の `[題](url)`。`url "javascript:…": scheme "javascript" can't be opened (use http(s) or an app's own scheme)`)、空白か制御文字の入った URL (`Door` の `url` と、scheme のある文中の `[題](url)`。`url "https://a b": a URL can't have spaces or control characters (write a space as %20)`。端末の OSC 8 と開くコマンドに、同じ URL を渡すため)。
 行番号つきで出し、最後に `(every part, attribute and text rule: pitboard help format)` を 1 行足して、終了コード 1。viewer は、エラーのある報告でも落ちずに、読めた所までと、エラーの行を画面の上に出す。見出しは「報告に書き方の誤りがあります」。行や部品が描けずに抜けたとき (閉じていない部品、壊れたタグ、知らない部品など) だけ「(読めた所までを出しています)」を足す。
 
 ## 置き場所
