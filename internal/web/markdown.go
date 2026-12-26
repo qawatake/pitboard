@@ -68,9 +68,8 @@ th{background:var(--code)}
 img{max-width:100%}
 hr{border:0;border-top:1px solid var(--line);margin:1.5em 0}
 li.task{list-style:none}
-h1,h2,h3,h4,h5,h6{position:relative}
-a.anchor{position:absolute;left:-1em;width:1em;color:var(--muted);text-decoration:none;opacity:0;font-weight:400}
-h1:hover a.anchor,h2:hover a.anchor,h3:hover a.anchor,h4:hover a.anchor,h5:hover a.anchor,h6:hover a.anchor,a.anchor:focus{opacity:1}
+a.anchor{margin-right:.4em;color:var(--muted);text-decoration:none;font-weight:400;user-select:none;-webkit-user-select:none}
+h1:hover a.anchor,h2:hover a.anchor,h3:hover a.anchor,h4:hover a.anchor,h5:hover a.anchor,h6:hover a.anchor,a.anchor:focus{color:var(--fg)}
 .c-keyword{color:var(--c-keyword)}.c-builtin{color:var(--c-builtin)}.c-string{color:var(--c-string)}.c-comment{color:var(--c-comment)}.c-number{color:var(--c-number)}
 .c-add{color:var(--c-add)}.c-del{color:var(--c-del)}.c-meta{color:var(--muted)}
 .alert{margin:0 0 1em;padding:.5em 1em;border-left:.25em solid var(--al)}
@@ -282,7 +281,7 @@ func walkBlocks(b *mdOut, f *folds, tight bool, depth int) {
 				b.title = strings.TrimSpace(plainText(m[2]))
 			}
 			id := html.EscapeString(b.slug(plainText(m[2])))
-			b.WriteString("<h" + n + ` id="` + id + `"><a class="anchor" href="#` + id + `" aria-label="この見出しへのリンク">#</a>` + inline(m[2]) + "</h" + n + ">\n")
+			b.WriteString("<h" + n + ` id="` + id + `"><a class="anchor" href="#` + id + `" aria-label="この見出しへのリンク">` + m[1] + `</a>` + inline(m[2]) + "</h" + n + ">\n")
 		case reRule.MatchString(line):
 			i++
 			if b != nil {
