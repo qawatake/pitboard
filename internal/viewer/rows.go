@@ -437,12 +437,13 @@ func (a *app) listLines(pv *view, ind int, ls []*report.Node, base string) []row
 // measured draws the text (inline Markdown) of n, a list line or a paragraph,
 // after mark, wrapped at the room left but no wider than page.TextMeasure.
 // A line written "**head**: body" that does not fit on one row is drawn
-// as a definition: the head alone on the first row (bold, no colon), the
-// body under it, one step in (page.HeadWord). Neither that nor where the
-// text wraps depends on right (what the person wrote on the line), so a
-// comment does not change how the line is laid out: right goes at the end
-// of the first row (the head's, for a definition) when it fits beside it,
-// else on rows of its own under the line.
+// as a definition: the head alone (bold, no colon) from the first row,
+// wrapped to where it starts, the body under it, one step in
+// (page.HeadWord). Neither that nor where the text wraps depends on right
+// (what the person wrote on the line), so a comment does not change how
+// the line is laid out: right goes at the end of the first row (the head's
+// first, for a definition) when it fits beside it, else on rows of its own
+// under the line.
 func (a *app) measured(indent, extra int, mark text, n *report.Node, base string, right text) []row {
 	s := n.Text
 	w := max(min(a.room(indent, nil)-extra, page.TextMeasure), 4)
@@ -458,8 +459,11 @@ func (a *app) measured(indent, extra int, mark text, n *report.Node, base string
 		return nil
 	}
 	if head, body, ok := page.HeadWord(s); ok && len(lns) > 1 {
-		ht := a.inline("**"+head+"**", base)
-		out := []row{{line: a.compose(false, indent, mark, ht, beside(ht))}}
+		hls := a.inline("**"+head+"**", base).wrap(w)
+		out := []row{{line: a.compose(false, indent, mark, hls[0], beside(hls[0]))}}
+		for _, ln := range hls[1:] {
+			out = append(out, row{line: a.compose(false, indent+extra, nil, ln, nil), cont: true})
+		}
 		for _, ln := range a.inlineOf(n, body, base).wrap(max(w-markW, 4)) {
 			out = append(out, row{line: a.compose(false, indent+extra+markW, nil, ln, nil), cont: true})
 		}

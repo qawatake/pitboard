@@ -16,9 +16,10 @@ import (
 //     stays tight. A nested list decides for itself.
 //   - A line written "**head**: body" (a list line or a paragraph) is
 //     drawn run-in, as written, when it fits on one line; otherwise as a
-//     definition: the head alone on its line (no colon), the body on the
-//     lines under it, one step in. The head stands out by where it is, not
-//     by its weight (a font may have no bold for CJK).
+//     definition: the head alone (no colon), on more lines when it is too
+//     long for one, the body on the lines under it, one step in. The head
+//     stands out by where it is, not by its weight (a font may have no bold
+//     for CJK).
 //   - The text of a list or a paragraph is at most TextMeasure columns wide
 //     (the terminal; the browser has its own measure).
 
