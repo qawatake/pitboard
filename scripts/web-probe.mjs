@@ -54,6 +54,11 @@
 //              line when the key and the words fit; beside / below stays
 //              the same across redraws (360, 640, 900, 1000, 1280, and
 //              around where a nested list goes beside)
+//   heads      on a "head: body" line drawn as a definition, a comment's
+//              word is beside the head's first line when it fits there,
+//              else under the body, never over the text, and changes no
+//              text's place (paragraphs, lists, in an Item, rows; 1200 and
+//              400, resized, the comment added and taken back)
 //   comments   comment edges, the retract guard, and following a line and going back
 //   band       the band and the first line are at the same height on the
 //              report and on the comments page
@@ -141,6 +146,11 @@ function findChrome() {
 // ---- the boards ----
 
 const items = (n, p = '項目', id = 'i', from = 0) => Array.from({ length: n }, (_, j) => { const i = from + j; return `<Item id="${id}${i}">${p} ${String(i).padStart(2, '0')}</Item>`; }).join('\n');
+// "head: body" lines, all too long for one line: a head that fills its
+// first line at any width, one that does at 400 only, a short one, and one
+// that wraps after a short first line (a long word goes to the next).
+const headLines = (p, sign) => [['長', 'とても長い見出しの語'.repeat(9)], ['中', '広い幅でだけ横に印が収まる長さの見出しの語です'], ['短', '見出し'], ['折', '頭 ' + 'abcdefghij'.repeat(6)]]
+  .map(([k, head]) => `${sign}**${p}${k} ${head}**: ${'本文がここから続きます。'.repeat(8)}`);
 const boards = {
   title: titleBoard,
   list: `<Title>一覧</Title>
@@ -420,6 +430,19 @@ ${Array.from({ length: 6 }, (_, i) => `<Item id="m${i}" look="y">${'0123456789'.
 ${Array.from({ length: 20 }, (_, i) => `<Section title="節${i}">\n<Item id="s${i}">項目</Item>\n</Section>`).join('\n\n')}
 
 ${Array.from({ length: 10 }, (_, i) => `<Item id="m${i}" look="y">印${i}</Item>`).join('\n')}
+`,
+  heads: `<Title>頭の語と右端</Title>
+
+<Section title="節">
+${headLines('段落', '').join('\n\n')}
+
+${headLines('行', '- ').join('\n')}
+<Item id="o">開く項目
+${headLines('箇条', '  - ').join('\n')}
+
+${headLines('文', '  ').join('\n\n')}
+</Item>
+</Section>
 `,
   comments: `<Title>Comments</Title>
 <Fold title="Closed">
@@ -921,6 +944,81 @@ tests.rights = async () => {
       for (const x of b.bad) check(`rights ${w} after a redraw`, false, x);
     }
   }
+};
+
+// HEADS is every "head: body" line: where its text is (from the line's
+// top left), and where its right end is, if any.
+const HEADS = `
+  const rects = (e) => { const r = document.createRange(); r.selectNodeContents(e); return [...r.getClientRects()]; };
+  return [...document.querySelectorAll('.board .hasHead')].map((e) => {
+    const line = e.closest('.line, .rowbtn'), lr = line.getBoundingClientRect();
+    const hw = rects(e.querySelector('.hw')), hb = rects(e.querySelector('.hb'));
+    const box = e.closest('.li') || e.closest('.row') || e;
+    const words = [...line.querySelectorAll(':scope > .right > *')].map((k) => k.getBoundingClientRect());
+    const out = { name: e.textContent.split(' ')[0], def: e.classList.contains('def'), loose: box.classList.contains('loose'),
+      text: JSON.stringify([...hw, ...hb].map((r) => [r.left - lr.left, r.top - lr.top, r.right - lr.left].map(Math.round))), right: null };
+    if (words.length) {
+      const over = words.some((k) => [...hw, ...hb].some((r) => k.left < r.right - .5 && k.right > r.left + .5 && k.top < r.bottom - 3 && k.bottom > r.top + 3));
+      const last = Math.max(...hb.map((r) => r.bottom)), top = Math.min(...words.map((k) => k.top)), bottom = Math.max(...words.map((k) => k.bottom));
+      out.right = { over, at: top < hw[0].bottom - 3 ? 'beside' : top >= last - 3 ? 'below' : 'between',
+        edge: Math.abs(Math.max(...words.map((k) => k.right)) - lr.right) <= 1, inside: bottom <= lr.bottom + 1 };
+    }
+    return out;
+  });`;
+
+tests.heads = async () => {
+  const at = { 1200: { 長: 'below', 中: 'beside', 短: 'beside', 折: 'beside' }, 400: { 長: 'below', 中: 'below', 短: 'beside', 折: 'beside' } };
+  const plain = {};
+  const same = (label, w, hs) => {
+    for (const [i, h] of hs.entries()) {
+      const p = plain[w][i];
+      check(`heads ${label}: ${h.name} keeps its layout`, h.def && h.def === p.def && h.loose === p.loose && h.text === p.text, JSON.stringify([p, h]));
+    }
+  };
+  const marked = async (label, w) => {
+    const hs = await ev(HEADS);
+    check(`heads ${label}: every line is there`, hs.length === 16, `${hs.length} lines`);
+    same(label, w, hs);
+    for (const h of hs) {
+      const want = at[w][h.name.slice(-1)];
+      check(`heads ${label}: ${h.name} has its word ${want}`, h.right && !h.right.over && h.right.at === want && h.right.edge && h.right.inside, JSON.stringify(h.right));
+    }
+  };
+  // What is open is the tab's own: opened again after each load.
+  const load = async (w) => {
+    await open('heads', w, 900);
+    check(`heads ${w}: set up (open)`, await goTo('開く項目', 20), 'no Item');
+    await key('Enter', 400);
+    await key('g'); await key('g');
+  };
+  await load(1200);
+  plain[1200] = await ev(HEADS);
+  check('heads: set up (lines)', plain[1200].length === 16, `${plain[1200].length} lines`);
+  await size(400, 900);
+  plain[400] = await ev(HEADS);
+  await size(1200, 900);
+  for (const h of plain[1200]) {
+    check(`heads: set up (${h.name})`, await goTo(h.name, 30), 'no line');
+    await key('c', 300); await type('メモ'); await key('Enter', 500);
+  }
+  await marked('1200', 1200);
+  await size(400, 900);
+  await marked('resized to 400', 400);
+  await size(1200, 900);
+  await marked('resized back to 1200', 1200);
+  await load(400);
+  await marked('drawn at 400', 400);
+  // One comment taken back, and written again.
+  check('heads: set up (long)', await goTo('文長', 60), 'no line');
+  const long = async () => (await ev(HEADS)).find((h) => h.name === '文長');
+  await key('l', 400);
+  check('heads: set up (comments)', await goTo('文長', 40), 'no comment');
+  await key('x'); await key('x', 600); await key('l', 400);
+  check('heads: taken back', (await long()).right === null, JSON.stringify(await long()));
+  same('taken back', 400, await ev(HEADS));
+  check('heads: set up (again)', (await state()).cur.includes('文長'), JSON.stringify(await state()));
+  await key('c', 300); await type('また'); await key('Enter', 500);
+  await marked('written again', 400);
 };
 
 tests.comments = async () => {

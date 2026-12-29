@@ -488,6 +488,10 @@ const codeReport = "<Title>コードをコピーする</Title>\n" +
 	"  </Item>\n" +
 	"</Section>\n"
 
+// longHead is a line whose head word fills its first line at any width, so that
+// what is at the line's right end goes under the body.
+const longHead = "**一行目を埋めるほど長い頭の語。右端の語は、一行目の字の横に入る所が無ければ、字に重ねずに中身の下の行に出す。どの幅でもそうなるように長くしておく**: 中身は頭の語の下に、同じ列から続ける"
+
 const listsReport = `<Title>箇条</Title>
 
 <Section title="箇条">
@@ -508,6 +512,7 @@ const listsReport = `<Title>箇条</Title>
     - **理由**: これは頭の語のある行で、とても長いので、頭の語だけを一行に置き、中身をその下に一段下げて続ける。そうすれば太字の無いフォントでも頭が見える
     - **短い**: 一行
   </Item>
+  - ` + longHead + `
 </Section>
 `
 
@@ -607,7 +612,9 @@ func makeFixtures(t *testing.T) *Fixtures {
 	f.Situations["long"] = g.situation("long unbroken strings everywhere", false, false)
 
 	f.Situations["code"] = newGBoard(t, "code", codeReport, true).situation("code to copy: one inline span, and a row with several pieces", false, false)
-	f.Situations["lists"] = newGBoard(t, "lists", listsReport, true).situation("lists that wrap and do not, head words that fit one line and do not", false, false)
+	g = newGBoard(t, "lists", listsReport, true)
+	g.comment(report.Target(g.node(report.PlainOf(longHead))), report.PlainOf(longHead), "長い頭の語へのコメント")
+	f.Situations["lists"] = g.situation("lists that wrap and do not, head words that fit one line and do not", false, false)
 	f.Situations["problems"] = newGBoard(t, "problems", problemsReport, true).situation("a report with format errors", false, false)
 	f.Situations["empty"] = newGBoard(t, "empty", "", true).situation("an empty report", false, false)
 	f.Situations["noreport"] = newGBoard(t, "noreport", "", false).situation("no report written yet", false, false)
@@ -732,7 +739,7 @@ var requiredDifferences = []string{
 	"rights-below", "unpinned", "under-band", "under-band-bare", "text-edge", "under-bar", "at-bottom", "focus-bar",
 	"loose-editor", "editor-empty", "edit-comment", "comments-page", "comments-scrolled", "comments-found", "help-scrolled",
 	"image-large", "float-edge", "image-edge", "message", "sent", "index-none", "index-several", "index-gone",
-	"list-tight", "list-loose", "head-runin", "head-def",
+	"list-tight", "list-loose", "head-runin", "head-def", "head-full",
 }
 
 // TestGalleryCovers: every value of every enum (page's, the modes, the

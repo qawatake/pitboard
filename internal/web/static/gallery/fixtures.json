@@ -12043,19 +12043,76 @@
           "Row": "def"
          }
         ]
+       },
+       {
+        "Kind": "list",
+        "Key": "-1:**一行目を埋めるほど長い頭の語。右端の語は、一行目の字の横に入る所が無ければ、字に重ねずに中身の下の行に出す。どの幅でもそうなるように長くしておく**: 中身は頭の語の下に、同じ列から続ける",
+        "Target": "Line|\n**一行目を埋めるほど長い頭の語。右端の語は、一行目の字の横に入る所が無ければ、字に重ねずに中身の下の行に出す。どの幅でもそうなるように長くしておく**: 中身は頭の語の下に、同じ列から続ける",
+        "Title": [
+         {
+          "Text": "中身は頭の語の下に、同じ列から続ける",
+          "Style": "plain",
+          "URL": ""
+         }
+        ],
+        "Stop": true,
+        "Actions": {
+         "Options": null,
+         "Comment": true,
+         "Hide": true,
+         "Read": false
+        },
+        "Sign": "·",
+        "OpenSign": "·",
+        "Token": "tok-Line|\n**一行目を埋めるほど長い頭の語。右端の語は、一行目の字の横に入る所が無ければ、字に重ねずに中身の下の行に出す。どの幅でもそうなるように長くしておく**: 中身は頭の語の下に、同じ列から続ける",
+        "Right": {
+         "Reaction": "",
+         "Option": "",
+         "OptionHead": "",
+         "Count": 0,
+         "Input": {
+          "Text": "未送信",
+          "Tone": "need"
+         },
+         "Status": {
+          "Text": "",
+          "Tone": "quiet"
+         },
+         "At": "0001-01-01T00:00:00Z",
+         "AtText": ""
+        },
+        "Comments": [
+         {
+          "N": 1,
+          "Text": "長い頭の語へのコメント",
+          "Target": "Line|\n**一行目を埋めるほど長い頭の語。右端の語は、一行目の字の横に入る所が無ければ、字に重ねずに中身の下の行に出す。どの幅でもそうなるように長くしておく**: 中身は頭の語の下に、同じ列から続ける",
+          "About": "一行目を埋めるほど長い頭の語。右端の語は、一行目の字の横に入る所が無ければ、字に重ねずに中身の下の行に出す。どの幅でもそうなるように長くしておく: 中身は頭の語の下に、同じ列から続ける",
+          "TitleThen": "",
+          "Word": {
+           "Text": "未送信",
+           "Tone": "need"
+          },
+          "Settled": "",
+          "SettledHead": "",
+          "Note": "まだ送っていません (s で送る)",
+          "Finished": false,
+          "Images": null
+         }
+        ],
+        "HeadWord": "一行目を埋めるほど長い頭の語。右端の語は、一行目の字の横に入る所が無ければ、字に重ねずに中身の下の行に出す。どの幅でもそうなるように長くしておく"
        }
       ]
      }
     ],
     "Waiting": 0,
     "Unread": 0,
-    "Unsent": 0,
+    "Unsent": 1,
     "SentUnread": 0,
     "AIWaiting": false,
     "Hidden": 0,
     "CanWrite": true,
     "CanUndo": false,
-    "CanSend": false,
+    "CanSend": true,
     "Jumps": [
      {
       "Key": "h1:箇条",
@@ -12069,9 +12126,30 @@
      {
       "Text": "あなたの番",
       "Tone": "normal"
+     },
+     {
+      "Text": "未送信 1",
+      "Tone": "need"
      }
     ],
-    "Comments": null,
+    "Comments": [
+     {
+      "N": 1,
+      "Text": "長い頭の語へのコメント",
+      "Target": "Line|\n**一行目を埋めるほど長い頭の語。右端の語は、一行目の字の横に入る所が無ければ、字に重ねずに中身の下の行に出す。どの幅でもそうなるように長くしておく**: 中身は頭の語の下に、同じ列から続ける",
+      "About": "一行目を埋めるほど長い頭の語。右端の語は、一行目の字の横に入る所が無ければ、字に重ねずに中身の下の行に出す。どの幅でもそうなるように長くしておく: 中身は頭の語の下に、同じ列から続ける",
+      "TitleThen": "",
+      "Word": {
+       "Text": "未送信",
+       "Tone": "need"
+      },
+      "Settled": "",
+      "SettledHead": "",
+      "Note": "まだ送っていません (s で送る)",
+      "Finished": false,
+      "Images": null
+     }
+    ],
     "Session": "gallery1",
     "Dir": "~/dev/sample",
     "ImageMax": 20971520,
@@ -12105,6 +12183,11 @@
      }
     ],
     "Tail": [
+     {
+      "Do": "send",
+      "Key": "s",
+      "Word": "送る"
+     },
      {
       "Do": "write",
       "Key": "m",
@@ -12148,7 +12231,7 @@
     "ToComments": {
      "Do": "comments",
      "Key": "l",
-     "Word": "コメント 0"
+     "Word": "コメント 1"
     },
     "ToReport": {
      "Do": "report",
@@ -12232,6 +12315,42 @@
     "ReportSum": "sum"
    },
    "Offers": {
+    "-1:**一行目を埋めるほど長い頭の語。右端の語は、一行目の字の横に入る所が無ければ、字に重ねずに中身の下の行に出す。どの幅でもそうなるように長くしておく**: 中身は頭の語の下に、同じ列から続ける": {
+     "Closed": {
+      "Hints": [
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     },
+     "Open": {
+      "Hints": [
+       {
+        "Do": "comment",
+        "Key": "c",
+        "Word": "行に書く"
+       },
+       {
+        "Do": "hide",
+        "Key": "x",
+        "Word": "隠す"
+       }
+      ],
+      "Options": null,
+      "Recheck": 0,
+      "Locked": false
+     }
+    },
     "def": {
      "Closed": {
       "Hints": [
@@ -12782,7 +12901,19 @@
       "Locked": false
      }
     }
-   }
+   },
+   "UndoMore": [
+    {
+     "Do": "undo",
+     "Key": "u",
+     "Word": "元に戻す"
+    },
+    {
+     "Do": "jump",
+     "Key": "g",
+     "Word": "飛ぶ"
+    }
+   ]
   },
   "long": {
    "Note": "long unbroken strings everywhere",

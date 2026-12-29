@@ -251,6 +251,12 @@ export const DIFFS = {
   'list-loose': (a) => all(a, '.li.loose').length > 0,
   'head-runin': (a) => all(a, '.hasHead:not(.def) > .hw').length > 0,
   'head-def': (a) => all(a, '.hasHead.def > .hw').length > 0,
+  // The right end of a definition whose head fills its line: under the
+  // body, over no text.
+  'head-full': (a) => {
+    const ws = all(a, '.rowbtn:has(> .hasHead.def) > .right > *').filter(visible);
+    return ws.length > 0 && ws.every((w) => w.getBoundingClientRect().top >= w.closest('.rowbtn').querySelector('.hb').getBoundingClientRect().bottom - 3);
+  },
 };
 
 // facts is what a drawn frame shows of the data model, by axis.
@@ -490,7 +496,7 @@ for (const s of stories) {
 // width (a variant with its own width at that one); narrower, keys are
 // left out by design. What holds at every width (EVERY_WIDTH) is checked
 // at each.
-const EVERY_WIDTH = new Set(['text-edge']);
+const EVERY_WIDTH = new Set(['text-edge', 'head-full']);
 if (!ONLY.includes('/')) {
   for (const d of declared) {
     if (W !== 1280 && !(d.axis === 'difference' && EVERY_WIDTH.has(d.value))) continue;
