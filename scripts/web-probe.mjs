@@ -147,9 +147,10 @@ function findChrome() {
 
 const items = (n, p = '項目', id = 'i', from = 0) => Array.from({ length: n }, (_, j) => { const i = from + j; return `<Item id="${id}${i}">${p} ${String(i).padStart(2, '0')}</Item>`; }).join('\n');
 // "head: body" lines, all too long for one line: a head that fills its
-// first line at any width, one that does at 400 only, a short one, and one
-// that wraps after a short first line (a long word goes to the next).
-const headLines = (p, sign) => [['長', 'とても長い見出しの語'.repeat(9)], ['中', '広い幅でだけ横に印が収まる長さの見出しの語です'], ['短', '見出し'], ['折', '頭 ' + 'abcdefghij'.repeat(6)]]
+// first line at any width, one that does at 400 only, a short one, one
+// that wraps after a short first line (a long word goes to the next), and
+// one that fills it with right-to-left text (several boxes on a line).
+const headLines = (p, sign) => [['長', 'とても長い見出しの語'.repeat(9)], ['中', '広い幅でだけ横に印が収まる長さの見出しの語です'], ['短', '見出し'], ['折', '頭 ' + 'abcdefghij'.repeat(6)], ['混', 'שלום עולם '.repeat(14) + '終わり']]
   .map(([k, head]) => `${sign}**${p}${k} ${head}**: ${'本文がここから続きます。'.repeat(8)}`);
 const boards = {
   title: titleBoard,
@@ -967,7 +968,7 @@ const HEADS = `
   });`;
 
 tests.heads = async () => {
-  const at = { 1200: { 長: 'below', 中: 'beside', 短: 'beside', 折: 'beside' }, 400: { 長: 'below', 中: 'below', 短: 'beside', 折: 'beside' } };
+  const at = { 1200: { 長: 'below', 中: 'beside', 短: 'beside', 折: 'beside', 混: 'below' }, 400: { 長: 'below', 中: 'below', 短: 'beside', 折: 'beside', 混: 'below' } };
   const plain = {};
   const same = (label, w, hs) => {
     for (const [i, h] of hs.entries()) {
@@ -977,7 +978,7 @@ tests.heads = async () => {
   };
   const marked = async (label, w) => {
     const hs = await ev(HEADS);
-    check(`heads ${label}: every line is there`, hs.length === 16, `${hs.length} lines`);
+    check(`heads ${label}: every line is there`, hs.length === 20, `${hs.length} lines`);
     same(label, w, hs);
     for (const h of hs) {
       const want = at[w][h.name.slice(-1)];
@@ -993,7 +994,7 @@ tests.heads = async () => {
   };
   await load(1200);
   plain[1200] = await ev(HEADS);
-  check('heads: set up (lines)', plain[1200].length === 16, `${plain[1200].length} lines`);
+  check('heads: set up (lines)', plain[1200].length === 20, `${plain[1200].length} lines`);
   await size(400, 900);
   plain[400] = await ev(HEADS);
   await size(1200, 900);

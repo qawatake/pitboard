@@ -424,15 +424,19 @@ function lists(app) {
 // headFull says whether the first line of definition e's head reaches its
 // line's right end (placed beside it), or the room before that (.8em, as
 // app.css .right). The head's box is as wide as the line, and a head that
-// wraps may end its first line early: its text is what is measured.
+// wraps may end its first line early: its text is what is measured, all of
+// its boxes on that line (right-to-left text in it makes several, and the
+// first is not the rightmost).
 function headFull(e) {
   const right = e.closest('.line, .rowbtn').querySelector(':scope > .right');
   if (!right || !right.children.length) return false;
   const text = document.createRange();
   text.selectNodeContents(e.querySelector(':scope > .hw'));
-  const first = text.getClientRects()[0];
+  const rects = [...text.getClientRects()];
+  if (!rects.length) return false;
+  const end = Math.max(...rects.filter((r) => (r.top + r.bottom) / 2 < rects[0].bottom).map((r) => r.right));
   const room = 0.8 * parseFloat(getComputedStyle(right).fontSize);
-  return !!first && first.right > right.firstElementChild.getBoundingClientRect().left - room;
+  return end > right.firstElementChild.getBoundingClientRect().left - room;
 }
 
 // rightWidth is how wide a row's right end is beside its title with
