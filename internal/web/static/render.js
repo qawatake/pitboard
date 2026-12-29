@@ -392,11 +392,13 @@ function lines(e) {
 // list (the list lines of one parent, up to a blank line) loose, a gap
 // between all of its lines, when any of them takes more than one line.
 // Both are measured with the right ends left out (.measure): a comment on
-// a line does not change how it is laid out.
+// a line does not change how it is laid out. Then, with them back, a
+// definition whose head leaves its line's right end no room beside its
+// first line is .full: the right end goes under the body.
 function lists(app) {
   app.classList.add('measure');
   const heads = [...app.querySelectorAll('.hasHead')];
-  for (const e of heads) e.classList.remove('def');
+  for (const e of heads) e.classList.remove('def', 'full');
   const def = heads.map((e) => e.getClientRects().length && lines(e) > 1);
   heads.forEach((e, i) => e.classList.toggle('def', !!def[i]));
   const looks = [];
@@ -415,6 +417,26 @@ function lists(app) {
   }
   app.classList.remove('measure');
   for (const [li, loose] of looks) li.classList.toggle('loose', loose);
+  const full = heads.map((e, i) => def[i] && headFull(e));
+  heads.forEach((e, i) => e.classList.toggle('full', !!full[i]));
+}
+
+// headFull says whether the first line of definition e's head reaches its
+// line's right end (placed beside it), or the room before that (.8em, as
+// app.css .right). The head's box is as wide as the line, and a head that
+// wraps may end its first line early: its text is what is measured, all of
+// its boxes on that line (right-to-left text in it makes several, and the
+// first is not the rightmost).
+function headFull(e) {
+  const right = e.closest('.line, .rowbtn').querySelector(':scope > .right');
+  if (!right || !right.children.length) return false;
+  const text = document.createRange();
+  text.selectNodeContents(e.querySelector(':scope > .hw'));
+  const rects = [...text.getClientRects()];
+  if (!rects.length) return false;
+  const end = Math.max(...rects.filter((r) => (r.top + r.bottom) / 2 < rects[0].bottom).map((r) => r.right));
+  const room = 0.8 * parseFloat(getComputedStyle(right).fontSize);
+  return end > right.firstElementChild.getBoundingClientRect().left - room;
 }
 
 // rightWidth is how wide a row's right end is beside its title with

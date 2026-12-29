@@ -231,12 +231,18 @@ h2.section { position: relative; font-size: 1.1em; line-height: 1.4; color: var(
 .hasHead.def > .hb { display: block; }
 /* What is at a line's right end never changes its layout: it is left out
    while render.fit measures, and on a definition it sits at the end of the
-   head's line, over the room the short head leaves, so the body keeps the
-   whole width. */
+   head's first line, over the room the head leaves, so the body keeps the
+   whole width; with no room for it there (.full, render.fit), it is on a
+   line of its own under the body, right-aligned. */
 .measure .line > .right, .measure .rowbtn > .right { display: none; }
-.line.hasHead.def > .right, .line:has(> .hasHead.def) > .right { position: absolute; top: 0; right: 0; }
+.line.hasHead.def:not(.full) > .right, .line:has(> .hasHead.def:not(.full)) > .right { position: absolute; top: 0; right: 0; }
+.line.hasHead.full > .right { float: none; }
+.list.line:has(> .hasHead.full) { flex-wrap: wrap; row-gap: 0; }
+.list.line > .hasHead.full { flex: 1 1 0; }
+.list.line:has(> .hasHead.full) > .right { flex: 0 0 100%; }
 .rowbtn > .title.hasHead.def { grid-column: 5 / 7; grid-row: 1; }
 .rowbtn:has(> .title.hasHead.def) > .right { grid-column: 6; grid-row: 1; }
+.rowbtn:has(> .title.hasHead.def.full) > .right { grid-column: 5 / 7; grid-row: 2; }
 .subs { padding-left: var(--step); }
 /* Code never scrolls: a long line wraps, as on the terminal, anywhere,
    and goes on under the line's own indent (after a diff's sign): --hang
